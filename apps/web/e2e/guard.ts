@@ -2,7 +2,8 @@ import { expect, type BrowserContext } from '@playwright/test'
 
 export class Guard {
   private problems: string[] = []
-  private readonly allowed: RegExp[] = []
+  // WebKit reports the font hosts, which the closed proxy port keeps away.
+  private readonly allowed = [/^Failed to preconnect to https:\/\/fonts\.(googleapis|gstatic)\.com\//]
 
   watch(context: BrowserContext) {
     context.on('weberror', (error) => this.report(String(error.error())))
