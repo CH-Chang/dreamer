@@ -73,7 +73,7 @@ POST
 
 檔案存放在使用者自己的 Google Drive，由瀏覽器上傳。伺服器模式只分享給服務帳戶，Drive 模式不分享，由瀏覽器直接讀取。API 先確認作品可見，再把 Drive 的內容直接串流給瀏覽器。Vertex 的漫畫與影片也直接串流，伺服器不解析、不暫存，以符合 Cloudflare 免費方案每次請求 10 毫秒 CPU 的限制。
 
-自訂模式由瀏覽器直接呼叫 Vertex，使用者的 Google token 不會送到伺服器。
+自訂模式由瀏覽器直接呼叫 Vertex 或 Gemini API，使用者的 Google token 與金鑰不會送到伺服器。金鑰存在裝置的 IndexedDB，以 `x-goog-api-key` 標頭傳送。
 
 ## 額度
 

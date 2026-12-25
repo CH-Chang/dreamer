@@ -1,6 +1,7 @@
 import type { DreamView, DreamPatch } from '@dreamer/core'
 import { useResource } from '../../shared/resource'
 import { useAction } from '../../shared/use-action'
+import { needsAiGuide } from '../../stores/ai-guide'
 import { gateway } from '../../stores/session'
 import { forgetDream, rememberDream } from './dream-cache'
 import { suggestTitles } from './text-ai'
@@ -29,6 +30,9 @@ export const useDeleteDream = (dream: DreamView, onDeleted: () => void) =>
   })
 
 export const useNameDream = ({ id, description }: DreamView) =>
-  useAction(async () => updateDream(id, { title_candidates: await suggestTitles(description) }))
+  useAction(async () => {
+    if (needsAiGuide()) return
+    await updateDream(id, { title_candidates: await suggestTitles(description) })
+  })
 
 export const useAllDreams = () => useResource('dreams-all', () => gateway().dreams.listAll())

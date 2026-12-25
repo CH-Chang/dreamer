@@ -29,12 +29,18 @@ export async function writeDream(page: Page, description: string) {
 export const consent = (page: Page) => page.getByRole('checkbox', { name: '我已滿 18 歲，並同意服務條款與隱私權聲明' })
 
 // The first connection of an account asks for its consent.
-export async function startDriveDiary(page: Page) {
+export async function connectDrive(page: Page) {
   await page.getByRole('radio', { name: /Google Drive/ }).check()
   await page.getByRole('button', { name: '繼續' }).click()
   await page.getByRole('button', { name: '連接 Google Drive' }).click()
   await consent(page).check()
   await page.getByRole('button', { name: '同意並繼續' }).click()
+  await expect(page.getByRole('heading', { name: 'AI 設定' })).toBeVisible()
+}
+
+export async function startDriveDiary(page: Page) {
+  await connectDrive(page)
+  await page.getByRole('button', { name: '先略過' }).click()
   await expect(page).toHaveURL(/\/calendar$/)
 }
 

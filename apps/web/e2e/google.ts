@@ -44,15 +44,20 @@ async function forward(route: Route, server: APIRequestContext, guard: Guard) {
       headers: {
         'Access-Control-Allow-Origin': '*',
         'Access-Control-Allow-Methods': '*',
-        'Access-Control-Allow-Headers': 'authorization, content-type, x-upload-content-type, x-upload-content-length',
+        'Access-Control-Allow-Headers': 'authorization, content-type, x-goog-api-key, x-upload-content-type, x-upload-content-length',
       },
     })
   }
-  const { authorization = '', 'content-type': type = '', 'x-upload-content-type': uploadType = '' } = request.headers()
+  const {
+    authorization = '',
+    'content-type': type = '',
+    'x-upload-content-type': uploadType = '',
+    'x-goog-api-key': key = '',
+  } = request.headers()
   const response = await server.fetch('/e2e/google', {
     params: { url: request.url() },
     method: request.method(),
-    headers: { Authorization: authorization, 'Content-Type': type, 'X-Upload-Content-Type': uploadType },
+    headers: { Authorization: authorization, 'Content-Type': type, 'X-Upload-Content-Type': uploadType, 'X-Goog-Api-Key': key },
     data: request.postDataBuffer() ?? undefined,
   })
   if (response.status() === 501) guard.report(await response.text())

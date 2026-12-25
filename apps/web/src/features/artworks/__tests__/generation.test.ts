@@ -2,13 +2,14 @@ import { save, type ArtworkKind, type DreamView } from '@dreamer/core'
 import { act, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AccessRequiredError, NoticeError, RequestError } from '../../../shared/errors'
+import { useAiKey } from '../../../stores/ai-key'
 import { hasWorkAtRisk, useGenerations } from '../../../stores/generations'
 import { gateway, useSession } from '../../../stores/session'
 import { createLocalApp } from '../../../test/local-app'
 import { abandonArtwork, continueGeneration, generateArtwork, resumeVideo } from '../generation'
 
-const { authorize, callVertex, fetchServer, uploadMedia, deleteMedia } = vi.hoisted(() => ({
-  callVertex: vi.fn(),
+const { authorize, callAi, fetchServer, uploadMedia, deleteMedia } = vi.hoisted(() => ({
+  callAi: vi.fn(),
   authorize: vi.fn(),
   fetchServer: vi.fn(),
   uploadMedia: vi.fn(),
@@ -16,7 +17,7 @@ const { authorize, callVertex, fetchServer, uploadMedia, deleteMedia } = vi.hois
 }))
 vi.mock('../../../app/google-access', () => ({ authorize, driveScope: 'drive', vertexScope: 'vertex' }))
 vi.mock('../../../app/server-gateway', () => ({ fetchServer }))
-vi.mock('../../../app/vertex-client', () => ({ callVertex, customProject: () => 'my-project' }))
+vi.mock('../../../app/ai-client', () => ({ callAi }))
 vi.mock('../../../app/drive-files', () => ({ uploadMedia, deleteMedia }))
 
 const picture = () =>
@@ -157,7 +158,7 @@ describe('artwork generation', () => {
     const setting = { id: 'video', model, options: { seconds: '4', resolution: '720p', ratio: '16:9' }, updated_at: '' } as const
     await app.store.commit([save('settings', setting)])
     const content = [{ type: 'video', data: btoa('clip'), mime_type: 'video/mp4' }]
-    callVertex
+    callAi
       .mockResolvedValueOnce(Response.json({ id: 'v1_abc', status: 'in_progress' }))
       .mockResolvedValueOnce(Response.json({ status: 'completed', steps: [{ type: 'model_output', content }] }))
     await start('video')
@@ -165,11 +166,24 @@ describe('artwork generation', () => {
     await app.store.commit([save('settings', { ...setting, model: 'veo-3.1-generate-001' })])
     await vi.advanceTimersByTimeAsync(11_000)
     await phase(undefined)
-    expect(callVertex.mock.calls.map(([call]) => call)).toMatchObject([
+    expect(callAi.mock.calls.map(([call]) => call)).toMatchObject([
       { model, body: { background: true } },
       { model, url: expect.stringMatching(/\/interactions\/v1_abc$/) },
     ])
     expect(await list()).toMatchObject([{ status: 'done', operation: 'v1_abc' }])
+  })
+
+  it('films with an API key without asking for the project permission', async () => {
+    useSession.getState().patchUser(await gateway().users.update({ ai_mode: 'custom' }))
+    useAiKey.setState({ key: 'k' })
+    callAi.mockResolvedValue(Response.json({ id: 'v1_abc', status: 'in_progress' }))
+    await start('video')
+    await waitFor(() => expect(hasWorkAtRisk()).toBe(false))
+    expect(authorize).toHaveBeenCalledWith('drive')
+    expect(callAi.mock.calls[0][0]).toMatchObject({
+      url: 'https://generativelanguage.googleapis.com/v1beta/interactions',
+      body: { model: 'gemini-omni-1.2-flash' },
+    })
   })
 
   it('goes on with a video after a reload, once', async () => {

@@ -1,5 +1,5 @@
 import { beforeEach, expect, it } from 'vitest'
-import { createUsecases, fitChoice, isModelChoice, MODELS, save, type ModelChoice } from '../src'
+import { createUsecases, fitChoice, isModelChoice, MODELS, modelsFor, save, type ModelChoice } from '../src'
 import { ADMIN, OWNER, rejects, setup, type Fixture } from './setup'
 
 const omni: ModelChoice = {
@@ -29,6 +29,17 @@ it('starts with the models used so far', async () => {
     },
   })
   await rejects(models.list(null), 'unauthenticated')
+})
+
+it('narrows the models to those an API key can use', async () => {
+  const { app, begin } = fixture
+  const video = { model: omni.model, options: { seconds: '8', resolution: '720p', ratio: '16:9' } }
+  expect(modelsFor('video', true).map(({ id }) => id)).toEqual([omni.model])
+  expect(fitChoice('text', { model: 'gemini-3.5-flash', options: {} }, true).model).toBe('gemini-3.8-flash')
+  await rejects(begin({ kind: 'video', mode: 'custom' }), 'invalid')
+  expect(await begin({ kind: 'video', mode: 'custom', withKey: true })).toMatchObject({ ...video, mode: 'custom' })
+  expect(await begin({ kind: 'video', withKey: true })).toMatchObject({ model: 'veo-3.1-fast-generate-001' })
+  expect(await app.models.list(OWNER)).toMatchObject({ video: { model: 'veo-3.1-fast-generate-001' } })
 })
 
 it('is changed by admins only', async () => {

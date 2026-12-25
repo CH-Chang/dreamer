@@ -1,4 +1,4 @@
-import { findModel, fitChoice, MODELS, type ModelChoice, type ModelKind, type ModelOption } from '@dreamer/core'
+import { findModel, fitChoice, modelsFor, type ModelChoice, type ModelKind, type ModelOption } from '@dreamer/core'
 import { useId } from 'react'
 import { ChoiceGroup } from '../../shared/ui/ChoiceGroup'
 import { CustomSelect } from '../../shared/ui/CustomSelect'
@@ -26,8 +26,8 @@ const valueLabels: Record<string, string> = { auto: '自動', on: '有', off: '�
 const valueLabel = (option: ModelOption, value: string) =>
   option === 'seconds' ? `${value} 秒` : (valueLabels[value] ?? value)
 
-export function ModelSettings() {
-  const { choices, loadError, reload, change, canSave, save, busy, saved, error } = useModels()
+export function ModelSettings({ withKey = false }) {
+  const { choices, loadError, reload, change, canSave, save, busy, saved, error } = useModels(withKey)
 
   return (
     <form
@@ -53,6 +53,7 @@ export function ModelSettings() {
               kind={kind}
               label={label}
               choice={choices[kind]}
+              withKey={withKey}
               onChange={(choice) => change(kind, choice)}
             />
           ))}
@@ -75,10 +76,11 @@ interface ModelFieldsProps {
   kind: ModelKind
   label: string
   choice: ModelChoice
+  withKey: boolean
   onChange: (choice: ModelChoice) => void
 }
 
-function ModelFields({ kind, label, choice, onChange }: ModelFieldsProps) {
+function ModelFields({ kind, label, choice, withKey, onChange }: ModelFieldsProps) {
   const id = useId()
   const { description, options } = findModel(kind, choice.model)
   const shown = (Object.keys(options) as ModelOption[]).filter((option) => options[option]!.length > 1)
@@ -92,7 +94,7 @@ function ModelFields({ kind, label, choice, onChange }: ModelFieldsProps) {
         <CustomSelect
           aria-label={`${label}模型`}
           value={choice.model}
-          options={MODELS.filter((model) => model.kind === kind).map((model) => ({
+          options={modelsFor(kind, withKey).map((model) => ({
             value: model.id,
             label: model.name,
             description: model.description,

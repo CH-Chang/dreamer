@@ -10,6 +10,7 @@ interface ConnectionState {
   serverUrl: string
   driveOpened: boolean
   driveProblem: DriveProblem | null
+  aiOffered: boolean
   connectServer: (serverUrl: string) => void
   connectDrive: () => void
   disconnect: () => void
@@ -22,13 +23,14 @@ export const useConnection = create<ConnectionState>()(
       serverUrl: (import.meta.env.VITE_API_BASE_URL ?? '').replace(/\/+$/, ''),
       driveOpened: false,
       driveProblem: null,
+      aiOffered: false,
       connectServer: (serverUrl) => set({ mode: 'server', serverUrl }),
       connectDrive: () => set({ mode: 'drive' }),
-      disconnect: () => set({ mode: null, driveOpened: false, driveProblem: null }),
+      disconnect: () => set({ mode: null, driveOpened: false, driveProblem: null, aiOffered: false }),
     }),
     {
       name: 'dreamer_connection',
-      partialize: ({ mode, serverUrl, driveOpened }) => ({ mode, serverUrl, driveOpened }),
+      partialize: ({ mode, serverUrl, driveOpened, aiOffered }) => ({ mode, serverUrl, driveOpened, aiOffered }),
       skipHydration: !isStandalone,
     },
   ),

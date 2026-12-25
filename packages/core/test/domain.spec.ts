@@ -182,6 +182,36 @@ describe('Vertex requests', () => {
   })
 })
 
+describe('Gemini API requests', () => {
+  const api = 'https://generativelanguage.googleapis.com/v1beta'
+
+  it('names no project and keeps the body of Vertex', () => {
+    const text = { model: 'gemini-3.8-flash', options: {} }
+    const prompt = { prompt: '月海', system: '命名' }
+    expect(textCall(null, text, prompt)).toEqual({
+      ...textCall('my-project', text, prompt),
+      url: `${api}/models/gemini-3.8-flash:generateContent`,
+    })
+    const comic = fitChoice('comic', null, true)
+    expect(comicCall(null, comic, 'x')).toEqual({
+      ...comicCall('my-project', comic, 'x'),
+      url: `${api}/models/${comic.model}:generateContent`,
+    })
+  })
+
+  it.each([
+    ['720p', 'inline'],
+    ['1080p', 'uri'],
+  ])('delivers a %s video %s', (resolution, delivery) => {
+    const choice = { model: 'gemini-omni-1.2-flash', options: { seconds: '8', resolution, ratio: '16:9' } }
+    expect(videoCall(null, choice, 'x')).toMatchObject({
+      url: `${api}/interactions`,
+      body: { background: true, response_format: [{ delivery, resolution }] },
+    })
+    expect(videoCheckCall(null, choice.model, 'v1_abc').url).toBe(`${api}/interactions/v1_abc`)
+  })
+})
+
 it('writes artwork prompts in the user language', () => {
   expect(artworkPrompt('comic', 'Mars', 'zh-TW')).toBe('夢境連環漫畫插畫風格：Mars')
   expect(artworkPrompt('comic', 'Mars', 'zh-CN')).toBe('梦境连环漫画插画风格：Mars')

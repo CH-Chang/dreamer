@@ -13,11 +13,12 @@ import {
   type EncodedMedia,
 } from '@dreamer/core'
 import { deleteMedia, uploadMedia } from '../../app/drive-files'
+import { callAi } from '../../app/ai-client'
 import { authorize, driveScope, vertexScope } from '../../app/google-access'
 import { fetchServer } from '../../app/server-gateway'
-import { callVertex, customProject } from '../../app/vertex-client'
 import { AccessRequiredError, isDomainError, messageOf, NoticeError, RequestError } from '../../shared/errors'
 import { rememberMedia } from '../../shared/media/media-cache'
+import { ownProject, useAiKey } from '../../stores/ai-key'
 import { useGenerations, type GenerationPhase } from '../../stores/generations'
 import { gateway, onAccountChange, useSession } from '../../stores/session'
 import { refreshArtworks, rememberArtwork } from './artwork-cache'
@@ -43,7 +44,8 @@ onAccountChange(() => {
   useGenerations.setState({}, true)
 })
 
-const scopesFor = (mode: AiMode) => (mode === 'custom' ? [driveScope, vertexScope] : [driveScope])
+const scopesFor = (mode: AiMode) =>
+  mode === 'custom' && !useAiKey.getState().key ? [driveScope, vertexScope] : [driveScope]
 
 function show({ artwork, blob }: Run, phase: GenerationPhase, message = '') {
   const isSafe = phase === 'failed' || (artwork.kind === 'video' && artwork.operation !== '' && !blob)
@@ -100,7 +102,7 @@ async function draw(run: Run, description: string) {
   const user = useSession.getState().user!
   const response =
     artwork.mode === 'custom'
-      ? await callVertex(comicCall(customProject(user), artwork, artworkPrompt('comic', description, user.language)), signal)
+      ? await callAi(comicCall(ownProject(), artwork, artworkPrompt('comic', description, user.language)), signal)
       : await fetchServer(`ai/artworks/${artwork.id}`, { signal })
   const image = readImage(await response.json())
   if (!image) throw new NoticeError('AI 沒有畫出圖片，請調整夢境內容後再試')
@@ -114,8 +116,8 @@ async function film(run: Run, description: string) {
   const user = useSession.getState().user!
   let operation = CLAIMED
   if (artwork.mode === 'custom') {
-    const call = videoCall(customProject(user), artwork, artworkPrompt('video', description, user.language))
-    operation = readOperation(await (await callVertex(call, signal)).json())
+    const call = videoCall(ownProject(), artwork, artworkPrompt('video', description, user.language))
+    operation = readOperation(await (await callAi(call, signal)).json())
     if (!operation) throw new NoticeError('AI 沒有開始製作影片，請再試一次')
     signal.throwIfAborted()
     await gateway().artworks.setOperation(artwork.id, operation)
@@ -130,8 +132,7 @@ async function film(run: Run, description: string) {
 function checkVideo({ artwork, controller }: Run): Promise<Response> {
   const { signal } = controller
   if (artwork.mode === 'system') return fetchServer(`ai/artworks/${artwork.id}/check`, { signal })
-  const project = customProject(useSession.getState().user!)
-  return callVertex(videoCheckCall(project, artwork.model, artwork.operation), signal)
+  return callAi(videoCheckCall(ownProject(), artwork.model, artwork.operation), signal)
 }
 
 const isPassing = (error: unknown) =>
@@ -196,11 +197,10 @@ async function perform(run: Run, work: () => Promise<void>) {
 const createRun = (artwork: ArtworkView): Run => ({ artwork, controller: new AbortController() })
 
 export async function generateArtwork(dream: DreamView, kind: ArtworkKind) {
-  const user = useSession.getState().user!
-  const mode = user.ai_mode
-  if (mode === 'custom') customProject(user)
+  const mode = useSession.getState().user!.ai_mode
+  const withKey = mode === 'custom' && ownProject() === null
   await authorize(...scopesFor(mode))
-  const artwork = await gateway().artworks.begin({ dreamId: dream.id, kind, mode, withCharacter: false })
+  const artwork = await gateway().artworks.begin({ dreamId: dream.id, kind, mode, withCharacter: false, withKey })
   rememberArtwork(artwork)
   const run = createRun(artwork)
   void perform(run, () => (kind === 'comic' ? draw : film)(run, dream.description))

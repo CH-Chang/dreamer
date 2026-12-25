@@ -1,6 +1,7 @@
 import { isNative } from '../platform/native'
 import { AccessRequiredError, asksForConsent, NoticeError, RequestError } from '../shared/errors'
 import { refreshResources } from '../shared/resource'
+import { restoreAiKey, useAiKey } from '../stores/ai-key'
 import { useConnection } from '../stores/connection'
 import { useSession } from '../stores/session'
 import { openDrive, type OpenDriveOptions } from './drive-gateway'
@@ -35,7 +36,9 @@ export async function getDriveToken(rejected?: string): Promise<string> {
 
 async function openSession(options?: OpenDriveOptions) {
   const { user, gateway } = await openDrive(getDriveToken, options)
-  useConnection.setState({ driveOpened: true, driveProblem: null })
+  await restoreAiKey(user.id)
+  const hasAi = Boolean(useAiKey.getState().key || user.custom_gcp_project_id)
+  useConnection.setState(({ aiOffered }) => ({ driveOpened: true, driveProblem: null, aiOffered: aiOffered || hasAi }))
   useSession.getState().open(user, gateway)
 }
 

@@ -1,10 +1,11 @@
 import { lazy, Suspense } from 'react'
 import { isStandalone } from '../../platform/runtime'
+import { useAiKey } from '../../stores/ai-key'
 import { useCapabilities, useConnection } from '../../stores/connection'
 import { useSession } from '../../stores/session'
 import { BackToMe } from '../me/BackToMe'
 import { AccountDeletion, DataDownload, DriveDeletion, SignInMethods } from './AccountPanel'
-import { AiSettingsForm } from './AiSettingsForm'
+import { AiSettings } from './AiSettings'
 import { ConnectionTest } from './ConnectionTest'
 import { Preferences } from './Preferences'
 
@@ -15,6 +16,7 @@ export default function SettingsPage() {
   const user = useSession((state) => state.user)
   const { handles, systemAi } = useCapabilities()
   const mode = useConnection((state) => state.mode)
+  const withKey = useAiKey((state) => state.key !== null)
   if (!user) return null
 
   return (
@@ -24,10 +26,10 @@ export default function SettingsPage() {
         <h1 className="font-serif text-title">設定</h1>
       </header>
       <Preferences user={user} />
-      <AiSettingsForm key={user.id} user={user} />
-      {!systemAi && (
+      <AiSettings user={user} />
+      {!systemAi && (withKey || user.custom_gcp_project_id) && (
         <Suspense>
-          <ModelSettings />
+          <ModelSettings withKey={withKey} />
         </Suspense>
       )}
       <SignInMethods />

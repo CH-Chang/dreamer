@@ -71,7 +71,7 @@ const procedures: Schemas = {
   artworks: {
     list: z.tuple([id]),
     listMine: z.tuple([]),
-    begin: z.tuple([z.object({ dreamId: id, kind, mode, withCharacter: z.boolean() })]),
+    begin: z.tuple([z.object({ dreamId: id, kind, mode, withCharacter: z.boolean(), withKey: z.boolean().optional() })]),
     finish: z.tuple([id, id]),
     fail: z.tuple([id]),
     usage: z.tuple([kind]),

@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { createFakeIndexedDb } from '../../test/fake-indexed-db'
 import { createFakeDrive } from '../../../../../packages/storage/test/fake-drive'
+import { useAiKey, saveAiKey } from '../../stores/ai-key'
 import { useConnection } from '../../stores/connection'
 import { changeDraft, draftKey, useDrafts } from '../../stores/drafts'
 import { gateway, useSession } from '../../stores/session'
@@ -94,6 +96,32 @@ describe('Google Drive session', () => {
     expect(await (await readDriveMedia('drive://picture')).text()).not.toBe(token)
     await expect(readDriveMedia('drive://video?size=thumb')).rejects.toThrow('沒有預覽圖')
     await expect(readDriveMedia('drive://gone')).rejects.toThrow('找不到這個檔案')
+  })
+
+  it('keeps the AI key over a reload for the same account only, and drops it on signing out', async () => {
+    const { indexedDB, records } = createFakeIndexedDb()
+    vi.stubGlobal('indexedDB', indexedDB)
+    await connectDrive({ acceptedTerms: true })
+    expect(useConnection.getState().aiOffered).toBe(false)
+    await saveAiKey('a-key')
+
+    useSession.getState().close()
+    expect(useAiKey.getState().key).toBeNull()
+    await connectDrive()
+    expect(useAiKey.getState().key).toBe('a-key')
+    expect(useConnection.getState().aiOffered).toBe(true)
+
+    records.set('ai-key', { owner: 'google-bob', key: 'b-key' })
+    useSession.getState().close()
+    await connectDrive()
+    expect(useAiKey.getState().key).toBeNull()
+    expect(records.has('ai-key')).toBe(false)
+
+    await saveAiKey('a-key')
+    await changeConnection()
+    expect(records.has('ai-key')).toBe(false)
+    expect(useAiKey.getState().key).toBeNull()
+    expect(useConnection.getState().aiOffered).toBe(false)
   })
 
   it('waits for a click after a reload', async () => {

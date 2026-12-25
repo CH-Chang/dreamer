@@ -1,4 +1,6 @@
 import { isNative } from '../platform/native'
+import { useAiGuide } from '../stores/ai-guide'
+import { forgetAiKey } from '../stores/ai-key'
 import { useConnection } from '../stores/connection'
 import { clearDrafts } from '../stores/drafts'
 import { useSession, viewerId } from '../stores/session'
@@ -11,10 +13,12 @@ export async function signOut({ keepDrafts = false } = {}) {
   if (id && !keepDrafts) clearDrafts(id)
   window.google?.accounts.id.disableAutoSelect()
   if (isDrive) {
-    useConnection.setState({ driveOpened: false, driveProblem: null })
+    useConnection.setState({ driveOpened: false, driveProblem: null, aiOffered: false })
     useSession.setState({ gateway: serverGateway })
   }
+  useAiGuide.getState().finish()
   await Promise.allSettled([
+    forgetAiKey(),
     !isDrive && endServerSession(),
     isNative && import('../platform/native/google').then(({ signOutOfGoogle }) => signOutOfGoogle()),
   ])

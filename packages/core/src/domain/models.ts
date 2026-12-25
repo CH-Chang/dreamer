@@ -9,6 +9,8 @@ export interface Model {
   description: string
   options: Partial<Record<ModelOption, readonly string[]>>
   defaults: ModelOptions
+  // Also offered by the Gemini API, which takes an API key.
+  withKey?: boolean
 }
 
 const text = { kind: 'text', api: 'generateContent', location: 'global', options: {}, defaults: {} } as const
@@ -19,6 +21,7 @@ const comic = {
   location: 'global',
   options: { size: ['1K', '2K', '4K'], ratio: ['auto', '1:1', '3:4', '4:3', '9:16', '16:9'] },
   defaults: { size: '1K', ratio: 'auto' },
+  withKey: true,
 } as const
 
 const veo = {
@@ -37,9 +40,27 @@ const veo = {
 // The first model of each kind is the default.
 export const MODELS: readonly Model[] = [
   { ...text, id: 'gemini-3.5-flash', name: 'Gemini 3.5 Flash', description: '品質與速度均衡' },
-  { ...text, id: 'gemini-3.8-flash', name: 'Gemini 3.8 Flash', description: '理解力最好，用量可能較高' },
-  { ...text, id: 'gemini-3.5-flash-lite', name: 'Gemini 3.5 Flash-Lite', description: '反應快，費用低' },
-  { ...text, id: 'gemini-3.1-flash-lite', name: 'Gemini 3.1 Flash-Lite', description: '適合大量使用，節省費用' },
+  {
+    ...text,
+    id: 'gemini-3.8-flash',
+    name: 'Gemini 3.8 Flash',
+    description: '理解力最好，用量可能較高',
+    withKey: true,
+  },
+  {
+    ...text,
+    id: 'gemini-3.5-flash-lite',
+    name: 'Gemini 3.5 Flash-Lite',
+    description: '反應快，費用低',
+    withKey: true,
+  },
+  {
+    ...text,
+    id: 'gemini-3.1-flash-lite',
+    name: 'Gemini 3.1 Flash-Lite',
+    description: '適合大量使用，節省費用',
+    withKey: true,
+  },
   { ...comic, id: 'gemini-3.1-flash-image', name: 'Nano Banana 2', description: '品質與費用均衡' },
   { ...comic, id: 'gemini-nano-banana-3', name: 'Nano Banana 3', description: '最新的旗艦，畫面最細緻' },
   { ...comic, id: 'gemini-nano-banana-2.1', name: 'Nano Banana 2.1', description: '較新，品質與費用均衡' },
@@ -71,16 +92,20 @@ export const MODELS: readonly Model[] = [
       ratio: ['16:9', '9:16'],
     },
     defaults: { seconds: '8', resolution: '720p', ratio: '16:9' },
+    withKey: true,
   },
 ]
 
-export function findModel(kind: ModelKind, id?: string): Model {
-  const models = MODELS.filter((model) => model.kind === kind)
+export const modelsFor = (kind: ModelKind, withKey = false) =>
+  MODELS.filter((model) => model.kind === kind && (model.withKey || !withKey))
+
+export function findModel(kind: ModelKind, id?: string, withKey?: boolean): Model {
+  const models = modelsFor(kind, withKey)
   return models.find((model) => model.id === id) ?? models[0]
 }
 
-export function fitChoice(kind: ModelKind, choice?: ModelChoice | null): ModelChoice {
-  const { id, options, defaults } = findModel(kind, choice?.model)
+export function fitChoice(kind: ModelKind, choice?: ModelChoice | null, withKey?: boolean): ModelChoice {
+  const { id, options, defaults } = findModel(kind, choice?.model, withKey)
   const fitted = (Object.keys(options) as ModelOption[]).map((option) => {
     const value = choice?.options[option]
     return [option, value && options[option]!.includes(value) ? value : defaults[option]]

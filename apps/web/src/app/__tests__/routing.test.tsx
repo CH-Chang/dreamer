@@ -83,8 +83,19 @@ describe('routing', () => {
   })
 
   describe('with Google Drive', () => {
-    beforeEach(() => useConnection.setState({ mode: 'drive' }))
-    afterEach(() => useConnection.setState({ mode: 'server' }))
+    beforeEach(() => useConnection.setState({ mode: 'drive', aiOffered: true }))
+    afterEach(() => useConnection.setState({ mode: 'server', aiOffered: false }))
+
+    it('offers the AI setup once before the calendar', async () => {
+      useConnection.setState({ aiOffered: false })
+      await app.signIn('ann')
+      const { router } = open('/')
+      expect(await heading('AI 設定')).toBeInTheDocument()
+      await userEvent.click(screen.getByRole('button', { name: '先略過' }))
+      expect(await heading(/年/)).toBeInTheDocument()
+      expect(router.state.location.pathname).toBe('/calendar')
+      expect(useConnection.getState().aiOffered).toBe(true)
+    })
 
     it('offers the pages that work without a server', async () => {
       await app.signIn('ann')

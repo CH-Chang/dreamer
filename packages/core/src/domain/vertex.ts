@@ -2,6 +2,9 @@ import type { ModelChoice } from './entities'
 import { findModel, type Model } from './models'
 import type { TextPrompt } from './prompts'
 
+// Without a project a call goes to the Gemini API, where the key stands for the project.
+type Project = string | null
+
 // A call without a body is a GET request.
 export interface VertexCall {
   model: string
@@ -20,11 +23,13 @@ export type VideoState =
   | { state: 'done'; media: EncodedMedia }
 
 const HOST = 'aiplatform.googleapis.com'
+export const GEMINI_API = 'https://generativelanguage.googleapis.com/v1beta'
 const VIDEO_FAILED = '影片生成失敗'
 const VIDEO_REFUSED = 'AI 沒有產生影片，內容可能未通過安全檢查，請調整夢境內容後再試'
 const LIST_MARKER = /^(?:[（(]?\d{1,2}(?:[、)）．]|[.:：](?!\d))|[*•]\s+|-(?!\d))/
 
-const modelCall = (project: string, { id, location }: Model, method: string, body: unknown): VertexCall => {
+const modelCall = (project: Project, { id, location }: Model, method: string, body: unknown): VertexCall => {
+  if (project === null) return { model: id, url: `${GEMINI_API}/models/${id}:${method}`, body }
   const host = location === 'global' ? HOST : `${location}-${HOST}`
   return {
     model: id,
@@ -33,21 +38,24 @@ const modelCall = (project: string, { id, location }: Model, method: string, bod
   }
 }
 
-const interactionCall = (project: string, { id, location }: Model, path: string, body?: unknown): VertexCall => ({
-  model: id,
-  url: `https://${HOST}/v1beta1/projects/${project}/locations/${location}/interactions${path}`,
-  body,
-})
+const interactionCall = (project: Project, { id, location }: Model, path: string, body?: unknown): VertexCall => {
+  const base = project === null ? GEMINI_API : `https://${HOST}/v1beta1/projects/${project}/locations/${location}`
+  return { model: id, url: `${base}/interactions${path}`, body }
+}
 
 const userText = (text: string) => [{ role: 'user', parts: [{ text }] }]
 
-export const textCall = (project: string, { model }: ModelChoice, { prompt, system }: TextPrompt): VertexCall =>
+export const textCall = (project: Project, { model }: ModelChoice, { prompt, system }: TextPrompt): VertexCall =>
   modelCall(project, findModel('text', model), 'generateContent', {
     contents: userText(prompt),
     systemInstruction: { parts: [{ text: system }] },
   })
 
-export const comicCall = (project: string, { model, options }: ModelChoice, prompt: string): VertexCall =>
+// Counting tokens reaches the project without generating anything.
+export const projectCheckCall = (project: string): VertexCall =>
+  modelCall(project, findModel('text'), 'countTokens', { contents: userText('夢') })
+
+export const comicCall = (project: Project, { model, options }: ModelChoice, prompt: string): VertexCall =>
   modelCall(project, findModel('comic', model), 'generateContent', {
     contents: userText(prompt),
     generationConfig: {
@@ -56,7 +64,7 @@ export const comicCall = (project: string, { model, options }: ModelChoice, prom
     },
   })
 
-export function videoCall(project: string, { model: id, options }: ModelChoice, prompt: string): VertexCall {
+export function videoCall(project: Project, { model: id, options }: ModelChoice, prompt: string): VertexCall {
   const model = findModel('video', id)
   const { ratio, resolution, seconds, sound } = options
   if (model.api === 'veo') {
@@ -71,18 +79,20 @@ export function videoCall(project: string, { model: id, options }: ModelChoice, 
       },
     })
   }
+  // The Gemini API asks for this delivery above 720p, yet still answers a later GET with the data itself.
+  const delivery = project === null && resolution === '1080p' ? 'uri' : 'inline'
   return interactionCall(project, model, '', {
     model: model.id,
     background: true,
     input: [{ type: 'text', text: prompt }],
     response_format: [
-      { type: 'video', delivery: 'inline', aspect_ratio: ratio, resolution, duration: `${seconds}s` },
+      { type: 'video', delivery, aspect_ratio: ratio, resolution, duration: `${seconds}s` },
     ],
     generation_config: { video_config: { task: 'text_to_video' } },
   })
 }
 
-export function videoCheckCall(project: string, id: string, operation: string): VertexCall {
+export function videoCheckCall(project: Project, id: string, operation: string): VertexCall {
   const model = findModel('video', id)
   return model.api === 'veo'
     ? modelCall(project, model, 'fetchPredictOperation', { operationName: operation })

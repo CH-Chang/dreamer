@@ -1,8 +1,10 @@
+import { MODELS } from '@dreamer/core'
 import { createFakeDrive } from '../../../packages/storage/test/fake-drive'
 
 export type Outcome = 'success' | 'refusal' | 'slow' | 'quota'
 
 export const readerEmail = 'reader@e2e.test'
+export const geminiKey = 'e2e-gemini-key-0123456789'
 export const serviceToken = 'service-token'
 export const driveToken = (name: string) => `drive-token-${name}`
 
@@ -74,6 +76,7 @@ export function createGoogleApi() {
     if (interaction) return checkInteraction(decodeURIComponent(interaction))
     const method = pathname.split(':')[1]
     if (method === 'fetchPredictOperation') return checkVideo(body)
+    if (method === 'countTokens') return Response.json({ totalTokens: 1 })
     const outcome = await settledOutcome(body)
     if (outcome === 'quota') return error(429, 'Quota exceeded')
     const input = JSON.parse(body)
@@ -91,6 +94,16 @@ export function createGoogleApi() {
     if (outcome === 'refusal') return Response.json({ candidates: [] })
     const wantsTitles = input.systemInstruction.parts[0].text.includes('標題')
     return parts({ text: wantsTitles ? '月下潮聲\n沉睡的燈塔\n鯨的歌' : '潤飾後的夢境' })
+  }
+
+  const callGemini = (pathname: string, headers: Headers, body: string) => {
+    if (headers.get('X-Goog-Api-Key') !== geminiKey) {
+      const details = [{ reason: 'API_KEY_INVALID' }]
+      return Response.json({ error: { code: 400, status: 'INVALID_ARGUMENT', details } }, { status: 400 })
+    }
+    if (pathname !== '/v1beta/models') return callVertex(pathname, body)
+    const models = MODELS.filter(({ withKey }) => withKey).map(({ id }) => ({ name: `models/${id}` }))
+    return Response.json({ models })
   }
 
   const createFile = (mimeType: string, owner: string) => {
@@ -153,6 +166,9 @@ export function createGoogleApi() {
       const url = new URL(String(input))
       const body = await new Response(init.body).text()
       if (url.hostname.endsWith('aiplatform.googleapis.com')) return callVertex(url.pathname, body)
+      if (url.hostname === 'generativelanguage.googleapis.com') {
+        return callGemini(url.pathname, new Headers(init.headers), body)
+      }
       if (url.hostname === thumbnailHost) return sendPicture()
       const isDiary = `${url.searchParams.get('q')} ${body}`.includes('appProperties')
       if (url.hostname === 'sheets.googleapis.com' || url.pathname === '/drive/v3/about' || isDiary) {

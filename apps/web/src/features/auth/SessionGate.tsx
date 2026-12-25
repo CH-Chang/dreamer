@@ -8,10 +8,13 @@ import { useSession } from '../../stores/session'
 import { restoreSession } from '../connection/restore-session'
 
 const ConnectionSetup = lazy(() => import('../connection/ConnectionSetup'))
+const AiStep = lazy(() => import('../ai-access/AiStep'))
 
 export function SessionGate({ children }: { children: ReactNode }) {
   const restoring = useSession((state) => state.status === 'restoring')
   const isConnected = useConnection((state) => state.mode !== null)
+  const offersAi = useConnection(({ mode, aiOffered }) => mode === 'drive' && !aiOffered)
+  const isSignedIn = useSession((state) => state.user !== null)
   const { run, busy, error } = useAction(restoreSession)
   const restore = useEffectEvent(run)
 
@@ -23,6 +26,14 @@ export function SessionGate({ children }: { children: ReactNode }) {
     return (
       <Suspense>
         <ConnectionSetup />
+      </Suspense>
+    )
+  }
+
+  if (offersAi && isSignedIn) {
+    return (
+      <Suspense>
+        <AiStep />
       </Suspense>
     )
   }

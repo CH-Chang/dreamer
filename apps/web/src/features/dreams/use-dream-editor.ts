@@ -3,6 +3,7 @@ import { useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { NoticeError } from '../../shared/errors'
 import { useAction } from '../../shared/use-action'
+import { needsAiGuide } from '../../stores/ai-guide'
 import { polishText } from './text-ai'
 import { useUpdateDream } from './use-dream'
 
@@ -25,6 +26,7 @@ export function useDreamEditor(dream: DreamView, onClose: () => void) {
   }
 
   const polish = useAction(async () => {
+    if (needsAiGuide()) return
     const source = latest.current.description
     const polished = await polishText(source)
     if (latest.current.description !== source) throw new NoticeError('內文在潤飾時已變更，因此保留你的版本')

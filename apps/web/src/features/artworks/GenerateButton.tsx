@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { messageOf } from '../../shared/errors'
 import { Dialog, DreamButton } from '../../shared/ui/motion'
 import { ErrorText } from '../../shared/ui/Notice'
+import { needsAiGuide } from '../../stores/ai-guide'
 import { useSession } from '../../stores/session'
 import { useGenerate, useUsage } from './use-artworks'
 
@@ -24,6 +25,7 @@ export function GenerateButton({ dream }: { dream: DreamView }) {
   const generate = useGenerate(dream)
 
   const start = async (kind: ArtworkKind) => {
+    if (needsAiGuide()) return
     if (await generate.run(kind)) setOpen(false)
   }
 

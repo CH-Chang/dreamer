@@ -7,6 +7,7 @@ import { VisitorOnly } from '../features/auth/VisitorOnly'
 import { NativeApp } from '../platform/native'
 import { DreamScene, sceneBus, type SceneMood } from '../shared/scene'
 import { PageTransition } from '../shared/ui/motion'
+import { useAiGuide } from '../stores/ai-guide'
 import { useCapabilities, useConnection } from '../stores/connection'
 import { useSession } from '../stores/session'
 import { Decor } from './Decor'
@@ -31,6 +32,7 @@ const MePage = lazy(() => import('../features/me/MePage'))
 const AdminPage = lazy(() => import('../features/admin/AdminPage'))
 const EditProfilePage = lazy(() => import('../features/me/EditProfilePage'))
 const DriveNotice = lazy(() => import('../features/connection/DriveNotice'))
+const AiGuideDialog = lazy(() => import('../features/ai-access/AiGuideDialog'))
 
 function moodFor(pathname: string): SceneMood {
   if (pathname === '/') return 'landing'
@@ -61,6 +63,7 @@ export function App() {
   const { pathname } = useLocation()
   const { community, admin } = useCapabilities()
   const mode = useConnection((state) => state.mode)
+  const isGuideOpen = useAiGuide((state) => state.isOpen)
 
   useEffect(() => sceneBus.setMood(moodFor(pathname)), [pathname])
 
@@ -110,6 +113,11 @@ export function App() {
         </SessionGate>
       </ErrorBoundary>
       <SessionNotice />
+      {isGuideOpen && (
+        <Suspense>
+          <AiGuideDialog />
+        </Suspense>
+      )}
       {mode === 'drive' && (
         <Suspense>
           <DriveNotice />

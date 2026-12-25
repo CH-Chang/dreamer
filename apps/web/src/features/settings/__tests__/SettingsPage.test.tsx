@@ -1,13 +1,21 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { useAiGuide } from '../../../stores/ai-guide'
+import { saveAiKey, useAiKey } from '../../../stores/ai-key'
 import { changeDraft, draftKey, useDrafts } from '../../../stores/drafts'
 import { gateway, useSession } from '../../../stores/session'
 import { createLocalApp, renderAt } from '../../../test/local-app'
 import SettingsPage from '../SettingsPage'
 
 vi.mock('../../../app/server-gateway', () => ({ checkServer: vi.fn(), endServerSession: async () => {} }))
-vi.mock('../../../app/google-access', () => ({ prepareGoogle: async () => {} }))
+vi.mock('../../../app/google-access', () => ({
+  authorize: async () => {},
+  forgetToken: async () => {},
+  prepareGoogle: async () => {},
+  requireToken: () => 'token',
+  vertexScope: 'vertex',
+}))
 
 describe('settings', () => {
   let app: ReturnType<typeof createLocalApp>
@@ -17,18 +25,19 @@ describe('settings', () => {
     await app.signIn('ann')
   })
 
-  it('saves a custom project only when it is valid and stays signed in', async () => {
+  it('offers the guide with the own account and removes a key', async () => {
     renderAt('/', <SettingsPage />)
-    await userEvent.click(screen.getByRole('radio', { name: /我的 GCP 專案/ }))
-    const saveButton = screen.getByRole('button', { name: '儲存' })
-    expect(saveButton).toBeDisabled()
-    await userEvent.type(screen.getByRole('textbox', { name: 'GCP 專案 ID' }), 'my-project-123')
-    await userEvent.click(saveButton)
-    expect(await screen.findByText('已儲存')).toBeInTheDocument()
-    expect(useSession.getState().user).toMatchObject({
-      ai_mode: 'custom',
-      custom_gcp_project_id: 'my-project-123',
-    })
+    expect(screen.queryByRole('button', { name: '怎麼取得金鑰' })).toBeNull()
+    await userEvent.click(screen.getByRole('radio', { name: '我的 Google 帳號' }))
+    await userEvent.click(await screen.findByRole('button', { name: '怎麼取得金鑰' }))
+    expect(useAiGuide.getState()).toMatchObject({ isOpen: true, path: 'key' })
+    expect(useSession.getState().user?.ai_mode).toBe('custom')
+
+    await act(() => saveAiKey('a-key'))
+    expect(screen.getByText(/只存在這台裝置/)).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: '移除' }))
+    expect(await screen.findByRole('button', { name: '開始設定' })).toBeInTheDocument()
+    expect(useAiKey.getState().key).toBeNull()
   })
 
   it('keeps the chosen default for new dreams', async () => {

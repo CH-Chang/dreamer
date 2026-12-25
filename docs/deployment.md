@@ -163,7 +163,7 @@ npx wrangler d1 execute dreamer --remote --command "UPDATE users SET role = 'adm
 
 ## 8. AI 模型
 
-管理員在「管理」頁的「AI 模型」分別選擇文字、漫畫與影片的模型和選項，之後開始的生成立即套用，不需要重新部署。已開始的影片仍以原本的模型完成。使用自己 GCP 專案的人也套用這個選擇；Google Drive 模式沒有管理員，由使用者在設定中選擇。
+管理員在「管理」頁的「AI 模型」分別選擇文字、漫畫與影片的模型和選項，之後開始的生成立即套用，不需要重新部署。已開始的影片仍以原本的模型完成。使用自己帳號的人也套用這個選擇；Google Drive 模式沒有管理員，由使用者在設定中選擇。
 
 | 用途 | 可選模型 | Google 端點 |
 |---|---|---|
@@ -174,12 +174,13 @@ npx wrangler d1 execute dreamer --remote --command "UPDATE users SET role = 'adm
 
 每個模型的端點固定，不需要設定區域。清單在 `packages/core/src/domain/models.ts`，只收錄正式版模型。
 
+- 使用 Gemini API 金鑰時，端點是 `generativelanguage.googleapis.com`，可選 Gemini 3.8 Flash、3.5 Flash-Lite、3.1 Flash-Lite、所有漫畫模型與 Omni，不能使用 Veo。
 - 影片直接在回應中傳回，不需要 Cloud Storage。
 - Omni 在背景製作，Google 會保留提示詞與影片最多 7 天。專案若停用互動儲存，只能使用 Veo。
 - 兩個 Veo 模型最早在 2027 年 5 月 4 日停用，屆時請改選 Omni。
 - 模型停用或專案沒有權限時，管理員會看到原因，其他人只會看到暫時無法使用。
 
-依據：[模型版本](https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/model-versions)、[圖片](https://docs.cloud.google.com/gemini/platform/models/capabilities/image-generation)、[影片](https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/video/generate-videos-from-text)、[Interactions API](https://docs.cloud.google.com/gemini-enterprise-agent-platform/reference/models/interactions-api)。
+依據：[模型版本](https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/model-versions)、[圖片](https://docs.cloud.google.com/gemini/platform/models/capabilities/image-generation)、[影片](https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/video/generate-videos-from-text)、[Interactions API](https://docs.cloud.google.com/gemini-enterprise-agent-platform/reference/models/interactions-api)、[Gemini API 金鑰](https://aistudio.google.com/docs/api-key)、[Gemini API 價格](https://aistudio.google.com/docs/pricing)、[Gemini API 條款](https://aistudio.google.com/docs/terms)。
 
 ## 本機測試 Worker
 

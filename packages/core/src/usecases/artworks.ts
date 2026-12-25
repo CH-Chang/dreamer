@@ -22,6 +22,8 @@ export interface ArtworkInput {
   kind: ArtworkKind
   mode: AiMode
   withCharacter: boolean
+  // The own mode runs on an API key, which stays on the device of the person.
+  withKey?: boolean
 }
 
 export interface Usage extends Pick<RateLimit, 'daily_limit' | 'monthly_limit'> {
@@ -111,8 +113,11 @@ export function createArtworkUsecases({ store, createId, now }: Dependencies) {
       const kind = requireValid(input.kind, isArtworkKind, '作品類型')
       const mode = requireValid(input.mode, isAiMode, 'AI 模式')
       const dream = await requireOwnDream(store, viewer, input.dreamId)
+      const withKey = mode === 'custom' && input.withKey === true
       if (mode === 'custom') {
-        if (!isGcpProject(user.custom_gcp_project_id)) throw new DomainError('invalid', '自訂模式需要先設定 GCP 專案')
+        if (!withKey && !isGcpProject(user.custom_gcp_project_id)) {
+          throw new DomainError('invalid', '自訂模式需要先設定 GCP 專案或金鑰')
+        }
       } else {
         const usage = await usageOf(user.id, kind)
         if (usage.daily >= usage.daily_limit) throw new DomainError('quota', '今日生成額度已用完')
@@ -130,7 +135,7 @@ export function createArtworkUsecases({ store, createId, now }: Dependencies) {
         mode,
         operation: '',
         with_character: Boolean(input.withCharacter),
-        ...fitChoice(kind, await store.settings.get(kind)),
+        ...fitChoice(kind, await store.settings.get(kind), withKey),
         created_at: time,
         updated_at: time,
       }
