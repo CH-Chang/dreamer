@@ -13,9 +13,14 @@ const native = vi.hoisted(() => ({
 
 vi.mock('@capacitor/core', () => ({ Capacitor: { getPlatform: () => 'android' } }))
 vi.mock('../site', () => ({ siteOrigin: 'https://dreamer.example' }))
+vi.mock('../app-update', () => ({ checkForUpdate: async () => ({ status: 'up-to-date' }) }))
+vi.mock('../app-updater-plugin', () => ({
+  AppUpdater: { cleanup: vi.fn(async () => undefined) },
+}))
 vi.mock('@capacitor/app', () => ({
   App: {
     exitApp: native.exitApp,
+    getInfo: async () => ({ version: '1.0.4', build: '1', id: 'app.dreamer.journal', name: '夢貘' }),
     addListener: async (name: string, listener: (event: unknown) => void) => {
       native.listeners.set(name, listener)
       return { remove: async () => native.listeners.get(name) === listener && native.listeners.delete(name) }

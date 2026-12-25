@@ -1,5 +1,5 @@
 import { lazy, Suspense } from 'react'
-import { isNative } from '../../platform/native'
+import { isAndroid, isNative } from '../../platform/native'
 import { isStandalone } from '../../platform/runtime'
 import { useAiKey } from '../../stores/ai-key'
 import { useCapabilities, useConnection } from '../../stores/connection'
@@ -14,6 +14,7 @@ import { Preferences } from './Preferences'
 
 const ModelSettings = lazy(() => import('../admin/ModelSettings').then((page) => ({ default: page.ModelSettings })))
 const ConnectionPanel = lazy(() => import('../connection/ConnectionPanel'))
+const AppUpdateSetting = isAndroid ? lazy(() => import('./AppUpdateSetting').then((page) => ({ default: page.AppUpdateSetting }))) : null
 
 export default function SettingsPage() {
   const user = useSession((state) => state.user)
@@ -45,6 +46,11 @@ export default function SettingsPage() {
         </Suspense>
       )}
       {isNative && <MicrophoneSetting />}
+      {AppUpdateSetting && (
+        <Suspense>
+          <AppUpdateSetting />
+        </Suspense>
+      )}
       <DataDownload />
       {handles ? <AccountDeletion handle={user.handle} /> : <DriveDeletion />}
     </div>

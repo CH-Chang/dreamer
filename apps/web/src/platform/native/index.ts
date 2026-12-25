@@ -2,11 +2,12 @@ import { lazy } from 'react'
 
 declare global {
   interface Window {
-    Capacitor?: { isNativePlatform?(): boolean }
+    Capacitor?: { isNativePlatform?(): boolean; getPlatform?(): string }
   }
 }
 
 export const isNative = window.Capacitor?.isNativePlatform?.() ?? false
+export const isAndroid = isNative && window.Capacitor?.getPlatform?.() === 'android'
 
 export const NativeApp = isNative ? lazy(() => import('./NativeApp')) : null
 

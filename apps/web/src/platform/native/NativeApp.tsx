@@ -5,6 +5,7 @@ import { useNavigate } from 'react-router-dom'
 import { Dialog, DreamButton } from '../../shared/ui/motion'
 import { goBack, previewBack } from './go-back'
 import { siteOrigin } from './site'
+import { UpdateDialog } from './UpdateDialog'
 
 const isAndroid = Capacitor.getPlatform() === 'android'
 
@@ -40,15 +41,18 @@ export default function NativeApp() {
   }, [])
 
   return (
-    <Dialog open={leaving} onClose={() => setLeaving(false)} title="要離開夢貘嗎？" role="alertdialog">
-      <div className="flex justify-end gap-3 pt-2 pb-6">
-        <DreamButton type="button" variant="ghost" data-autofocus onClick={() => setLeaving(false)}>
-          留下
-        </DreamButton>
-        <DreamButton type="button" onClick={() => App.exitApp()}>
-          離開
-        </DreamButton>
-      </div>
-    </Dialog>
+    <>
+      <Dialog open={leaving} onClose={() => setLeaving(false)} title="要離開夢貘嗎？" role="alertdialog">
+        <div className="flex justify-end gap-3 pt-2 pb-6">
+          <DreamButton type="button" variant="ghost" data-autofocus onClick={() => setLeaving(false)}>
+            留下
+          </DreamButton>
+          <DreamButton type="button" onClick={() => App.exitApp()}>
+            離開
+          </DreamButton>
+        </div>
+      </Dialog>
+      {isAndroid && <UpdateDialog />}
+    </>
   )
 }
