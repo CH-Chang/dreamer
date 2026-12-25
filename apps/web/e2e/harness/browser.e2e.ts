@@ -9,7 +9,11 @@ import {
   pressEnterWhileComposing,
 } from '../page-checks'
 
-test.beforeEach(({ page }) => page.goto('/api/health'))
+// A blank page of our own origin without the policy of the real ones.
+test.beforeEach(async ({ page }) => {
+  await page.route('**/blank', (route) => route.fulfill({ contentType: 'text/html', body: '' }))
+  await page.goto('/blank')
+})
 
 test('reports console errors and stops outside requests', async ({ page, guard }) => {
   await page.evaluate(() => fetch('https://example.com/leak').catch(() => console.error('blocked')))
