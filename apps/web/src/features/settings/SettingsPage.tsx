@@ -1,9 +1,11 @@
 import { lazy, Suspense } from 'react'
+import { isNative } from '../../platform/native'
 import { isStandalone } from '../../platform/runtime'
 import { useAiKey } from '../../stores/ai-key'
 import { useCapabilities, useConnection } from '../../stores/connection'
 import { useSession } from '../../stores/session'
 import { BackToMe } from '../me/BackToMe'
+import { MicrophoneSetting } from '../microphone/MicrophoneSetting'
 import { AccountDeletion, DataDownload, DriveDeletion, SignInMethods } from './AccountPanel'
 import { AiSettings } from './AiSettings'
 import { ConnectionTest } from './ConnectionTest'
@@ -39,6 +41,7 @@ export default function SettingsPage() {
           <ConnectionPanel />
         </Suspense>
       )}
+      {isNative && <MicrophoneSetting />}
       <DataDownload />
       {handles ? <AccountDeletion handle={user.handle} /> : <DriveDeletion />}
     </div>

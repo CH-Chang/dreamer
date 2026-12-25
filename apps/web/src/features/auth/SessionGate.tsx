@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useEffectEvent, type ReactNode } from 'react'
 import { signOut } from '../../app/sign-out'
+import { needsIntroduction, useMicrophone } from '../../platform/native/microphone'
 import { BakuMark } from '../../shared/scene'
 import { DreamButton } from '../../shared/ui/motion'
 import { useAction } from '../../shared/use-action'
@@ -8,11 +9,13 @@ import { useSession } from '../../stores/session'
 import { restoreSession } from '../connection/restore-session'
 
 const ConnectionSetup = lazy(() => import('../connection/ConnectionSetup'))
+const MicrophoneIntro = lazy(() => import('../microphone/MicrophoneIntro'))
 const AiStep = lazy(() => import('../ai-access/AiStep'))
 
 export function SessionGate({ children }: { children: ReactNode }) {
   const restoring = useSession((state) => state.status === 'restoring')
   const isConnected = useConnection((state) => state.mode !== null)
+  const introducesMicrophone = useMicrophone(needsIntroduction)
   const offersAi = useConnection(({ mode, aiOffered }) => mode === 'drive' && !aiOffered)
   const isSignedIn = useSession((state) => state.user !== null)
   const { run, busy, error } = useAction(restoreSession)
@@ -26,6 +29,14 @@ export function SessionGate({ children }: { children: ReactNode }) {
     return (
       <Suspense>
         <ConnectionSetup />
+      </Suspense>
+    )
+  }
+
+  if (introducesMicrophone) {
+    return (
+      <Suspense>
+        <MicrophoneIntro />
       </Suspense>
     )
   }

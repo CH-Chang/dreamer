@@ -1,3 +1,9 @@
+import { isNative } from './native'
+import { NativeRecognition } from './native/speech-recognition'
+
+const findRecognition = () =>
+  isNative ? NativeRecognition : (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition
+
 interface SpeechServiceCallbacks {
   onResult: (text: string) => void
   onInterim?: (text: string) => void
@@ -12,7 +18,7 @@ export class SpeechService {
   private callbacks: SpeechServiceCallbacks
 
   static get isSupported(): boolean {
-    return !!((window as any).SpeechRecognition || (window as any).webkitSpeechRecognition)
+    return !!findRecognition()
   }
 
   constructor(callbacks: SpeechServiceCallbacks) {
@@ -20,12 +26,11 @@ export class SpeechService {
   }
 
   start(): void {
-    const SpeechRecognition =
-      (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition
+    const SpeechRecognition = findRecognition()
     if (!SpeechRecognition) return
 
     SpeechService.active?.stop()
-    const recognition = new SpeechRecognition()
+    const recognition: any = new SpeechRecognition()
     recognition.lang = 'zh-TW'
     recognition.continuous = true
     recognition.interimResults = true

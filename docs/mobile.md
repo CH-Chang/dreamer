@@ -66,6 +66,19 @@ App 的來源固定如下，需加入 API 的 `ALLOWED_ORIGINS`：
 
 新的浮層以 `useBackLayer(open, close, surface?)` 加入。傳入 `surface` 時，Android 14 以上會隨手勢縮小該元素。
 
+## 麥克風與語音輸入
+
+Android 的 WebView 沒有可用的 Web Speech API，因此 App 由 `SpeechPlugin` 使用手機的語音服務，網頁則使用瀏覽器內建的辨識。兩者都由 `apps/web/src/platform/speech.ts` 呼叫。
+
+- `RECORD_AUDIO` 是 App 唯一需要詢問的權限。選好連線方式後說明一次，略過的人在第一次按下麥克風時才會被詢問。
+- 永久拒絕後可從麥克風按鈕或設定頁開啟系統設定，回到 App 時會重新檢查。
+- 每說完一段就重新開始聆聽，直到按下停止。App 進入背景時立即停止，已辨識的文字會保留。
+- 手機沒有語音服務時不顯示麥克風按鈕，也不會詢問權限。
+
+在 Play 管理中心填寫資料安全性時，需說明 App 會使用麥克風，並由系統的語音服務處理聲音。
+
+iOS 需要另寫 Swift 版的 `SpeechPlugin`，並在 `Info.plist` 加入 `NSMicrophoneUsageDescription` 和 `NSSpeechRecognitionUsageDescription`。
+
 ## 以網站連結開啟 App
 
 `VITE_SITE_URL` 的網站需提供 `/.well-known/assetlinks.json`：

@@ -31,7 +31,7 @@ describe('MicButton', () => {
     render(<MicButton onTranscript={() => {}} />)
     await userEvent.click(screen.getByRole('button'))
     act(() => FakeRecognition.all[0].onerror?.({ error: 'not-allowed' }))
-    expect(screen.getByRole('alert')).toHaveTextContent('麥克風權限被拒')
+    expect(screen.getByRole('alert')).toHaveTextContent('麥克風權限被拒。請在瀏覽器的網站設定允許麥克風')
     await userEvent.click(screen.getByRole('button', { name: '開始語音輸入' }))
     expect(FakeRecognition.all).toHaveLength(2)
     expect(screen.getByRole('button', { name: '停止錄音' })).toHaveAttribute('aria-pressed', 'true')
