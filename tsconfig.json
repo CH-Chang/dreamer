@@ -1,7 +1,4 @@
 {
   "files": [],
-  "references": [
-    { "path": "./web" },
-    { "path": "./server" }
-  ]
+  "references": [{ "path": "./apps/web" }]
 }

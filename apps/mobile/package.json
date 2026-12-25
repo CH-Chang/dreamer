@@ -1,0 +1,24 @@
+{
+  "name": "@dreamer/mobile",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "sync": "node scripts/build.mjs",
+    "apk": "node scripts/build.mjs assembleDebug",
+    "bundle": "node scripts/build.mjs bundleRelease"
+  },
+  "dependencies": {
+    "@capacitor/android": "^9.2.1",
+    "@capacitor/app": "^9.0.3",
+    "@capacitor/core": "^9.2.1",
+    "@capacitor/filesystem": "^9.0.0",
+    "@capacitor/haptics": "^9.0.0",
+    "@capacitor/share": "^9.0.3",
+    "@capgo/capacitor-social-login": "^9.0.3"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^9.2.1",
+    "typescript": "~6.0.2"
+  }
+}

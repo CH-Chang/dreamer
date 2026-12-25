@@ -1,0 +1,15 @@
+name: Android
+description: Install the JDK and the Android platform
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-java@v6
+      with:
+        distribution: temurin
+        java-version: 21
+        cache: gradle
+        cache-dependency-path: |
+          apps/mobile/android/**/*.gradle
+          apps/mobile/android/gradle/wrapper/gradle-wrapper.properties
+    - run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0" > /dev/null
+      shell: bash -e {0}

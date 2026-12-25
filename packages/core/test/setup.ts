@@ -1,0 +1,80 @@
+import { expect } from 'vitest'
+import { createMemoryStore } from '../../storage/src/memory'
+import {
+  createUsecases,
+  save,
+  type Artwork,
+  type ArtworkInput,
+  type DomainErrorCode,
+  type Dream,
+  type SignInInput,
+} from '../src'
+
+export const OWNER = 'user-owner'
+export const OTHER = 'user-other'
+export const ADMIN = 'user-keeper'
+
+export const google = (name: string, fields: Partial<SignInInput> = {}): SignInInput => ({
+  provider: 'google',
+  subject: `google-${name}`,
+  email: `${name}@example.com`,
+  name,
+  photoUrl: null,
+  ...fields,
+})
+
+export const rejects = (promise: Promise<unknown>, code: DomainErrorCode) =>
+  expect(promise).rejects.toMatchObject({ name: 'DomainError', code })
+
+export async function setup() {
+  let sequence = 0
+  let nextId = ''
+  const clock = { now: '2026-08-10T04:00:00.000Z' }
+  const store = createMemoryStore()
+  const app = createUsecases({
+    store,
+    createId: () => {
+      const id = nextId || `id-${String(++sequence).padStart(4, '0')}`
+      nextId = ''
+      return id
+    },
+    now: () => new Date(clock.now),
+  })
+  for (const id of [OWNER, OTHER, ADMIN]) {
+    const handle = id.replace('user-', '')
+    nextId = id
+    await app.users.signIn(google(handle, { handle, acceptedTerms: true }))
+  }
+  await store.commit([save('users', { ...(await store.users.get(ADMIN))!, role: 'admin' })])
+
+  const dream = (visibility: Dream['visibility'], date: string, viewer = OWNER) =>
+    app.dreams.create(viewer, { date, description: `${visibility} dream`, visibility })
+  const secret = await dream('private', '2026-08-01')
+  const open = await dream('public', '2026-08-02')
+
+  const begin = (input: Partial<ArtworkInput> = {}) =>
+    app.artworks.begin(OWNER, { dreamId: open.id, kind: 'comic', mode: 'system', withCharacter: false, ...input })
+  const addArtwork = async (fields: Partial<Artwork>) => {
+    const artwork: Artwork = {
+      id: `art-${++sequence}`,
+      dream_id: open.id,
+      user_id: OWNER,
+      kind: 'comic',
+      status: 'done',
+      url: '',
+      mode: 'system',
+      operation: '',
+      with_character: false,
+      model: '',
+      options: {},
+      created_at: clock.now,
+      updated_at: clock.now,
+      ...fields,
+    }
+    await store.commit([save('artworks', artwork)])
+    return artwork
+  }
+  return { app, store, clock, secret, open, dream, begin, addArtwork }
+}
+
+export type Fixture = Awaited<ReturnType<typeof setup>>

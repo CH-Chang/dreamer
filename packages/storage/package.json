@@ -1,0 +1,19 @@
+{
+  "name": "@dreamer/storage",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    "./memory": "./src/memory/index.ts",
+    "./sql": "./src/sql/index.ts",
+    "./google-sheets": "./src/google-sheets/index.ts"
+  },
+  "scripts": {
+    "build": "tsc",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@dreamer/core": "*"
+  }
+}

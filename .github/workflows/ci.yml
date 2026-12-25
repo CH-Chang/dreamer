@@ -1,0 +1,82 @@
+name: CI
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+      - uses: ./.github/actions/check
+
+  e2e:
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+      - run: npm run build:e2e -w @dreamer/web
+      - run: npx playwright install --with-deps chromium webkit
+        working-directory: apps/web
+      - run: npm run test:e2e -w @dreamer/web -- --shard=${{ matrix.shard }}/4
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: e2e-report-${{ matrix.shard }}
+          path: |
+            apps/web/e2e/.report
+            apps/web/e2e/.results
+          include-hidden-files: true
+          retention-days: 7
+
+  changes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      android: ${{ steps.filter.outputs.android }}
+    steps:
+      - uses: actions/checkout@v7
+      - id: filter
+        uses: dorny/paths-filter@v4
+        with:
+          filters: |
+            android:
+              - apps/mobile/**
+              - apps/web/src/platform/native/**
+              - .github/actions/android/**
+
+  android:
+    needs: [check, changes]
+    if: needs.changes.outputs.android == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+      - uses: ./.github/actions/android
+      - run: node apps/mobile/scripts/build.mjs assembleRelease
+        env:
+          VITE_API_BASE_URL: https://dreamer.invalid
+          VITE_SITE_URL: https://dreamer.invalid
+          VITE_GOOGLE_CLIENT_ID: ci.apps.googleusercontent.com

@@ -1,32 +1,45 @@
-# React + TypeScript + Vite
+# 夢貘 Dreamer
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+記錄夢境的日記。寫下夢、分好類別，再用 AI 畫成漫畫或拍成短片，並決定要公開或只留給自己。可以在瀏覽器或 Android App 使用，也可以不架設伺服器，只把資料存在自己的 Google Drive。
 
-Currently, two official plugins are available:
+## 開始
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+需要 Node 24。
 
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `oxlint-tsgolint` and editing `.oxlintrc.json`:
-
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+```sh
+npm ci
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+在 `apps/api/.env` 填入[部署](docs/deployment.md#6-首次部署)表格中的 `GOOGLE_CLIENT_IDS`、`SESSION_SECRET`、`GOOGLE_SERVICE_ACCOUNT` 與 `GCP_PROJECT_ID`，再分別在兩個終端機執行：
+
+```sh
+npm run dev:api
+npm run dev:web
+```
+
+打開 `http://localhost:5173`。資料存在 `apps/api/data` 的 SQLite。
+
+## 檢查與測試
+
+```sh
+npm run build:packages
+npx tsc -b apps/web
+npx oxlint
+npm run test:packages
+npm run test:web
+```
+
+E2E 使用假的 Google 服務，不會連到真實帳號：
+
+```sh
+npm run build:e2e -w @dreamer/web
+npm run test:e2e
+```
+
+## 文件
+
+- [功能](docs/features.md)
+- [架構](docs/architecture.md)
+- [決策紀錄](docs/decisions.md)
+- [部署](docs/deployment.md)
+- [手機 App](docs/mobile.md)

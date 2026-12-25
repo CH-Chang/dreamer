@@ -1,0 +1,300 @@
+@layer components {
+  .icon, .sigil, .omen, .astrolabe > svg, .moon-wheel {
+    fill: none;
+    stroke: currentColor;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .icon {
+    width: 1.25rem;
+    flex: none;
+    stroke-width: 1.2;
+  }
+
+  .sigil {
+    width: 1.125rem;
+    flex: none;
+    stroke-width: 1.1;
+  }
+
+  .omen {
+    stroke-width: 0.55;
+  }
+
+  .moon {
+    position: relative;
+    display: block;
+    flex: none;
+    width: 100%;
+    aspect-ratio: 1;
+  }
+
+  .moon > svg {
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+
+  .moon circle {
+    fill: rgb(20 27 40 / 0.9);
+    stroke: rgb(196 191 176 / 0.34);
+    stroke-width: 0.7;
+  }
+
+  .moon-orbit {
+    position: absolute;
+    inset: -20%;
+    animation: turn 9.1s linear infinite;
+    animation-delay: var(--d, 0s);
+  }
+
+  .moon-orbit + .moon-orbit {
+    inset: -34%;
+    animation-duration: 13.7s;
+    animation-direction: reverse;
+  }
+
+  .moon-orbit + .moon-orbit + .moon-orbit {
+    inset: -48%;
+    animation-duration: 17.3s;
+    animation-direction: normal;
+  }
+
+  .moon-orbit::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 50%;
+    width: 27%;
+    aspect-ratio: 1;
+    margin-left: -13.5%;
+    translate: 0 -30%;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, #fff, var(--color-calm) 60%, #8aa334);
+    box-shadow: 0 0 0 1.5px var(--color-ground-950);
+  }
+
+  .phase-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .phase-row::after {
+    content: "";
+    width: 72px;
+    height: 1px;
+    background: linear-gradient(90deg, rgb(240 207 133 / 0.55), transparent);
+  }
+
+  .omen-avatar {
+    display: inline-grid;
+    place-items: center;
+    flex: none;
+    aspect-ratio: 1;
+    overflow: hidden;
+    border-radius: 50%;
+    background: radial-gradient(circle at 40% 30%, #26324a, #0b0f18);
+    box-shadow: 0 0 0 1px rgb(240 207 133 / 0.5);
+    color: var(--color-accent);
+  }
+
+  .omen-avatar .omen {
+    width: 82%;
+    stroke-width: 1.6;
+  }
+
+  .omen-avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .astrolabe {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 184px;
+    aspect-ratio: 1;
+  }
+
+  .astrolabe > svg {
+    position: absolute;
+    inset: 0;
+    stroke: var(--color-accent);
+    stroke-width: 0.5;
+    pointer-events: none;
+  }
+
+  .astrolabe-outer {
+    animation: turn 113s linear infinite;
+  }
+
+  .astrolabe-inner {
+    stroke-width: 0.6;
+    opacity: 0.75;
+    animation: turn 71s linear infinite reverse;
+  }
+
+  .astrolabe-star {
+    fill: var(--color-calm);
+    stroke: none;
+  }
+
+  .moon-wheel {
+    stroke: rgb(240 207 133 / 0.4);
+    stroke-width: 0.25;
+    pointer-events: none;
+  }
+
+  .eyelid {
+    transform-box: fill-box;
+    transform-origin: 50% 50%;
+    animation: blink 6.7s infinite;
+  }
+
+  .letter {
+    position: relative;
+    width: 100%;
+    margin-bottom: 20px;
+    padding: 18px 20px 34px;
+    background: linear-gradient(160deg, #ece4cf, #d9cfb4);
+    box-shadow: 0 14px 26px -12px #000;
+    color: #221d12;
+  }
+
+  .letter::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background:
+      linear-gradient(to bottom right, transparent calc(50% - 0.6px), rgb(92 69 17 / 0.28) 50%, transparent calc(50% + 0.6px)) 0 100% / 50% 46px no-repeat,
+      linear-gradient(to bottom left, transparent calc(50% - 0.6px), rgb(92 69 17 / 0.28) 50%, transparent calc(50% + 0.6px)) 100% 100% / 50% 46px no-repeat;
+  }
+
+  .letter-text {
+    position: relative;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    overflow: hidden;
+    font: 400 1rem/1.85 var(--font-serif);
+    overflow-wrap: anywhere;
+  }
+
+  .letter-seal {
+    position: absolute;
+    left: 50%;
+    bottom: -20px;
+    width: 46px;
+    height: 46px;
+    margin-left: -23px;
+    color: #5a3608;
+  }
+
+  .letter[data-sealed] .letter-seal {
+    animation: seal-press 0.48s var(--ease-tide);
+  }
+
+  .letter-seal i {
+    position: absolute;
+    inset: 0;
+    border-radius: 48% 52% 55% 45% / 52% 46% 54% 48%;
+    background: radial-gradient(circle at 36% 30%, #ffe3a4, #d9a548 46%, #94651f);
+    clip-path: polygon(0 0, 56% 0, 44% 32%, 58% 58%, 46% 100%, 0 100%);
+    transition: transform 0.4s var(--ease-tide), opacity 0.4s 0.1s;
+  }
+
+  .letter-seal i + i {
+    clip-path: polygon(56% 0, 100% 0, 100% 100%, 46% 100%, 58% 58%, 44% 32%);
+  }
+
+  .letter-seal .omen {
+    position: absolute;
+    inset: 7px;
+    stroke-width: 2;
+    transition: opacity 0.2s;
+  }
+
+  .letter:not([data-sealed]) i {
+    transform: translate(-13px, 8px) rotate(-26deg);
+    opacity: 0;
+  }
+
+  .letter:not([data-sealed]) i + i {
+    transform: translate(13px, 8px) rotate(26deg);
+  }
+
+  .letter:not([data-sealed]) .omen {
+    opacity: 0;
+  }
+
+  .tarot {
+    position: relative;
+    width: min(100%, 21rem, max(46svh, 17rem));
+    margin-inline: auto;
+    perspective: 1400px;
+  }
+
+  .tarot-turn {
+    position: relative;
+    aspect-ratio: 600 / 1000;
+    transform-style: preserve-3d;
+    transform: rotateX(var(--tilt-x, 0deg)) rotateY(calc(var(--tilt-y, 0deg) + var(--turn, 0deg)));
+    transition: transform 0.8s cubic-bezier(0.3, 0, 0.15, 1);
+  }
+
+  .tarot[data-flipped] {
+    --turn: 180deg;
+  }
+
+  .tarot-face {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+    border-radius: 12px;
+    background: #0b0f18;
+    box-shadow: 0 0 0 1px var(--color-accent), 0 30px 60px -20px #000;
+    backface-visibility: hidden;
+  }
+
+  .tarot-face::after {
+    content: "";
+    position: absolute;
+    inset: 7px;
+    border: 1px solid rgb(240 207 133 / 0.35);
+    border-radius: 7px;
+    pointer-events: none;
+  }
+
+  .tarot-back {
+    transform: rotateY(180deg);
+    color: var(--color-accent);
+  }
+
+  .tarot-back > .omen {
+    width: 76%;
+    animation: turn 47s linear infinite;
+  }
+
+  .tarot-eye {
+    position: absolute;
+    width: 36%;
+  }
+}
+
+@keyframes turn {
+  to { transform: rotate(1turn); }
+}
+
+@keyframes blink {
+  0%, 44%, 48%, 90%, 94%, 100% { transform: scaleY(1); }
+  46%, 92% { transform: scaleY(0.05); }
+}
+
+@keyframes seal-press {
+  30% { transform: scale(0.82); filter: brightness(1.7); }
+}

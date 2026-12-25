@@ -1,0 +1,128 @@
+@layer components {
+  .dream-art {
+    display: grid;
+    gap: 1.25rem;
+    justify-items: center;
+    align-content: start;
+    min-width: 0;
+  }
+
+  .dream-card {
+    position: relative;
+    display: grid;
+    width: 100%;
+  }
+
+  .dream-card-error {
+    place-items: center;
+    aspect-ratio: 600 / 1000;
+    max-width: 21rem;
+    margin-inline: auto;
+    padding: 1rem;
+    border: 1px solid rgb(240 207 133 / 0.35);
+    border-radius: 12px;
+  }
+
+  .dream-card-note {
+    position: absolute;
+    inset: auto 0 9%;
+    text-align: center;
+  }
+
+  .dream-card[data-busy] {
+    animation: card-tremble 0.23s linear infinite alternate;
+  }
+
+  .dream-card[data-busy] .omen :is(path, circle) {
+    stroke-dasharray: 1;
+    animation: card-scribe 2.3s ease-in-out infinite;
+  }
+
+  .dream-front {
+    display: grid;
+    grid-template-rows: minmax(0, 1fr) minmax(0, auto) minmax(0, 1fr);
+    align-items: center;
+    justify-items: center;
+    width: 100%;
+    height: 100%;
+    padding: 12px 14px;
+  }
+
+  .dream-front :is(img, video) {
+    display: block;
+    width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+  }
+
+  .dream-front img {
+    cursor: zoom-in;
+  }
+
+  .dream-front .phase-row::after {
+    display: none;
+  }
+
+  .dream-front > p {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    color: var(--color-accent);
+    font: 400 0.9375rem/1.5 var(--font-serif);
+    text-align: center;
+    overflow-wrap: anywhere;
+  }
+
+  .dream-front[data-whole] {
+    grid-template-rows: minmax(0, 1fr);
+    padding: 0;
+  }
+
+  .dream-front[data-whole] > :is(.phase-row, p) {
+    display: none;
+  }
+
+  .dream-front[data-whole] > :is(img, video) {
+    height: 100%;
+  }
+
+  .art-stage {
+    display: grid;
+    grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+    place-items: center;
+    height: calc(100dvh - 10rem);
+  }
+
+  .art-stage:only-child {
+    height: calc(100dvh - 7rem);
+  }
+
+  .art-stage > :is(img, video) {
+    width: 100%;
+    height: 100%;
+  }
+
+  .art-stage[data-strip] {
+    display: block;
+    overflow-y: auto;
+  }
+
+  .art-stage[data-strip] > img {
+    width: min(100%, 40rem);
+    height: auto;
+    max-height: none !important;
+    margin-inline: auto;
+  }
+}
+
+@keyframes card-tremble {
+  from { rotate: -0.35deg; }
+  to { rotate: 0.35deg; }
+}
+
+@keyframes card-scribe {
+  from { stroke-dashoffset: 1; }
+  55%, 72% { stroke-dashoffset: 0; }
+  to { stroke-dashoffset: -1; }
+}

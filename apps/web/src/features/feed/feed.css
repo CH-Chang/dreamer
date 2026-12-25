@@ -1,0 +1,401 @@
+@layer components {
+  .feed-pager {
+    height: 100%;
+    overflow: hidden auto;
+    scroll-snap-type: y mandatory;
+    overscroll-behavior: contain;
+    scrollbar-width: none;
+  }
+
+  .feed-pager > section {
+    height: 100%;
+    scroll-snap-align: start;
+    scroll-snap-stop: always;
+    outline: none;
+    view-timeline: --slide block;
+  }
+
+  .feed-slide {
+    position: relative;
+    height: 100%;
+  }
+
+  .feed-art {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+    place-items: center;
+    transform-origin: 50% 90%;
+  }
+
+  .feed-slide[data-current] > .feed-art {
+    view-transition-name: dream-picture;
+  }
+
+  @supports (animation-timeline: view()) {
+    .feed-art {
+      animation: feed-sink linear both;
+      animation-timeline: --slide;
+    }
+
+    .feed-caption, .feed-deeds {
+      animation: feed-words linear both;
+      animation-timeline: --slide;
+    }
+  }
+
+  .feed-art::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background:
+      linear-gradient(rgb(5 7 12 / 0.72), transparent 6rem),
+      radial-gradient(130px 240px at 100% 78%, rgb(5 7 12 / 0.75), transparent),
+      linear-gradient(transparent 46%, rgb(5 7 12 / 0.78) 69%, var(--color-ground-950) 84%);
+    pointer-events: none;
+  }
+
+  .feed-art > [role="alert"], .feed-art > .inline-flex {
+    position: relative;
+    z-index: 2;
+  }
+
+  .feed-haze, .feed-picture {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+
+  .feed-haze {
+    object-fit: cover;
+    opacity: 0.22;
+  }
+
+  .feed-picture {
+    height: calc(100% - var(--dock));
+    object-fit: contain;
+    object-position: 50% 38%;
+  }
+
+  .feed-art[data-kind="text"] {
+    padding: calc(env(safe-area-inset-top, 0px) + 5rem) 2.5rem calc(var(--dock) + 13rem);
+    background: linear-gradient(160deg, #141c2a, #080b12);
+  }
+
+  .feed-art > .omen {
+    position: absolute;
+    width: min(94%, 26rem);
+    color: var(--color-accent);
+    opacity: 0.2;
+  }
+
+  .feed-art > p {
+    writing-mode: vertical-rl;
+    max-width: round(down, 100%, 2.1em);
+    height: min(100%, 17.5em);
+    overflow: hidden;
+    font: 400 1.25rem/2.1 var(--font-whisper);
+    overflow-wrap: anywhere;
+  }
+
+  .feed-hold {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    display: grid;
+    place-items: center;
+  }
+
+  .feed-hold:focus-visible {
+    outline-offset: -8px;
+  }
+
+  .feed-hold .icon {
+    width: 3.5rem;
+    color: var(--color-accent-bright);
+    opacity: 0.9;
+  }
+
+  .feed-progress {
+    position: absolute;
+    inset: auto 0 var(--dock);
+    z-index: 1;
+    height: 2px;
+    background: rgb(240 207 133 / 0.2);
+  }
+
+  .feed-progress > span {
+    display: block;
+    height: 100%;
+    background: var(--color-accent);
+    transform: scaleX(0);
+    transform-origin: 0 0;
+    transition: transform 0.25s linear;
+  }
+
+  .feed-caption {
+    position: absolute;
+    left: max(var(--pad), env(safe-area-inset-left));
+    right: 5.25rem;
+    bottom: calc(var(--dock) + 8px);
+    z-index: 2;
+    display: grid;
+    justify-items: start;
+    gap: 0.25rem;
+    pointer-events: none;
+  }
+
+  .feed-caption :is(a, button) {
+    pointer-events: auto;
+  }
+
+  .feed-caption h2 {
+    font-size: var(--text-heading);
+    overflow-wrap: anywhere;
+  }
+
+  .feed-caption h2 a {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    min-height: var(--touch);
+    overflow: hidden;
+    line-height: 1.4;
+    align-content: center;
+  }
+
+  .feed-author {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5625rem;
+    min-height: var(--touch);
+    font-size: 0.875rem;
+  }
+
+  .feed-author small, .feed-day {
+    font-size: 0.8125rem;
+    color: var(--color-fore-dim);
+  }
+
+  .feed-gist {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    max-width: 28em;
+    overflow: hidden;
+    font-size: 0.9375rem;
+    line-height: 1.8;
+    overflow-wrap: anywhere;
+  }
+
+  .feed-day {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.875rem;
+  }
+
+  .feed-day button {
+    min-width: var(--touch);
+    min-height: var(--touch);
+    color: var(--color-accent);
+  }
+
+  .feed-deeds {
+    position: absolute;
+    right: max(8px, env(safe-area-inset-right));
+    bottom: calc(var(--dock) + 8px);
+    z-index: 2;
+    display: grid;
+    gap: 0.25rem;
+  }
+
+  .feed-deeds > * {
+    display: grid;
+    justify-items: center;
+    align-content: center;
+    gap: 2px;
+    min-width: 3.5rem;
+    min-height: 3.5rem;
+    border-radius: 8px;
+    font-size: 0.8125rem;
+    line-height: 1.5;
+    text-shadow: 0 0 6px #000;
+  }
+
+  .feed-deeds .icon {
+    width: 1.5rem;
+  }
+
+  .feed-author, .feed-day button, .feed-deeds > * {
+    transition: color 0.2s, scale 0.3s var(--ease-tide);
+  }
+
+  .feed-author:active, .feed-day button:active, .feed-deeds > :active {
+    scale: 0.98;
+    color: var(--color-accent);
+  }
+
+  .feed-close {
+    position: absolute;
+    top: calc(env(safe-area-inset-top, 0px) + 0.75rem);
+    left: max(0.625rem, env(safe-area-inset-left));
+    z-index: 3;
+  }
+
+  .feed-steps {
+    display: none;
+  }
+
+  .feed-overlay {
+    position: absolute;
+    inset-inline: 4rem;
+    top: calc(env(safe-area-inset-top, 0px) + 1.25rem);
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+  }
+
+  .feed-overlay > * {
+    pointer-events: auto;
+  }
+
+  @media (width >= 48rem) {
+    .feed-close {
+      top: 9svh;
+      left: var(--pad);
+    }
+
+    .feed-steps {
+      position: absolute;
+      right: 1.75rem;
+      bottom: 9svh;
+      z-index: 3;
+      display: grid;
+      gap: 0.5rem;
+    }
+
+    .feed-caption {
+      right: 7.5rem;
+      bottom: 9svh;
+    }
+
+    .feed-deeds {
+      right: 1.5rem;
+      bottom: calc(9svh + 7rem);
+    }
+  }
+
+  @media (width >= 68.75rem), (width >= 40rem) and (height <= 30rem) {
+    .feed-slide {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+      align-content: center;
+      column-gap: 2.75rem;
+      padding-inline: var(--pad);
+    }
+
+    .feed-art {
+      position: relative;
+      inset: auto;
+      grid-column: 2;
+      width: min(46vw, min(82svh, 860px) * var(--ratio, 0.6));
+      aspect-ratio: var(--ratio, 0.6);
+      overflow: hidden;
+      border-radius: 12px;
+      background: #0b0f18;
+      box-shadow: 0 0 0 1px rgb(240 207 133 / 0.75), 0 30px 60px -20px #000;
+    }
+
+    .feed-art::after {
+      inset: 7px;
+      border: 1px solid rgb(240 207 133 / 0.35);
+      border-radius: 7px;
+      background: none;
+    }
+
+    .feed-picture {
+      height: 100%;
+      object-position: center;
+    }
+
+    .feed-art[data-kind="text"] {
+      padding: 3.75rem 2.5rem;
+    }
+
+    .feed-progress {
+      bottom: 0;
+    }
+
+    .feed-caption, .feed-deeds {
+      position: static;
+      align-self: end;
+      margin-bottom: 0.5rem;
+    }
+
+    .feed-caption {
+      grid-row: 1;
+      justify-self: end;
+      width: min(100%, 20rem);
+    }
+
+    .feed-deeds {
+      grid-column: 3;
+      justify-self: start;
+      margin-left: -1.125rem;
+    }
+  }
+
+  @media (width >= 40rem) and (height <= 30rem) {
+    .feed-slide {
+      column-gap: 1.5rem;
+    }
+
+    .feed-art[data-kind="text"] {
+      --ratio: 1;
+      padding: 1.75rem;
+    }
+
+    .feed-art > p {
+      font-size: 1rem;
+    }
+
+    .feed-close {
+      top: 0.5rem;
+      left: 0.5rem;
+    }
+
+    .feed-steps {
+      bottom: 0.5rem;
+      right: 0.5rem;
+    }
+
+    .feed-deeds > * {
+      min-height: var(--touch);
+    }
+  }
+
+  @media (hover: hover) {
+    .feed-author:hover, .feed-day button:hover, .feed-deeds > :hover, .feed-caption h2 a:hover {
+      color: var(--color-accent-bright);
+    }
+  }
+}
+
+/* The dream above sinks while the next one rises. It stays inside the pager, so the scroll range never grows. */
+@keyframes feed-sink {
+  0% { opacity: 0; transform: rotate(2.4deg) scale(0.9); }
+  50% { opacity: 1; transform: none; }
+  82% { opacity: 0; transform: translateY(96dvh) rotate(-1.5deg) scale(0.94); }
+  100% { opacity: 0; transform: none; }
+}
+
+@keyframes feed-words {
+  0%, 31% { opacity: 0; }
+  50% { opacity: 1; }
+  69%, 100% { opacity: 0; }
+}

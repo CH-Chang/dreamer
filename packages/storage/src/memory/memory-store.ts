@@ -1,0 +1,68 @@
+import type { Change, Entities, EntityName, Filter, GroupKey, Query, Repository, Store } from '@dreamer/core'
+import { assertUnique } from '../unique'
+import { runQuery } from './query'
+
+class MemoryRepository<T extends { id: string }> implements Repository<T> {
+  readonly rows = new Map<string, T>()
+
+  async get(key: string) {
+    return structuredClone(this.rows.get(key) ?? null)
+  }
+
+  async find(query?: Query<T>) {
+    return structuredClone(runQuery(this.rows.values(), query))
+  }
+
+  async keys(filter?: Filter<T>) {
+    return runQuery(this.rows.values(), filter).map(({ id }) => id)
+  }
+
+  async count(filter?: Filter<T>) {
+    return runQuery(this.rows.values(), filter).length
+  }
+
+  async countBy(field: GroupKey<T>, filter?: Filter<T>) {
+    const counts = new Map<string, number>()
+    for (const row of runQuery(this.rows.values(), filter)) {
+      for (const value of [row[field]].flat() as string[]) counts.set(value, (counts.get(value) ?? 0) + 1)
+    }
+    return counts
+  }
+}
+
+const repository = <K extends EntityName>() => new MemoryRepository<Entities[K]>()
+
+export function createCollections() {
+  const repositories = {
+    users: repository<'users'>(),
+    identities: repository<'identities'>(),
+    dreams: repository<'dreams'>(),
+    categories: repository<'categories'>(),
+    artworks: repository<'artworks'>(),
+    comments: repository<'comments'>(),
+    editLogs: repository<'editLogs'>(),
+    rateLimits: repository<'rateLimits'>(),
+    settings: repository<'settings'>(),
+  }
+
+  const apply = (changes: readonly Change[]) => {
+    for (const change of structuredClone(changes)) {
+      const { rows } = repositories[change.collection] as unknown as MemoryRepository<{ id: string }>
+      if (change.type === 'save') rows.set(change.entity.id, change.entity)
+      else rows.delete(change.key)
+    }
+  }
+
+  return { repositories, apply }
+}
+
+export function createMemoryStore(): Store {
+  const { repositories, apply } = createCollections()
+  return {
+    ...repositories,
+    async commit(changes) {
+      assertUnique(changes, (collection) => repositories[collection].rows.values())
+      apply(changes)
+    },
+  }
+}

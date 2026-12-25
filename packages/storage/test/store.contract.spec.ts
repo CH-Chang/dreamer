@@ -1,0 +1,175 @@
+import { remove, save, type Change, type Dream, type Repository, type Store } from '@dreamer/core'
+import { beforeEach, describe, expect, it } from 'vitest'
+import { at, artwork, category, comment, dream, editLog, identity, rateLimit, setting, user } from './entities'
+import { storeFactories } from './stores'
+
+const ids = (rows: { id: string }[]) => rows.map(({ id }) => id)
+
+const samples: Change[] = [
+  save('users', user('u1', { role: 'admin', ai_mode: 'custom', custom_gcp_project_id: 'my-project', bio: '夢', default_visibility: 'private', consented_at: at })),
+  save('identities', identity('i1')),
+  save('dreams', dream('d1', { visibility: 'private', kind: 'nap', description: '=1+1\n"q", \'s\' 🌙' })),
+  save('dreams', dream('007', { title: '', tags: [], title_candidates: [] })),
+  save('categories', category('c1', { sort_order: 12 })),
+  save('artworks', artwork('v1', { with_character: true, operation: 'operations/1', model: 'm1', options: { sound: 'on' } })),
+  save('artworks', artwork('p1', { kind: 'comic', status: 'done', url: 'drive://1', mode: 'custom' })),
+  save('comments', comment('m1', { mentions: ['u2'] })),
+  save('comments', comment('m2', { parent_id: 'm1', target_type: 'comic', target_id: 'p1' })),
+  save('editLogs', editLog('l1')),
+  save('rateLimits', rateLimit('r1')),
+  save('settings', setting('comic')),
+  save('settings', setting('text', { options: {} })),
+]
+
+describe.each(storeFactories)('%s store', (_, create) => {
+  let store: Store
+  const saveDreams = (...dreams: Dream[]) => store.commit(dreams.map((entity) => save('dreams', entity)))
+
+  beforeEach(async () => {
+    store = await create()
+  })
+
+  it('round-trips every collection in one commit', async () => {
+    await store.commit(samples)
+    for (const change of samples) {
+      if (change.type !== 'save') continue
+      expect(await store[change.collection].get(change.entity.id)).toEqual(change.entity)
+    }
+    expect(await store.dreams.get('missing')).toBeNull()
+  })
+
+  it('updates and removes by key', async () => {
+    await store.commit(samples)
+    await store.commit([
+      save('users', user('u1', { name: 'B', ai_mode: 'system' })),
+      save('artworks', artwork('v1', { status: 'done', url: 'drive://2' })),
+      remove('artworks', 'p1'),
+      remove('dreams', 'missing'),
+    ])
+    expect(await store.users.find()).toEqual([user('u1', { name: 'B', ai_mode: 'system' })])
+    expect(await store.artworks.find()).toEqual([artwork('v1', { status: 'done', url: 'drive://2' })])
+    await store.commit([remove('users', 'u1'), remove('identities', 'i1')])
+    expect(await store.users.get('u1')).toBeNull()
+  })
+
+  it('applies the last of several changes to one key', async () => {
+    await store.commit([save('dreams', dream('d1')), save('dreams', dream('d1', { title: 'T' })), save('dreams', dream('d2')), remove('dreams', 'd2')])
+    expect(await store.dreams.find()).toEqual([dream('d1', { title: 'T' })])
+  })
+
+  it('filters by text, boolean, number and null', async () => {
+    await store.commit([...samples, save('categories', category('c2', { sort_order: 3 }))])
+    expect(ids(await store.artworks.find({ where: { with_character: true } }))).toEqual(['v1'])
+    expect(ids(await store.artworks.find({ where: { user_id: 'a@x.com', kind: 'comic' } }))).toEqual(['p1'])
+    expect(ids(await store.categories.find({ where: { sort_order: 3 } }))).toEqual(['c2'])
+    expect(ids(await store.comments.find({ where: { parent_id: null } }))).toEqual(['m1'])
+    expect(await store.comments.find({ where: { parent_id: [null, 'm1'] } })).toHaveLength(2)
+  })
+
+  it('matches lists of any size and nothing for an empty list', async () => {
+    await store.commit(samples)
+    const many = ['d1', ...Array.from({ length: 500 }, (_, index) => `missing${index}`)]
+    expect(ids(await store.dreams.find({ where: { id: many } }))).toEqual(['d1'])
+    expect(await store.dreams.find({ where: { id: [] } })).toEqual([])
+    expect(await store.artworks.find({ where: { with_character: [true, false] } })).toHaveLength(2)
+  })
+
+  it('combines inclusive ranges, order and limit', async () => {
+    await saveDreams(
+      dream('a', { date: '2026-08-01' }),
+      dream('b', { date: '2026-08-31' }),
+      dream('c', { date: '2026-09-01' }),
+      dream('d', { date: '2026-08-15', user_id: 'b@x.com' }),
+    )
+    const query = { where: { user_id: 'a@x.com' }, orderBy: { field: 'date', direction: 'desc' } } as const
+    const range = { field: 'date', from: '2026-08-01', to: '2026-08-31' } as const
+    expect(ids(await store.dreams.find({ ...query, range }))).toEqual(['b', 'a'])
+    expect(ids(await store.dreams.find({ ...query, limit: 1 }))).toEqual(['c'])
+    expect(ids(await store.dreams.find({ ...query, range: { field: 'date', from: '2026-08-31' } }))).toEqual(['c', 'b'])
+  })
+
+  it('keeps handles and identities unique, also between parallel commits', async () => {
+    const people = ['u1', 'u2'].map((id) => save('users', user(id)))
+    const results = await Promise.allSettled(people.map((person) => store.commit([person])))
+    expect(results.map(({ status }) => status).sort()).toEqual(['fulfilled', 'rejected'])
+    expect(await store.users.count()).toBe(1)
+
+    await store.commit([remove('users', 'u1'), remove('users', 'u2'), save('users', user('u1')), save('identities', identity('i1'))])
+    await expect(store.commit([save('dreams', dream('d1')), save('users', user('u2'))])).rejects.toMatchObject({
+      code: 'conflict',
+      reason: 'handle_taken',
+    })
+    const other = save('users', user('u2', { handle: 'sun' }))
+    await expect(store.commit([other, save('identities', identity('i2'))])).rejects.toMatchObject({ reason: 'identity_taken' })
+    expect([await store.dreams.count(), await store.users.count(), await store.identities.count()]).toEqual([0, 1, 1])
+    await store.commit([save('users', user('u1', { name: 'B' })), other, save('identities', identity('i2', { provider: 'facebook' }))])
+    expect(await store.users.count()).toBe(2)
+  })
+
+  it('counts what a filter matches', async () => {
+    await saveDreams(
+      dream('a', { date: '2026-08-01', visibility: 'public' }),
+      dream('b', { date: '2026-08-31', visibility: 'public' }),
+      dream('c', { visibility: 'private' }),
+      dream('d', { user_id: 'b@x.com', visibility: 'public' }),
+    )
+    const where = { user_id: 'a@x.com', visibility: 'public' } as const
+    expect(await store.dreams.count()).toBe(4)
+    expect(await store.dreams.count({ where })).toBe(2)
+    expect((await store.dreams.keys({ where })).sort()).toEqual(['a', 'b'])
+    expect(await store.dreams.keys({ where: { id: [] } })).toEqual([])
+    expect(await store.dreams.count({ where, range: { field: 'date', from: '2026-08-02' } })).toBe(1)
+    expect(await store.dreams.count({ where: { id: [] } })).toBe(0)
+  })
+
+  it('counts rows per value and per list element', async () => {
+    await saveDreams(
+      dream('a', { tags: ['c1', "it's"] }),
+      dream('b', { tags: ['c1'] }),
+      dream('c', { tags: [] }),
+      dream('d', { tags: ['c2'], visibility: 'private' }),
+    )
+    const where = { user_id: 'a@x.com', visibility: 'public' } as const
+    expect(await store.dreams.countBy('tags', { where })).toEqual(new Map([['c1', 2], ["it's", 1]]))
+    expect(await store.dreams.countBy('visibility')).toEqual(new Map([['public', 3], ['private', 1]]))
+    expect(await store.dreams.countBy('tags', { where: { id: [] } })).toEqual(new Map())
+    await store.commit([
+      save('comments', comment('m1')),
+      save('comments', comment('m2')),
+      save('comments', comment('m3', { dream_id: 'd2' })),
+      save('comments', comment('m4', { user_id: '' })),
+    ])
+    const filter = { where: { dream_id: ['d1', 'd3'] }, range: { field: 'user_id', from: ' ' } } as const
+    expect(await store.comments.countBy('dream_id', filter)).toEqual(new Map([['d1', 2]]))
+  })
+
+  it('orders numbers by value', async () => {
+    await store.commit([9, 10, 1].map((sort_order) => save('categories', category(`c${sort_order}`, { sort_order }))))
+    const found = await store.categories.find({ orderBy: { field: 'sort_order', direction: 'asc' } })
+    expect(ids(found)).toEqual(['c1', 'c9', 'c10'])
+  })
+
+  it.each(['asc', 'desc'] as const)('pages %s through equal values without gaps', async (direction) => {
+    const days = ['01', '02', '03', '03', '03', '04']
+    await saveDreams(...days.map((day, index) => dream(`d${index}`, { created_at: `2026-08-${day}T00:00:00.000Z` })))
+    for (const limit of [1, 2, 4]) {
+      const seen: string[] = []
+      let after: { value: string; key: string } | undefined
+      for (;;) {
+        const page = await store.dreams.find({ orderBy: { field: 'created_at', direction }, after, limit })
+        if (!page.length) break
+        seen.push(...ids(page))
+        after = { value: page.at(-1)!.created_at, key: page.at(-1)!.id }
+      }
+      const expected = days.map((_, index) => `d${index}`)
+      expect(seen).toEqual(direction === 'asc' ? expected : expected.reverse())
+    }
+  })
+
+  it('does not share objects with callers', async () => {
+    await saveDreams(dream('d1'))
+    const found = await (store.dreams as Repository<Dream>).get('d1')
+    found!.tags.push('changed')
+    expect(await store.dreams.get('d1')).toEqual(dream('d1'))
+  })
+})

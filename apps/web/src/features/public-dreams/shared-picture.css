@@ -1,0 +1,20 @@
+::view-transition-group(dream-picture) {
+  animation-duration: 0.45s;
+  animation-timing-function: var(--ease-tide);
+}
+
+::view-transition-image-pair(dream-picture) {
+  overflow: clip;
+}
+
+::view-transition-old(dream-picture), ::view-transition-new(dream-picture) {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) {
+    animation: none !important;
+  }
+}

@@ -1,0 +1,163 @@
+@layer components {
+  :root:has(.landing) .night-sky {
+    --moon: var(--moon-r) at var(--moon-x) var(--moon-y);
+    --moon-x: 26.5%;
+    --moon-y: 18.5%;
+    --moon-r: 7.8svh;
+    background:
+      radial-gradient(circle var(--moon), #ecd090 99%, transparent),
+      radial-gradient(circle 46svh at var(--moon-x) var(--moon-y), rgb(240 207 133 / 0.22), transparent),
+      #070b14;
+
+    @media (width >= 48rem) {
+      --moon-x: 66.5%;
+      --moon-y: 29%;
+      --moon-r: 15.2svh;
+    }
+  }
+
+  .landing {
+    --side: max(var(--pad), env(safe-area-inset-left), env(safe-area-inset-right));
+    position: relative;
+    height: 100svh;
+    min-height: 36.25rem;
+  }
+
+  .landing-title {
+    position: absolute;
+    top: 27.5svh;
+    right: 17vw;
+    font-family: var(--font-serif);
+    font-size: clamp(5.25rem, 11.6svh, 6.5rem);
+    font-weight: 500;
+    line-height: 1.02;
+    transition: color 1.2s;
+  }
+
+  .landing-title > span, .landing-vow > span {
+    display: block;
+  }
+
+  :root:has(.night-sky canvas[data-ready]) .landing-title {
+    color: transparent;
+  }
+
+  .landing-vow {
+    position: absolute;
+    top: 30svh;
+    left: var(--side);
+    writing-mode: vertical-rl;
+    font-family: var(--font-whisper);
+    font-size: 1.125rem;
+    line-height: 1.9;
+    text-shadow: 0 0 12px var(--color-ground-950), 0 0 3px var(--color-ground-950);
+  }
+
+  .landing-acts {
+    position: absolute;
+    inset: auto var(--side) calc(env(safe-area-inset-bottom) + 58px);
+    display: grid;
+    justify-items: center;
+    gap: 0.625rem;
+  }
+
+  .landing-acts > a {
+    width: 17.5rem;
+  }
+
+  .landing-fine {
+    position: absolute;
+    inset: auto 0 calc(env(safe-area-inset-bottom) + 8px);
+    display: flex;
+    justify-content: center;
+    gap: 0.375rem;
+    font-family: var(--font-whisper);
+    font-size: 0.8125rem;
+    color: var(--color-fore-dim);
+    text-shadow: 0 0 12px var(--color-ground-950), 0 0 3px var(--color-ground-950);
+  }
+
+  .landing-fine > a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+    padding-inline: 0.625rem;
+    transition: color 0.2s;
+  }
+
+  .landing-fine > a:active {
+    color: var(--color-accent-bright);
+  }
+
+  @media (hover: hover) {
+    .landing-fine > a:hover {
+      color: var(--color-accent);
+    }
+  }
+
+  @media (width >= 48rem) {
+    .landing {
+      min-height: 21.25rem;
+    }
+
+    .landing-title {
+      top: 24.5svh;
+      right: auto;
+      left: 44vw;
+      font-size: clamp(6rem, 18.4svh, 11.25rem);
+    }
+
+    .landing-vow {
+      top: 25.5svh;
+      left: 37.6vw;
+      font-size: clamp(1.125rem, 2.4svh, 1.375rem);
+    }
+
+    .landing-acts {
+      inset: auto auto 7svh var(--side);
+      display: flex;
+      align-items: flex-end;
+    }
+
+    .landing-acts > a {
+      width: auto;
+    }
+
+    .landing-fine {
+      inset: auto calc(var(--side) - 0.625rem) calc(7svh - 4px) auto;
+    }
+  }
+
+  @media (width >= 48rem) and (max-aspect-ratio: 1) {
+    .landing-title {
+      top: 32svh;
+      left: 34vw;
+      font-size: 16.6vw;
+    }
+
+    .landing-vow {
+      top: 33svh;
+      left: 21vw;
+    }
+  }
+
+  @media (width >= 40rem) and (height <= 30rem) {
+    .landing-title {
+      top: 17svh;
+      font-size: 4.75rem;
+    }
+
+    .landing-vow {
+      top: 18svh;
+      font-size: 1rem;
+    }
+
+    .landing-acts {
+      bottom: 1rem;
+    }
+
+    .landing-fine {
+      bottom: 0.875rem;
+    }
+  }
+}

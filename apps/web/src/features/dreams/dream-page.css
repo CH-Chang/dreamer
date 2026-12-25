@@ -1,0 +1,153 @@
+@layer components {
+  .dream {
+    display: grid;
+    grid-template: "head" "art" "tale" "margin" / minmax(0, 1fr);
+    gap: 1.75rem;
+  }
+
+  .dream[data-plain] {
+    grid-template-areas: "head" "tale" "margin";
+  }
+
+  .dream-head {
+    grid-area: head;
+    display: grid;
+    gap: 0.5rem;
+  }
+
+  .dream-head h1 {
+    font: 500 min(var(--text-title), 8svh) / 1.35 var(--font-serif);
+    text-wrap: pretty;
+  }
+
+  .dream-head[data-long] h1 {
+    font-size: 1.75rem;
+  }
+
+  .dream-by {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 1.25rem;
+    min-height: 2.75rem;
+    color: var(--color-accent);
+    font-size: 0.8125rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .dream-by a {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+    text-decoration: underline 1px rgb(240 207 133 / 0.4);
+    text-underline-offset: 5px;
+  }
+
+  .dream-art {
+    grid-area: art;
+  }
+
+  .dream-tale {
+    grid-area: tale;
+    display: grid;
+    gap: 1.25rem;
+    align-content: start;
+    min-width: 0;
+    max-width: 36rem;
+  }
+
+  .dream-words {
+    max-width: 32em;
+    font: 400 1.0625rem/2 var(--font-whisper);
+    white-space: pre-wrap;
+    text-wrap: pretty;
+    overflow-wrap: anywhere;
+  }
+
+  .dream-moon {
+    display: none;
+    width: 3.5rem;
+  }
+
+  .dream[data-plain] .dream-moon {
+    display: block;
+  }
+
+  .dream[data-plain] .dream-words {
+    font-size: 1.1875rem;
+  }
+
+  .dream-margin {
+    grid-area: margin;
+    display: grid;
+    gap: 1.25rem;
+    align-content: start;
+    min-width: 0;
+    max-width: 44rem;
+    padding-top: 1.625rem;
+    border-top: 1px solid rgb(240 207 133 / 0.22);
+  }
+
+  @media (hover: hover) {
+    .dream-by a:hover {
+      color: var(--color-accent-bright);
+    }
+  }
+
+  @media (width >= 48rem) {
+    .dream {
+      grid-template:
+        "art head" auto
+        "art tale" auto
+        "art margin" 1fr / minmax(13rem, 21rem) minmax(0, 1fr);
+      column-gap: clamp(2rem, 5vw, 5rem);
+    }
+
+    .dream[data-plain] {
+      grid-template: "head" "tale" "margin" / minmax(0, 36rem);
+      justify-content: center;
+    }
+  }
+
+  @media (width >= 64rem) and (height >= 30rem) {
+    .dream:has(.dream-head:not([data-long])) {
+      grid-template:
+        "art tale head" auto
+        "art margin head" 1fr / minmax(15rem, 21rem) minmax(0, 1fr) auto;
+    }
+
+    .dream[data-plain]:has(.dream-head:not([data-long])) {
+      grid-template:
+        "tale head" auto
+        "margin head" 1fr / minmax(0, 36rem) auto;
+    }
+
+    .dream-head:not([data-long]) {
+      display: flex;
+      align-self: start;
+      gap: 1.125rem;
+      writing-mode: vertical-rl;
+      flex-direction: column;
+    }
+
+    .dream-head:not([data-long]) h1 {
+      max-height: min(32rem, 70svh);
+    }
+
+    .dream-head:not([data-long]) .dream-by {
+      flex-wrap: nowrap;
+      min-height: 0;
+    }
+
+    .dream-head:not([data-long]) time span {
+      text-combine-upright: all;
+    }
+
+    .dream-head:not([data-long]) .dream-year {
+      text-combine-upright: none;
+      text-orientation: upright;
+    }
+  }
+}

@@ -1,0 +1,15 @@
+name: Check
+description: Types, lint and unit tests
+runs:
+  using: composite
+  steps:
+    - run: npm run build:packages
+      shell: bash
+    - run: npx tsc -b apps/web
+      shell: bash
+    - run: npx oxlint
+      shell: bash
+    - run: npm run test:packages
+      shell: bash
+    - run: npm run test:web
+      shell: bash

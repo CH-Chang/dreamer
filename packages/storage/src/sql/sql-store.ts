@@ -1,0 +1,196 @@
+import type { Change, Entities, EntityName, Filter, GroupKey, Query, Repository, Store } from '@dreamer/core'
+import { uniqueRules } from '../unique'
+import type { SqlDriver, SqlRow, SqlStatement, SqlValue } from './driver'
+import { columnsOf, type ColumnType } from './schema'
+
+const maxParameterLength = 500_000
+
+const quote = (name: string) => `"${name}"`
+
+const encode = (value: unknown, type: ColumnType): SqlValue => {
+  if (type === 'json') return JSON.stringify(value)
+  if (type === 'boolean') return value ? 1 : 0
+  return (value ?? null) as SqlValue
+}
+
+const decode = (value: unknown, type: ColumnType): unknown => {
+  if (type === 'json') return JSON.parse(value as string)
+  if (type === 'boolean') return Boolean(value)
+  return value
+}
+
+export const toSqlRow = (table: EntityName, entity: object): Record<string, SqlValue> =>
+  Object.fromEntries(
+    Object.entries(columnsOf(table)).map(([field, type]) => [field, encode((entity as SqlRow)[field], type)]),
+  )
+
+const whereClause = (conditions: string[]) => (conditions.length ? ` WHERE ${conditions.join(' AND ')}` : '')
+
+class SqlRepository<K extends EntityName> implements Repository<Entities[K]> {
+  constructor(
+    private readonly driver: SqlDriver,
+    private readonly table: K,
+  ) {}
+
+  async get(key: string) {
+    const sql = `SELECT * FROM ${quote(this.table)} WHERE "id" = ?`
+    const [row] = await this.driver.all({ sql, params: [key] })
+    return row ? this.toEntity(row) : null
+  }
+
+  async find({ orderBy, after, limit, ...filter }: Query<Entities[K]> = {}) {
+    const matching = this.match(filter)
+    if (!matching) return []
+    const { conditions, params } = matching
+
+    let order = ''
+    if (orderBy) {
+      this.columnType(orderBy.field)
+      const columns = [quote(orderBy.field), '"id"']
+      const ascending = orderBy.direction === 'asc'
+      if (after) {
+        params.push(after.value, after.key)
+        conditions.push(`(${columns.join(', ')}) ${ascending ? '>' : '<'} (?, ?)`)
+      }
+      order = ` ORDER BY ${columns.map((column) => `${column} ${ascending ? 'ASC' : 'DESC'}`).join(', ')}`
+    }
+
+    let sql = `SELECT * FROM ${quote(this.table)}${whereClause(conditions)}${order}`
+    if (limit !== undefined) {
+      params.push(limit)
+      sql += ' LIMIT ?'
+    }
+    return (await this.driver.all({ sql, params })).map((row) => this.toEntity(row))
+  }
+
+  async keys(filter: Filter<Entities[K]> = {}) {
+    const matching = this.match(filter)
+    if (!matching) return []
+    const { conditions, params } = matching
+    const sql = `SELECT "id" FROM ${quote(this.table)}${whereClause(conditions)}`
+    return (await this.driver.all({ sql, params })).map(({ id }) => id as string)
+  }
+
+  async count(filter: Filter<Entities[K]> = {}) {
+    const matching = this.match(filter)
+    if (!matching) return 0
+    const { conditions, params } = matching
+    const sql = `SELECT COUNT(*) AS "total" FROM ${quote(this.table)}${whereClause(conditions)}`
+    const [{ total }] = await this.driver.all({ sql, params })
+    return total as number
+  }
+
+  async countBy(field: GroupKey<Entities[K]>, filter: Filter<Entities[K]> = {}) {
+    const isList = this.columnType(field) === 'json'
+    const matching = this.match(filter)
+    if (!matching) return new Map<string, number>()
+    const { conditions, params } = matching
+    const column = quote(field)
+    const rows = `(SELECT ${column} FROM ${quote(this.table)}${whereClause(conditions)})`
+    const [value, source] = isList ? ['value', `${rows}, json_each(${column})`] : [column, rows]
+    const sql = `SELECT ${value} AS "group", COUNT(*) AS "total" FROM ${source} GROUP BY ${value}`
+    const groups = await this.driver.all({ sql, params })
+    return new Map(groups.map(({ group, total }) => [group as string, total as number]))
+  }
+
+  private match({ where = {}, range }: Filter<Entities[K]>) {
+    const conditions: string[] = []
+    const params: SqlValue[] = []
+
+    for (const [field, expected] of Object.entries(where)) {
+      if (expected === undefined) continue
+      const type = this.columnType(field)
+      const column = quote(field)
+      if (Array.isArray(expected)) {
+        if (!expected.length) return null
+        params.push(JSON.stringify(expected.map((value) => encode(value, type))))
+        const included = `${column} IN (SELECT value FROM json_each(?))`
+        conditions.push(expected.includes(null) ? `(${included} OR ${column} IS NULL)` : included)
+      } else {
+        params.push(encode(expected, type))
+        conditions.push(`${column} IS ?`)
+      }
+    }
+
+    if (range) {
+      this.columnType(range.field)
+      for (const [operator, bound] of [['>=', range.from], ['<=', range.to]] as const) {
+        if (bound === undefined) continue
+        params.push(bound)
+        conditions.push(`${quote(range.field)} ${operator} ?`)
+      }
+    }
+
+    return { conditions, params }
+  }
+
+  private columnType(field: string) {
+    const columns = columnsOf(this.table)
+    if (!Object.hasOwn(columns, field)) throw new Error(`Unknown column: ${this.table}.${field}`)
+    return columns[field]
+  }
+
+  private toEntity(row: SqlRow) {
+    return Object.fromEntries(
+      Object.entries(columnsOf(this.table)).map(([field, type]) => [field, decode(row[field], type)]),
+    ) as unknown as Entities[K]
+  }
+}
+
+function toStatement({ type, collection }: Change, values: string[]): SqlStatement {
+  const table = quote(collection)
+  const params = [`[${values.join(',')}]`]
+  if (type === 'remove') return { sql: `DELETE FROM ${table} WHERE "id" IN (SELECT value FROM json_each(?))`, params }
+  const names = Object.keys(columnsOf(collection)).map(quote)
+  const cells = names.map((_, index) => `value ->> ${index}`)
+  const updates = names.filter((name) => name !== '"id"').map((name) => `${name} = excluded.${name}`)
+  return {
+    sql: `INSERT INTO ${table} (${names.join(', ')}) SELECT ${cells.join(', ')} FROM json_each(?) WHERE true ON CONFLICT ("id") DO UPDATE SET ${updates.join(', ')}`,
+    params,
+  }
+}
+
+// D1 limits the queries of one request and the size of one parameter.
+function toStatements(changes: readonly Change[]): SqlStatement[] {
+  const groups: { change: Change; values: string[]; length: number }[] = []
+  for (const change of changes) {
+    const value = JSON.stringify(
+      change.type === 'remove' ? change.key : Object.values(toSqlRow(change.collection, change.entity)),
+    )
+    const last = groups.at(-1)
+    if (
+      last?.change.type === change.type &&
+      last.change.collection === change.collection &&
+      last.length + value.length <= maxParameterLength
+    ) {
+      last.values.push(value)
+      last.length += value.length
+    } else {
+      groups.push({ change, values: [value], length: value.length })
+    }
+  }
+  return groups.map(({ change, values }) => toStatement(change, values))
+}
+
+export const createSqlStore = (driver: SqlDriver): Store => ({
+  users: new SqlRepository(driver, 'users'),
+  identities: new SqlRepository(driver, 'identities'),
+  dreams: new SqlRepository(driver, 'dreams'),
+  categories: new SqlRepository(driver, 'categories'),
+  artworks: new SqlRepository(driver, 'artworks'),
+  comments: new SqlRepository(driver, 'comments'),
+  editLogs: new SqlRepository(driver, 'editLogs'),
+  rateLimits: new SqlRepository(driver, 'rateLimits'),
+  settings: new SqlRepository(driver, 'settings'),
+  async commit(changes) {
+    if (!changes.length) return
+    try {
+      await driver.batch(toStatements(changes))
+    } catch (error) {
+      const rule = uniqueRules.find(({ collection, fields }) =>
+        String(error).includes(`UNIQUE constraint failed: ${collection}.${fields[0]}`),
+      )
+      throw rule ? rule.taken() : error
+    }
+  },
+})

@@ -1,0 +1,25 @@
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "dreamer",
+  "main": "src/worker.ts",
+  "compatibility_date": "2026-09-01",
+  "routes": [{ "pattern": "dreamer.0000886.xyz", "custom_domain": true }],
+  "vars": {
+    "GOOGLE_CLIENT_IDS": "931072805115-92s5rot2jqavlrcoukpk1tqt8o2bslv1.apps.googleusercontent.com",
+    "GCP_PROJECT_ID": "dreamer-501605",
+    "ALLOWED_ORIGINS": "https://ch-chang.github.io,https://localhost,capacitor://localhost"
+  },
+  "assets": {
+    "directory": "../web/dist",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "dreamer",
+      "database_id": "ce5f13b0-8637-445f-aba5-3f8b8da24477",
+      "migrations_dir": "migrations"
+    }
+  ]
+}

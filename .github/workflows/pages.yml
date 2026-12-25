@@ -1,0 +1,54 @@
+name: GitHub Pages
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - apps/web/**
+      - packages/**
+      - package-lock.json
+      - .github/actions/**
+      - .github/workflows/pages.yml
+      - '!apps/web/e2e/**'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+      - uses: ./.github/actions/check
+      - run: ': "${VITE_GOOGLE_CLIENT_ID:?Set the repository variable GOOGLE_CLIENT_ID}" && npm run build:web'
+        env:
+          BASE_PATH: /${{ github.event.repository.name }}/
+          VITE_STANDALONE: 'true'
+          VITE_API_BASE_URL: ${{ vars.API_URL }}
+          VITE_GOOGLE_CLIENT_ID: ${{ vars.GOOGLE_CLIENT_ID }}
+      - run: cp apps/web/dist/index.html apps/web/dist/404.html
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: apps/web/dist
+          retention-days: 1
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v5

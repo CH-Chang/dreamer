@@ -1,0 +1,73 @@
+name: APK
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: apk
+  cancel-in-progress: false
+
+env:
+  VERSION_NAME: ${{ github.ref_type == 'tag' && github.ref_name || format('v1.0.{0}', github.run_number) }}
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    outputs:
+      signed: ${{ steps.apk.outputs.signed }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+      - uses: ./.github/actions/android
+      - id: apk
+        run: |
+          outputs=apps/mobile/android/app/build/outputs/apk
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            export ANDROID_KEYSTORE_PATH="$RUNNER_TEMP/release.p12"
+            printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$ANDROID_KEYSTORE_PATH"
+            node apps/mobile/scripts/build.mjs assembleRelease
+            rm "$ANDROID_KEYSTORE_PATH"
+            mv "$outputs/release/app-release.apk" "dreamer-$VERSION_NAME.apk"
+            echo signed=true >> "$GITHUB_OUTPUT"
+          else
+            node apps/mobile/scripts/build.mjs assembleDebug
+            mv "$outputs/debug/app-debug.apk" "dreamer-$VERSION_NAME-debug.apk"
+            message='未設定 ANDROID_KEYSTORE_BASE64，只產生 debug APK，沒有發佈 Release，也無法使用 Google 登入。'
+            echo "::warning title=沒有正式簽章::$message"
+            echo "$message" >> "$GITHUB_STEP_SUMMARY"
+          fi
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          VERSION_CODE: ${{ github.run_number }}
+          VITE_API_BASE_URL: ${{ vars.API_URL }}
+          VITE_SITE_URL: ${{ vars.API_URL }}
+          VITE_GOOGLE_CLIENT_ID: ${{ vars.GOOGLE_CLIENT_ID }}
+      - uses: actions/upload-artifact@v7
+        with:
+          name: dreamer-apk
+          path: dreamer-*.apk
+          if-no-files-found: error
+          retention-days: 7
+
+  release:
+    needs: build
+    if: needs.build.outputs.signed == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: dreamer-apk
+      - run: gh release create "$VERSION_NAME" "dreamer-$VERSION_NAME.apk" --target "$GITHUB_SHA" --generate-notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}

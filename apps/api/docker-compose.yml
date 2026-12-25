@@ -1,0 +1,22 @@
+name: dreamer
+
+services:
+  app:
+    build:
+      context: ../..
+      dockerfile: apps/api/Dockerfile
+    restart: unless-stopped
+    environment:
+      GOOGLE_CLIENT_IDS: ${GOOGLE_CLIENT_IDS:?}
+      SESSION_SECRET: ${SESSION_SECRET:?}
+      GOOGLE_SERVICE_ACCOUNT: ${GOOGLE_SERVICE_ACCOUNT:?}
+      GCP_PROJECT_ID: ${GCP_PROJECT_ID:?}
+      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-}
+      SPREADSHEET_ID: ${SPREADSHEET_ID:-}
+    ports:
+      - "3001:3001"
+    volumes:
+      - app_data:/data
+
+volumes:
+  app_data:

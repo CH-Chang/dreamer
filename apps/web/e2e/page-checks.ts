@@ -1,0 +1,83 @@
+import AxeBuilder from '@axe-core/playwright'
+import { expect, type Locator, type Page } from '@playwright/test'
+
+const interactive = 'a[href], button, input, select, textarea, [role=button], [role=switch], [role=combobox], [role=option]'
+
+interface Box {
+  name: string
+  left: number
+  right: number
+  width: number
+  height: number
+}
+
+const measureControls = (page: Page) =>
+  page.locator(interactive).evaluateAll((elements) =>
+    elements
+      .filter((element) => element.checkVisibility({ opacityProperty: true, visibilityProperty: true }))
+      .filter((element) => !(element instanceof HTMLAnchorElement && element.closest('p')))
+      .map((element) => {
+        const target = element.matches('input[type=checkbox], input[type=radio]')
+          ? (element.closest('label') ?? element)
+          : element
+        const { left, right, width, height } = target.getBoundingClientRect()
+        const name = element.getAttribute('aria-label') ?? element.textContent?.trim().slice(0, 30)
+        return { name: name || element.outerHTML.slice(0, 80), left, right, width, height }
+      }),
+  )
+
+export async function expectNoHorizontalOverflow(page: Page) {
+  const { scroll, width } = await page.evaluate(() => ({
+    scroll: Math.max(document.documentElement.scrollWidth, document.body.scrollWidth),
+    width: document.documentElement.clientWidth,
+  }))
+  const isOutside = ({ left, right }: Box) => left < -0.5 || right > width + 0.5
+  expect((await measureControls(page)).filter(isOutside), 'controls outside the screen').toEqual([])
+  expect(scroll, 'page width').toBeLessThanOrEqual(width)
+}
+
+export async function expectTouchTargets(page: Page, size = 44) {
+  const isSmall = ({ width, height }: Box) => width < size - 0.5 || height < size - 0.5
+  expect((await measureControls(page)).filter(isSmall), `controls under ${size}px`).toEqual([])
+}
+
+const canvasFrame = (page: Page) =>
+  page.screenshot({ style: 'body * { visibility: hidden !important } canvas { visibility: visible !important }' })
+
+export async function expectCanvasMoves(page: Page) {
+  await expect(page.locator('canvas')).toBeVisible()
+  const first = await canvasFrame(page)
+  await expect.poll(async () => first.equals(await canvasFrame(page)), { message: 'canvas stays still' }).toBe(false)
+}
+
+export async function expectCanvasStill(page: Page) {
+  await expect(page.locator('canvas')).toBeVisible()
+  await expect(async () => {
+    const first = await canvasFrame(page)
+    for (let frame = 0; frame < 4; frame++) {
+      expect(first.equals(await canvasFrame(page)), 'canvas moves').toBe(true)
+    }
+  }).toPass({ timeout: 5000 })
+}
+
+export async function expectAccessible(page: Page) {
+  const { violations } = await new AxeBuilder({ page }).analyze()
+  const serious = violations.filter(({ impact }) => impact === 'serious' || impact === 'critical')
+  expect(serious.map(({ id, nodes }) => `${id}: ${nodes.map(({ target }) => target).join(' | ')}`)).toEqual([])
+}
+
+export async function pressEnterWhileComposing(field: Locator, composing: string) {
+  const page = field.page()
+  const keyboard = await page.context().newCDPSession(page)
+  await field.focus()
+  await keyboard.send('Input.imeSetComposition', {
+    text: composing,
+    selectionStart: composing.length,
+    selectionEnd: composing.length,
+  })
+  const enter = { key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 229 }
+  await keyboard.send('Input.dispatchKeyEvent', { type: 'rawKeyDown', ...enter })
+  await keyboard.send('Input.insertText', { text: composing })
+  await keyboard.send('Input.dispatchKeyEvent', { type: 'keyUp', ...enter })
+  await keyboard.detach()
+}

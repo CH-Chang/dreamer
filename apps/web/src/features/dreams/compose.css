@@ -1,0 +1,146 @@
+@layer components {
+  .writing-field {
+    display: block;
+    resize: none;
+    font: 400 1rem/1.9 var(--font-whisper);
+  }
+
+  .text-phase {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 0.8125rem;
+    color: var(--color-fore-dim);
+  }
+
+  .publish-step,
+  .dream-editor {
+    display: grid;
+    gap: 1.125rem;
+    min-width: 0;
+    scroll-margin-top: 1.5rem;
+  }
+
+  .publish-step:focus {
+    outline: none;
+  }
+
+  .publish-step > * {
+    animation: settle 0.4s var(--ease-tide) backwards;
+  }
+
+  .publish-step > :nth-child(2) {
+    animation-delay: 0.04s;
+  }
+
+  .publish-step > :nth-child(3) {
+    animation-delay: 0.08s;
+  }
+
+  .publish-actions {
+    position: sticky;
+    bottom: var(--dock, 0px);
+    z-index: 1;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem;
+    padding-block: 0.75rem;
+    background: linear-gradient(transparent, #0a0e17 0.75rem);
+
+    > [role="alert"] {
+      width: 100%;
+    }
+  }
+
+  .publish-step > [data-leaving="public"] {
+    animation: send-off 0.9s 0.3s cubic-bezier(0.45, 0.05, 0.4, 1) forwards;
+  }
+
+  .publish-step > [data-leaving="private"] {
+    animation: sink 1.15s 0.3s cubic-bezier(0.5, 0, 0.7, 1) forwards;
+  }
+
+  .dream-list {
+    display: grid;
+
+    > li + li {
+      border-top: 1px solid var(--color-line);
+    }
+
+    > li > :nth-child(2) {
+      padding-block: 0.25rem 1rem;
+    }
+  }
+
+  .dream-preview {
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1fr);
+    gap: 1rem;
+    align-items: start;
+    padding-block: 0.875rem;
+  }
+
+  .dream-preview-card {
+    display: grid;
+    place-items: center;
+    height: 68px;
+    margin-top: 0.25rem;
+    border-radius: 6px;
+    background: #0b0f18;
+    box-shadow: inset 0 0 0 1px rgb(240 207 133 / 0.4);
+    color: var(--color-accent);
+    rotate: -2deg;
+    transition: translate 0.3s var(--ease-tide), rotate 0.3s var(--ease-tide);
+  }
+
+  li:nth-child(2n) .dream-preview-card {
+    rotate: 2deg;
+  }
+
+  .dream-preview-title {
+    font: 500 1.125rem/1.5 var(--font-serif);
+    overflow-wrap: anywhere;
+    transition: color 0.18s;
+  }
+
+  .dream-preview:active .dream-preview-title {
+    color: var(--color-accent);
+  }
+
+  @media (hover: hover) {
+    .dream-preview:hover .dream-preview-card {
+      translate: 0 -3px;
+      rotate: 0deg;
+    }
+
+    .dream-preview:hover .dream-preview-title {
+      color: var(--color-accent-bright);
+    }
+  }
+}
+
+@keyframes send-off {
+  to {
+    opacity: 0;
+    transform: translate(-12vw, -30vh) rotate(-9deg) scale(0.4);
+  }
+}
+
+@keyframes sink {
+  from {
+    clip-path: inset(-40px);
+  }
+  to {
+    clip-path: inset(-40px -40px 100%);
+    transform: translateY(110px) scale(0.96);
+  }
+}
+
+@keyframes settle {
+  from {
+    opacity: 0;
+    filter: blur(8px);
+    translate: 0 14px;
+  }
+}

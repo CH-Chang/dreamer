@@ -1,0 +1,72 @@
+import { createAccountUsecases } from './account'
+import { createArtworkUsecases } from './artworks'
+import { createCategoryUsecases } from './categories'
+import { createCommentUsecases } from './comments'
+import type { Dependencies, Viewer } from './context'
+import { createDreamUsecases } from './dreams'
+import { createModelUsecases } from './models'
+import { createRateLimitUsecases } from './rate-limits'
+import { createUserUsecases } from './users'
+
+export const createUsecases = (dependencies: Dependencies) => ({
+  users: { ...createUserUsecases(dependencies), ...createAccountUsecases(dependencies) },
+  dreams: createDreamUsecases(dependencies),
+  categories: createCategoryUsecases(dependencies),
+  artworks: createArtworkUsecases(dependencies),
+  comments: createCommentUsecases(dependencies),
+  rateLimits: createRateLimitUsecases(dependencies),
+  models: createModelUsecases(dependencies),
+})
+
+export type Usecases = ReturnType<typeof createUsecases>
+
+type ServerOnly =
+  | 'signIn'
+  | 'linkIdentity'
+  | 'unlinkIdentity'
+  | 'claim'
+  | 'release'
+  | 'setSystemOperation'
+  | 'getOperation'
+  | 'canView'
+
+type Bound<T> = {
+  [M in Exclude<keyof T, ServerOnly>]: T[M] extends (viewer: Viewer, ...args: infer A) => infer R
+    ? (...args: A) => R
+    : never
+}
+
+export type Gateway = { [G in keyof Usecases]: Bound<Usecases[G]> }
+
+export function createGateway(call: (group: string, method: string, args: unknown[]) => Promise<unknown>): Gateway {
+  const group = (name: string) =>
+    new Proxy({}, { get: (_, method) => (...args: unknown[]) => call(name, String(method), args) })
+  return {
+    users: group('users'),
+    dreams: group('dreams'),
+    categories: group('categories'),
+    artworks: group('artworks'),
+    comments: group('comments'),
+    rateLimits: group('rateLimits'),
+    models: group('models'),
+  } as Gateway
+}
+
+export const createLocalGateway = (usecases: Usecases, viewer: Viewer): Gateway =>
+  createGateway(async (group, method, args) => {
+    const methods = usecases[group as keyof Usecases] as unknown as Record<
+      string,
+      (...args: unknown[]) => Promise<unknown>
+    >
+    return methods[method](viewer, ...args)
+  })
+
+export type { AccountData } from './account'
+export type { ArtworkInput, ArtworkView, Usage } from './artworks'
+export type { CategoryInput, CategoryPatch, CategoryView } from './categories'
+export type { CommentInput, CommentView } from './comments'
+export type { Dependencies, PublicAuthor, Viewer } from './context'
+export type { AuthoredDream, DreamInput, DreamPatch, DreamView, FeedItem, FeedPage } from './dreams'
+export type { ModelChoices } from './models'
+export type { RateLimitInput } from './rate-limits'
+export type { Author, IdentityView, SignInInput, UserPatch } from './users'

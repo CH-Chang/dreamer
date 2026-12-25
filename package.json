@@ -1,20 +1,23 @@
 {
-  "name": "dreamer-monorepo",
+  "name": "dreamer",
   "private": true,
-  "version": "0.0.0",
+  "version": "1.0.0",
   "type": "module",
   "workspaces": [
-    "web",
-    "server"
+    "packages/*",
+    "apps/*"
   ],
   "scripts": {
-    "dev:web": "npm --prefix web run dev",
-    "dev:server": "npm --prefix server run dev",
-    "build:web": "npm --prefix web run build",
-    "build:server": "npm --prefix server run build",
-    "test": "npm --prefix web run test && npm --prefix server run test",
-    "test:web": "npm --prefix web run test",
-    "test:server": "npm --prefix server run test",
-    "lint": "npm --prefix web run lint"
+    "dev:web": "npm run dev -w @dreamer/web",
+    "build:web": "npm run build -w @dreamer/web",
+    "test": "npm run test:packages && npm run test:web",
+    "test:web": "npm run test -w @dreamer/web",
+    "test:e2e": "npm run test:e2e -w @dreamer/web",
+    "deploy:worker": "node scripts/deploy.mjs worker",
+    "deploy:pages": "node scripts/deploy.mjs pages",
+    "lint": "npm run lint -w @dreamer/web",
+    "dev:api": "npm run dev -w @dreamer/api",
+    "build:packages": "npm run build -w @dreamer/core -w @dreamer/storage -w @dreamer/api",
+    "test:packages": "npm run test -w @dreamer/core -w @dreamer/storage -w @dreamer/api"
   }
 }

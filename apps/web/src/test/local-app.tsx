@@ -1,0 +1,63 @@
+import {
+  createLocalGateway,
+  createUsecases,
+  type DreamInput,
+  type DreamView,
+  type SignInInput,
+  type Store,
+} from '@dreamer/core'
+import { createMemoryStore } from '@dreamer/storage/memory'
+import { render } from '@testing-library/react'
+import type { ReactNode } from 'react'
+import { createMemoryRouter, RouterProvider } from 'react-router-dom'
+import { useSession } from '../stores/session'
+
+export function createLocalApp(store: Store = createMemoryStore()) {
+  // Ends the previous session, which empties every cache.
+  useSession.getState().close()
+  let count = 0
+  // Every record gets its own second, so lists keep the order in which things were made.
+  const now = () => new Date(Date.UTC(2026, 11, 1) + ++count * 1000)
+  const usecases = createUsecases({ store, createId: () => `id-${++count}`, now })
+  const ids = new Map<string, string>()
+  const as = (name: string) => createLocalGateway(usecases, ids.get(name)!)
+
+  // The handle is the name, and the email never contains it.
+  async function register(name: string, input: Partial<SignInInput> = {}) {
+    const user = await usecases.users.signIn({
+      provider: 'google',
+      subject: `google-${name}`,
+      email: `mail-${ids.size}@example.com`,
+      name,
+      photoUrl: null,
+      handle: name,
+      acceptedTerms: true,
+      ...input,
+    })
+    ids.set(name, user.id)
+    return user
+  }
+
+  return {
+    store,
+    as,
+    register,
+    async signIn(name: string) {
+      const user = await register(name)
+      useSession.setState({ gateway: as(name) })
+      useSession.getState().open(user)
+      return user
+    },
+    signOut() {
+      useSession.getState().close()
+      useSession.setState({ gateway: createLocalGateway(usecases, null) })
+    },
+    dream: (name: string, input: Partial<DreamInput> = {}): Promise<DreamView> =>
+      as(name).dreams.create({ date: '2026-12-01', description: '海底的月亮', visibility: 'public', ...input }),
+  }
+}
+
+export function renderAt(path: string, page: ReactNode) {
+  const router = createMemoryRouter([{ path: '*', element: page }], { initialEntries: [path] })
+  return { ...render(<RouterProvider router={router} />), router }
+}
