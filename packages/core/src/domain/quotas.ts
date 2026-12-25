@@ -6,12 +6,18 @@ export const SYSTEM_SCOPE = 'system'
 // No handle can look like this.
 export const SITE_SCOPE = '*'
 
-export const DEFAULT_LIMITS: Record<ArtworkKind, Pick<RateLimit, 'daily_limit' | 'monthly_limit'>> = {
+export type LimitAmounts = Pick<RateLimit, 'daily_limit' | 'monthly_limit'>
+
+export const DEFAULT_LIMITS: Record<ArtworkKind, LimitAmounts> = {
   video: { daily_limit: 5, monthly_limit: 30 },
   comic: { daily_limit: 10, monthly_limit: 60 },
 }
 
-export const SITE_LIMITS: Record<ModelKind, number> = { comic: 30, video: 10, text: 500 }
+export const SITE_LIMITS: Record<ModelKind, LimitAmounts> = {
+  comic: { daily_limit: 30, monthly_limit: 300 },
+  video: { daily_limit: 10, monthly_limit: 100 },
+  text: { daily_limit: 500, monthly_limit: 5000 },
+}
 
 export const TEXT_DAILY_LIMIT = 20
 

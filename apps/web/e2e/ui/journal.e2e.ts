@@ -98,11 +98,11 @@ test('renames and deletes a category that a dream carries', { tag: '@desktop' },
 
   await row.getByRole('button', { name: '編輯' }).click()
   await row.getByRole('textbox', { name: '新的名稱' }).fill('深海')
-  await row.getByRole('button', { name: '紅色', exact: true }).click()
-  await row.getByRole('button', { name: '🌙' }).click()
+  await row.getByRole('button', { name: '珊瑚色', exact: true }).click()
+  await row.getByRole('button', { name: '月亮' }).click()
   await row.getByRole('button', { name: '儲存' }).click()
   await expect(row).toContainText('深海')
-  expect(await gateway.categories.list()).toMatchObject([{ name: '深海', color: '#EF4444', icon: '🌙' }])
+  expect(await gateway.categories.list()).toMatchObject([{ name: '深海', color: '#f2917a', icon: 'moon' }])
 
   await row.getByRole('button', { name: '刪除' }).click()
   await page.getByRole('alertdialog', { name: '刪除類別' }).getByRole('button', { name: '刪除' }).click()

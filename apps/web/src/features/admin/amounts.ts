@@ -12,7 +12,7 @@ export const periods = [
   { period: 'monthly', label: '每月' },
 ] as const
 
-export const amountsOf = ({ daily_limit, monthly_limit }: RateLimitInput): Amounts => ({
+export const amountsOf = ({ daily_limit, monthly_limit }: Pick<RateLimitInput, 'daily_limit' | 'monthly_limit'>): Amounts => ({
   daily: String(daily_limit),
   monthly: String(monthly_limit),
 })

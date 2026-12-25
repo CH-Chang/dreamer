@@ -11,6 +11,7 @@ export interface ArtworkLimit extends RateLimit {
 }
 
 export type RateLimitInput = Pick<ArtworkLimit, 'type' | 'scope' | 'daily_limit' | 'monthly_limit'>
+export type SiteLimitInput = Pick<RateLimit, 'daily_limit' | 'monthly_limit'>
 
 export function createRateLimitUsecases(dependencies: Dependencies) {
   const { store, createId, now } = dependencies
@@ -59,11 +60,12 @@ export function createRateLimitUsecases(dependencies: Dependencies) {
       return quotas.siteUsage()
     },
 
-    async saveSite(viewer: Viewer, kind: ModelKind, limit: number): Promise<SiteUsage[]> {
+    async saveSite(viewer: Viewer, kind: ModelKind, input: SiteLimitInput): Promise<SiteUsage[]> {
       await requireAdmin(store, viewer)
       const type = requireValid(kind, isModelKind, 'AI 用途')
-      const daily_limit = requireCount(limit, '每日上限')
-      await put({ type, scope: SITE_SCOPE, daily_limit, monthly_limit: 0 })
+      const daily_limit = requireCount(input.daily_limit, '每日上限')
+      const monthly_limit = requireCount(input.monthly_limit, '每月上限')
+      await put({ type, scope: SITE_SCOPE, daily_limit, monthly_limit })
       return quotas.siteUsage()
     },
 

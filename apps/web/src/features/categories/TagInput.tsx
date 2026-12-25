@@ -1,7 +1,7 @@
 import { useId, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react'
 import { motion as m, AnimatePresence } from 'framer-motion'
 import type { CategoryView } from '@dreamer/core'
-import { Sigil } from '../../shared/motifs'
+import { CategoryIcon } from './CategoryIcon'
 import { isComposing } from '../../shared/ui/isComposing'
 import { useOverlay } from '../../shared/ui/use-overlay'
 import { useCategories } from './use-categories'
@@ -76,7 +76,7 @@ export function TagInput({ selected, onChange }: Props) {
                 className="chip pr-0"
                 style={{ '--chip': category.color } as CSSProperties}
               >
-                {category.icon || <Sigil seed={category.name} />}
+                <CategoryIcon icon={category.icon} name={category.name} />
                 {category.name}
                 <button
                   type="button"
@@ -138,7 +138,9 @@ export function TagInput({ selected, onChange }: Props) {
                 onClick={() => select(category)}
                 className="menu-item"
               >
-                <span aria-hidden="true">{category.icon || <Sigil seed={category.name} />}</span>
+                <span aria-hidden="true" style={{ color: category.color || undefined }}>
+                  <CategoryIcon icon={category.icon} name={category.name} />
+                </span>
                 {category.name}
                 <span className="ml-auto h-2 w-2 rounded-full" style={{ backgroundColor: category.color }} />
               </li>

@@ -3,7 +3,8 @@ import { useId } from 'react'
 import { isComposing } from '../../shared/ui/isComposing'
 import { DreamButton } from '../../shared/ui/motion'
 import { ErrorText } from '../../shared/ui/Notice'
-import { colors, icons, useCategoryForm, type CategoryFields } from './use-category-form'
+import { CategoryIcon, categoryIcons } from './CategoryIcon'
+import { colors, useCategoryForm, type CategoryFields } from './use-category-form'
 
 interface Props {
   nameLabel: string
@@ -60,17 +61,22 @@ export function CategoryForm({ nameLabel, submitText, category, onSubmit, onCanc
         ))}
       </div>
       <div role="group" aria-label="圖示" className="-ml-3 flex flex-wrap">
-        {icons.map((icon) => (
-          <button
-            key={icon}
-            type="button"
-            aria-pressed={fields.icon === icon}
-            onClick={() => change({ icon })}
-            className={`${choice} ${fields.icon === icon ? 'bg-accent/15 ring-1 ring-accent/40' : ''}`}
-          >
-            {icon}
-          </button>
-        ))}
+        {categoryIcons.map(({ key, label }) => {
+          const active = fields.icon === key
+          return (
+            <button
+              key={key}
+              type="button"
+              aria-label={label}
+              aria-pressed={active}
+              onClick={() => change({ icon: key })}
+              style={active ? { color: fields.color } : undefined}
+              className={`${choice} ${active ? 'bg-accent/15 ring-1 ring-accent/40' : 'text-fore-dim hover:text-fore'}`}
+            >
+              <CategoryIcon icon={key} name={label} />
+            </button>
+          )
+        })}
       </div>
       <ErrorText>{error}</ErrorText>
       <div className="flex justify-end gap-3">

@@ -1,29 +1,28 @@
 import type { CategoryView } from '@dreamer/core'
 import { useState } from 'react'
 import { useAction } from '../../shared/use-action'
+import { categoryIcons } from './CategoryIcon'
 
 export type CategoryFields = Pick<CategoryView, 'name' | 'color' | 'icon'>
 
 export const colors = [
-  { value: '#8B5CF6', name: '紫色' },
-  { value: '#3B82F6', name: '藍色' },
-  { value: '#10B981', name: '綠色' },
-  { value: '#F59E0B', name: '琥珀色' },
-  { value: '#EF4444', name: '紅色' },
-  { value: '#EC4899', name: '粉紅色' },
-  { value: '#6366F1', name: '靛色' },
-  { value: '#14B8A6', name: '青色' },
-  { value: '#F97316', name: '橙色' },
-  { value: '#84CC16', name: '萊姆色' },
+  { value: '#f0cf85', name: '月金色' },
+  { value: '#e2b49a', name: '晚霞色' },
+  { value: '#f2917a', name: '珊瑚色' },
+  { value: '#d68fa8', name: '薔薇色' },
+  { value: '#b69cd9', name: '紫霧色' },
+  { value: '#8da9dc', name: '夜藍色' },
+  { value: '#7cc4c0', name: '湖青色' },
+  { value: '#9bc49a', name: '苔綠色' },
+  { value: '#bfdc55', name: '螢光綠' },
+  { value: '#c4bfb0', name: '銀灰色' },
 ]
-
-export const icons = [...'💼🎨🎵🏠⭐🌙🌈🔥💡🎬📝🧘🎮🌿📚', '✈️', '🏋️', '🍽️', '❤️', '☀️']
 
 export function useCategoryForm(category: CategoryView | undefined, onSubmit: (fields: CategoryFields) => Promise<void>) {
   const [fields, setFields] = useState<CategoryFields>({
     name: category?.name ?? '',
     color: category?.color || colors[0].value,
-    icon: category?.icon ?? icons[0],
+    icon: category?.icon ?? categoryIcons[0].key,
   })
   const name = fields.name.trim()
 

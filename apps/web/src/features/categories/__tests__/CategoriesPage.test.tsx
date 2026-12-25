@@ -19,8 +19,11 @@ it('counts the dreams of a category, renames it and deletes it', async () => {
   const name = screen.getByRole('textbox', { name: '新的名稱' })
   await userEvent.clear(name)
   await userEvent.type(name, '墜落')
+  await userEvent.click(within(row).getByRole('button', { name: '湖青色' }))
+  await userEvent.click(within(row).getByRole('button', { name: '星辰' }))
   await userEvent.click(screen.getByRole('button', { name: '儲存' }))
   await screen.findByText('墜落')
+  expect(await gateway().categories.list()).toMatchObject([{ name: '墜落', color: '#7cc4c0', icon: 'star' }])
 
   await userEvent.click(screen.getByRole('button', { name: '刪除' }))
   await userEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: '刪除' }))

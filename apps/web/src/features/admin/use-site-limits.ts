@@ -3,19 +3,26 @@ import { useState } from 'react'
 import { setResource, useResource } from '../../shared/resource'
 import { useAction } from '../../shared/use-action'
 import { gateway } from '../../stores/session'
+import { amountsOf, isFilled, readAmounts, type Amounts } from './amounts'
 
 const KEY = 'site-limits'
 
 export function useSiteLimits() {
   const { data, error: loadError, reload } = useResource(KEY, () => gateway().rateLimits.listSite())
-  const [edited, setEdited] = useState<Partial<Record<ModelKind, string>>>({})
+  const [edited, setEdited] = useState<Partial<Record<ModelKind, Amounts>>>({})
   const [saved, setSaved] = useState(false)
 
-  const rows = data?.map((usage) => ({ ...usage, amount: edited[usage.type] ?? String(usage.daily_limit) }))
-  const changed = rows?.filter(({ amount, daily_limit }) => Number(amount) !== daily_limit) ?? []
+  const rows = data?.map((usage) => ({ ...usage, amounts: edited[usage.type] ?? amountsOf(usage) }))
+  const changed =
+    rows?.filter(({ amounts, daily_limit, monthly_limit }) => {
+      const next = readAmounts(amounts)
+      return next.daily_limit !== daily_limit || next.monthly_limit !== monthly_limit
+    }) ?? []
 
   const { run, busy, error } = useAction(async () => {
-    for (const { type, amount } of changed) setResource(KEY, await gateway().rateLimits.saveSite(type, Number(amount)))
+    for (const { type, amounts } of changed) {
+      setResource(KEY, await gateway().rateLimits.saveSite(type, readAmounts(amounts)))
+    }
     setEdited({})
     setSaved(true)
   })
@@ -24,11 +31,11 @@ export function useSiteLimits() {
     rows,
     loadError,
     reload,
-    change: (type: ModelKind, amount: string) => {
+    change: (type: ModelKind, amounts: Amounts) => {
       setSaved(false)
-      setEdited((current) => ({ ...current, [type]: amount }))
+      setEdited((current) => ({ ...current, [type]: amounts }))
     },
-    canSave: changed.length > 0 && rows!.every(({ amount }) => amount !== ''),
+    canSave: changed.length > 0 && rows!.every(({ amounts }) => isFilled(amounts)),
     save: run,
     busy,
     saved,

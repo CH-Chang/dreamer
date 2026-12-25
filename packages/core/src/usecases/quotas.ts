@@ -7,6 +7,7 @@ import {
   SITE_SCOPE,
   SYSTEM_SCOPE,
   TEXT_DAILY_LIMIT,
+  type LimitAmounts,
   type Period,
 } from '../domain/quotas'
 import type { Slot } from '../ports/counters'
@@ -17,10 +18,8 @@ export interface Usage extends Pick<RateLimit, 'daily_limit' | 'monthly_limit'> 
   monthly: number
 }
 
-export interface SiteUsage {
+export interface SiteUsage extends Usage {
   type: ModelKind
-  used: number
-  daily_limit: number
 }
 
 interface PlannedSlot extends Slot {
@@ -34,15 +33,27 @@ export function createQuotas({ store, counters, now }: Dependencies) {
     const limits = await store.rateLimits.find({ where: { type, scope: [userId, SYSTEM_SCOPE, SITE_SCOPE] } })
     const limitOf = (scope: string) => limits.find((limit) => limit.scope === scope)
     return {
-      site: limitOf(SITE_SCOPE)?.daily_limit ?? SITE_LIMITS[type],
+      site: limitOf(SITE_SCOPE) ?? SITE_LIMITS[type],
       personal: limitOf(userId) ?? limitOf(SYSTEM_SCOPE),
     }
   }
 
-  const siteSlot = (type: ModelKind, limit: number): PlannedSlot => {
-    const { day } = quotaPeriods(now())
-    const refusal = limit ? '今天全站的 AI 額度用完了，明天再來' : '全站的 AI 目前暫停使用'
-    return { id: slotId(type, SITE_SCOPE, day), limit, expiresAt: day.endsAt, refusal }
+  const siteSlots = (type: ModelKind, { daily_limit, monthly_limit }: LimitAmounts): [PlannedSlot, PlannedSlot] => {
+    const { day, month } = quotaPeriods(now())
+    return [
+      {
+        id: slotId(type, SITE_SCOPE, day),
+        limit: daily_limit,
+        expiresAt: day.endsAt,
+        refusal: daily_limit ? '今天全站的 AI 額度用完了，明天再來' : '全站的 AI 目前暫停使用',
+      },
+      {
+        id: slotId(type, SITE_SCOPE, month),
+        limit: monthly_limit,
+        expiresAt: month.endsAt,
+        refusal: monthly_limit ? '本月全站的 AI 額度用完了，下個月再來' : '全站的 AI 目前暫停使用',
+      },
+    ]
   }
 
   const planText = async (userId: string): Promise<PlannedSlot[]> => {
@@ -51,7 +62,7 @@ export function createQuotas({ store, counters, now }: Dependencies) {
     const id = slotId('text', userId, day)
     return [
       { id, limit: TEXT_DAILY_LIMIT, expiresAt: day.endsAt, refusal: '今日的 AI 文字額度已用完' },
-      siteSlot('text', site),
+      ...siteSlots('text', site),
     ]
   }
 
@@ -62,7 +73,7 @@ export function createQuotas({ store, counters, now }: Dependencies) {
     return [
       { id: slotId(kind, userId, day), limit: daily_limit, expiresAt: day.endsAt, refusal: '今日生成額度已用完' },
       { id: slotId(kind, userId, month), limit: monthly_limit, expiresAt: month.endsAt, refusal: '本月生成額度已用完' },
-      siteSlot(kind, site),
+      ...siteSlots(kind, site),
     ]
   }
 
@@ -103,12 +114,18 @@ export function createQuotas({ store, counters, now }: Dependencies) {
 
     async siteUsage(): Promise<SiteUsage[]> {
       const limits = await store.rateLimits.find({ where: { scope: SITE_SCOPE } })
-      const slots = (['comic', 'video', 'text'] as const).map((type) => ({
+      const entries = (['comic', 'video', 'text'] as const).map((type) => ({
         type,
-        ...siteSlot(type, limits.find((limit) => limit.type === type)?.daily_limit ?? SITE_LIMITS[type]),
+        slots: siteSlots(type, limits.find((limit) => limit.type === type) ?? SITE_LIMITS[type]),
       }))
-      const counts = await readCounts(slots)
-      return slots.map(({ type, limit }, index) => ({ type, used: counts[index], daily_limit: limit }))
+      const counts = await readCounts(entries.flatMap(({ slots }) => slots))
+      return entries.map(({ type, slots: [day, month] }, index) => ({
+        type,
+        daily: counts[index * 2],
+        monthly: counts[index * 2 + 1],
+        daily_limit: day.limit,
+        monthly_limit: month.limit,
+      }))
     },
   }
 }

@@ -2,6 +2,7 @@ import { DreamButton } from '../../shared/ui/motion'
 import { ErrorText, LoadError } from '../../shared/ui/Notice'
 import { Spinner } from '../../shared/ui/Spinner'
 import { AmountField } from './AmountField'
+import { periods } from './amounts'
 import { kindName } from './kinds'
 import { useSiteLimits } from './use-site-limits'
 
@@ -18,29 +19,36 @@ export function SiteLimits() {
       }}
     >
       <h2 id="site-heading" className="font-serif text-xl">
-        全站每日上限
+        全站上限
       </h2>
-      <p className="text-sm text-fore-dim">所有人合計使用系統額度的次數，台北時間午夜重新計算，0 代表停用。</p>
+      <p className="text-sm text-fore-dim">
+        所有人合計使用系統額度的次數，台北時間每日午夜與每月 1 號重新計算，0 代表停用。
+      </p>
       {!rows && (loadError ? <LoadError error={loadError} onRetry={reload} /> : <Spinner />)}
       {rows && (
         <>
           <div className="limit-rows">
-            {rows.map(({ type, used, amount }) => (
-              <div key={type} className="limit-row limit-row-default">
+            {rows.map(({ type, daily, monthly, amounts }) => (
+              <div key={type} className="limit-row limit-row-site">
                 <span className="limit-name">{kindName(type)}</span>
                 <span className="self-center tabular-nums">
-                  <span className="limit-label">今天已用</span> {used}
+                  <span className="limit-label">今天已用</span> {daily}
                 </span>
-                <div className="limit-amount">
-                  <span aria-hidden="true" className="limit-label">
-                    每日
-                  </span>
-                  <AmountField
-                    label={`${kindName(type)}全站上限`}
-                    value={amount}
-                    onChange={(value) => change(type, value)}
-                  />
-                </div>
+                <span className="self-center tabular-nums">
+                  <span className="limit-label">本月已用</span> {monthly}
+                </span>
+                {periods.map(({ period, label }) => (
+                  <div key={period} className="limit-amount">
+                    <span aria-hidden="true" className="limit-label">
+                      {label}
+                    </span>
+                    <AmountField
+                      label={`${kindName(type)}全站${label}上限`}
+                      value={amounts[period]}
+                      onChange={(amount) => change(type, { ...amounts, [period]: amount })}
+                    />
+                  </div>
+                ))}
               </div>
             ))}
           </div>

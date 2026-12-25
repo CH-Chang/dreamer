@@ -391,14 +391,16 @@ describe('quota', () => {
   it('of the whole site stops everyone and can turn the AI off', async () => {
     const { app, begin, draw } = fixture
     expect(await app.rateLimits.listSite(ADMIN)).toEqual([
-      { type: 'comic', used: 0, daily_limit: 30 },
-      { type: 'video', used: 0, daily_limit: 10 },
-      { type: 'text', used: 0, daily_limit: 500 },
+      { type: 'comic', daily: 0, monthly: 0, daily_limit: 30, monthly_limit: 300 },
+      { type: 'video', daily: 0, monthly: 0, daily_limit: 10, monthly_limit: 100 },
+      { type: 'text', daily: 0, monthly: 0, daily_limit: 500, monthly_limit: 5000 },
     ])
-    await app.rateLimits.saveSite(ADMIN, 'comic', 1)
+    await app.rateLimits.saveSite(ADMIN, 'comic', { daily_limit: 1, monthly_limit: 10 })
     await draw()
     await expect(begin()).rejects.toMatchObject({ code: 'quota', message: '今天全站的 AI 額度用完了，明天再來' })
-    await app.rateLimits.saveSite(ADMIN, 'text', 0)
+    await app.rateLimits.saveSite(ADMIN, 'comic', { daily_limit: 10, monthly_limit: 1 })
+    await expect(begin()).rejects.toMatchObject({ code: 'quota', message: '本月全站的 AI 額度用完了，下個月再來' })
+    await app.rateLimits.saveSite(ADMIN, 'text', { daily_limit: 0, monthly_limit: 5000 })
     await expect(app.rateLimits.takeText(OTHER)).rejects.toMatchObject({ message: '全站的 AI 目前暫停使用' })
     expect(await app.rateLimits.list(ADMIN)).toEqual([])
     await draw({ kind: 'video' })

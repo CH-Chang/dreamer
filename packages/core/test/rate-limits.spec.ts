@@ -19,7 +19,7 @@ it('is managed by admins only', async () => {
     await rejects(rateLimits.save(viewer, input), code)
     await rejects(rateLimits.delete(viewer, id), code)
     await rejects(rateLimits.listSite(viewer), code)
-    await rejects(rateLimits.saveSite(viewer, 'comic', 1), code)
+    await rejects(rateLimits.saveSite(viewer, 'comic', { daily_limit: 1, monthly_limit: 2 }), code)
   }
   await rateLimits.delete(ADMIN, id)
   expect(await rateLimits.list(ADMIN)).toEqual([])
@@ -35,18 +35,22 @@ it('keeps one limit per kind and scope', async () => {
   expect(await rateLimits.list(ADMIN)).toHaveLength(2)
 })
 
-it('names a user by handle', async () => {
+it('names a user by handle and follows handle changes', async () => {
   const { app, store } = fixture
   const { id } = await app.rateLimits.save(ADMIN, { ...input, scope: 'owner' })
   expect(await store.rateLimits.get(id)).toMatchObject({ scope: OWNER })
   expect(await app.rateLimits.list(ADMIN)).toMatchObject([{ scope: 'owner' }])
+  await app.users.update(OWNER, { handle: 'renamed' })
+  expect(await app.rateLimits.list(ADMIN)).toMatchObject([{ scope: 'renamed' }])
+  expect(await app.artworks.usage(OWNER, 'video')).toMatchObject({ daily_limit: 1, monthly_limit: 2 })
   await rejects(app.rateLimits.save(ADMIN, { ...input, scope: 'nobody' }), 'not-found')
 })
 
 it('refuses a wrong kind or cap for the site', async () => {
   const { rateLimits } = fixture.app
-  await rejects(rateLimits.saveSite(ADMIN, 'song' as 'comic', 1), 'invalid')
-  await rejects(rateLimits.saveSite(ADMIN, 'comic', -1), 'invalid')
+  await rejects(rateLimits.saveSite(ADMIN, 'song' as 'comic', { daily_limit: 1, monthly_limit: 2 }), 'invalid')
+  await rejects(rateLimits.saveSite(ADMIN, 'comic', { daily_limit: -1, monthly_limit: 2 }), 'invalid')
+  await rejects(rateLimits.saveSite(ADMIN, 'comic', { daily_limit: 1, monthly_limit: -1 }), 'invalid')
   await rejects(rateLimits.save(ADMIN, { ...input, scope: '*' }), 'not-found')
 })
 

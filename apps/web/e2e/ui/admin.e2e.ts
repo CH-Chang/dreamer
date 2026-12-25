@@ -21,16 +21,19 @@ test('raises the default limit of everyone', { tag: '@desktop' }, async ({ membe
   expect(await monthly()).toBe(raised)
 })
 
-test('changes the daily cap of the whole site', { tag: '@desktop' }, async ({ openAs }) => {
+test('changes the caps of the whole site', { tag: '@desktop' }, async ({ openAs }) => {
   const admin = await openAs({ name: adminName })
   await admin.goto('/admin')
-  const form = admin.getByRole('form', { name: '全站每日上限' })
+  const form = admin.getByRole('form', { name: '全站上限' })
   await expect(form).toContainText('今天已用')
-  await form.getByRole('textbox', { name: '文字全站上限' }).fill('499')
+  await expect(form).toContainText('本月已用')
+  await form.getByRole('textbox', { name: '文字全站每日上限' }).fill('499')
+  await form.getByRole('textbox', { name: '文字全站每月上限' }).fill('4999')
   await form.getByRole('button', { name: '儲存全站上限' }).click()
   await expect(form.getByText('已儲存')).toBeVisible()
   await admin.reload()
-  await expect(form.getByRole('textbox', { name: '文字全站上限' })).toHaveValue('499')
+  await expect(form.getByRole('textbox', { name: '文字全站每日上限' })).toHaveValue('499')
+  await expect(form.getByRole('textbox', { name: '文字全站每月上限' })).toHaveValue('4999')
 })
 
 test('a lowered limit stops the next generation', async ({ signedInPage: page, member, openAs, phrase }) => {

@@ -1,6 +1,6 @@
 import type { CategoryView } from '@dreamer/core'
 import { useState } from 'react'
-import { Sigil } from '../../shared/motifs'
+import { CategoryIcon } from './CategoryIcon'
 import { useAction } from '../../shared/use-action'
 import { MessageBox } from '../../shared/ui/MessageBox'
 import { DreamButton } from '../../shared/ui/motion'
@@ -88,7 +88,7 @@ const CategoryRow = ({ category: { name, icon, color }, count, onEdit, onDelete 
       style={{ color: color || undefined }}
       className="grid size-8 shrink-0 place-items-center rounded-full text-sm ring-1 ring-current"
     >
-      {icon || <Sigil seed={name} />}
+      <CategoryIcon icon={icon} name={name} />
     </span>
     <span className="min-w-0 flex-1">
       <span className="font-serif wrap-anywhere">{name}</span>

@@ -73,7 +73,7 @@ describe('procedures', () => {
     expect((await post('users/save', [{ ...eve.user, role }], eve)).status).toBe(404)
     const limit = { type: 'comic', scope: 'eve', daily_limit: 99, monthly_limit: 99 }
     expect((await post('rateLimits/save', [limit], eve)).status).toBe(403)
-    expect((await post('rateLimits/saveSite', ['comic', 99], eve)).status).toBe(403)
+    expect((await post('rateLimits/saveSite', ['comic', { daily_limit: 99, monthly_limit: 999 }], eve)).status).toBe(403)
     expect((await post('rateLimits/listSite', [], eve)).status).toBe(403)
     expect(await store.users.get(eve.user.id)).toMatchObject({ role: 'user', bio: 'x' })
   })

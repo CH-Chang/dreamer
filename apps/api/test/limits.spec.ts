@@ -59,8 +59,8 @@ describe('paid calls', () => {
     const { signIn, promote, createDream, begin, post, call, calls } = await createSlowHarness()
     const keeper = await signIn('keeper')
     await promote(keeper)
-    await call('rateLimits/saveSite', ['comic', 3], keeper)
-    await call('rateLimits/saveSite', ['text', 2], keeper)
+    await call('rateLimits/saveSite', ['comic', { daily_limit: 3, monthly_limit: 300 }], keeper)
+    await call('rateLimits/saveSite', ['text', { daily_limit: 2, monthly_limit: 5000 }], keeper)
     const runs = await Promise.all(
       ['alice', 'bob'].map(async (name) => {
         const session = await signIn(name)
@@ -78,9 +78,9 @@ describe('paid calls', () => {
       expect(await refused.json()).toEqual({ message: '今天全站的 AI 額度用完了，明天再來' })
     }
     expect(await call('rateLimits/listSite', [], keeper)).toEqual([
-      { type: 'comic', used: 3, daily_limit: 3 },
-      { type: 'video', used: 0, daily_limit: 10 },
-      { type: 'text', used: 2, daily_limit: 2 },
+      { type: 'comic', daily: 3, monthly: 3, daily_limit: 3, monthly_limit: 300 },
+      { type: 'video', daily: 0, monthly: 0, daily_limit: 10, monthly_limit: 100 },
+      { type: 'text', daily: 2, monthly: 2, daily_limit: 2, monthly_limit: 5000 },
     ])
   })
 })
