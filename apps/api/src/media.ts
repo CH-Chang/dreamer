@@ -89,5 +89,17 @@ export function createMediaClient({ getAccessToken }: ServiceAccount, fetcher: t
     return read(id)
   }
 
-  return { read, readThumbnail }
+  // Only someone who may change a file can leave this mark on it.
+  async function isAvatarOf(id: string, userId: string): Promise<boolean> {
+    const response = await askDrive(id, 'fields=mimeType,properties')
+    if (response.status === 404) return false
+    if (!response.ok) throw driveError(response.status)
+    const { mimeType = '', properties } = (await response.json()) as {
+      mimeType?: string
+      properties?: Record<string, string>
+    }
+    return isMediaType(mimeType) && mimeType.startsWith('image/') && properties?.dreamerAvatar === userId
+  }
+
+  return { read, readThumbnail, isAvatarOf }
 }

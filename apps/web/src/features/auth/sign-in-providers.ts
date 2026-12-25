@@ -5,7 +5,7 @@ import { NativeGoogleButton } from './NativeGoogleButton'
 
 export interface SignInIdentity {
   credential: string
-  nonce?: string
+  nonce: string
 }
 
 export interface SignInButtonProps {

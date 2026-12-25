@@ -1,4 +1,5 @@
 import { beforeEach, expect, it } from 'vitest'
+import { createMemoryCounters } from '../../storage/src/memory'
 import { createUsecases, fitChoice, isModelChoice, MODELS, modelsFor, save, type ModelChoice } from '../src'
 import { ADMIN, OWNER, rejects, setup, type Fixture } from './setup'
 
@@ -52,7 +53,7 @@ it('is changed by admins only', async () => {
 
 it('is changed by the owner of a personal store', async () => {
   const { store } = fixture
-  const { models } = createUsecases({ store, createId: () => 'x', now: () => new Date(), isPersonal: true })
+  const { models } = createUsecases({ store, counters: createMemoryCounters(), createId: () => 'x', now: () => new Date(), isPersonal: true })
   await rejects(models.save(null, 'video', omni), 'unauthenticated')
   expect(await models.save(OWNER, 'video', omni)).toEqual(omni)
 })

@@ -45,7 +45,7 @@ export function useProfileEditor(user: User, onSaved: () => void) {
   }
 }
 
-export function useAvatarUpload() {
+export function useAvatarUpload(userId: string) {
   useEffect(() => {
     prepareGoogle().catch(() => undefined)
   }, [])
@@ -53,7 +53,9 @@ export function useAvatarUpload() {
   return useAction(async (file: File) => {
     await authorize(driveScope)
     const image = await shrinkAvatar(file)
-    const url = await uploadMedia(image, `夢貘-大頭照.${image.type.split('/')[1]}`)
+    const url = await uploadMedia(image, `夢貘-大頭照.${image.type.split('/')[1]}`, {
+      properties: { dreamerAvatar: userId },
+    })
     rememberMedia(url, image)
     await updateUser({ avatar_url: url })
   })

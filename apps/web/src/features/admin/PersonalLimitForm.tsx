@@ -1,4 +1,4 @@
-import type { RateLimit } from '@dreamer/core'
+import type { ArtworkLimit } from '@dreamer/core'
 import { useId } from 'react'
 import { ChoiceGroup } from '../../shared/ui/ChoiceGroup'
 import { DreamButton } from '../../shared/ui/motion'
@@ -8,7 +8,7 @@ import { periods } from './amounts'
 import { kindChoices, kindName } from './kinds'
 import { usePersonalLimit } from './use-personal-limit'
 
-export function PersonalLimitForm({ limit, onSaved }: { limit: RateLimit | null; onSaved: () => void }) {
+export function PersonalLimitForm({ limit, onSaved }: { limit: ArtworkLimit | null; onSaved: () => void }) {
   const handleId = useId()
   const form = usePersonalLimit(limit, onSaved)
   const { amounts } = form

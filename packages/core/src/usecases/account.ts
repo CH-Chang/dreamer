@@ -1,8 +1,7 @@
-import { detachArtworks, quotaWindow } from '../domain/artworks'
 import type { EditLog, User } from '../domain/entities'
 import { DomainError } from '../domain/errors'
 import { normalizeHandle } from '../domain/handles'
-import { deletedOwner } from '../domain/identities'
+import { deletedSubject } from '../domain/identities'
 import { remove, save } from '../ports/store'
 import { toArtworkView, type ArtworkView } from './artworks'
 import { toCategoryView, type CategoryView } from './categories'
@@ -45,13 +44,12 @@ export const createAccountUsecases = ({ store, now }: Dependencies) => ({
     if (normalizeHandle(handle) !== user.handle) throw new DomainError('invalid', '輸入的 ID 與帳號不符')
 
     const where = { user_id: user.id }
-    const [dreams, artworks, categories, comments, limits, identities] = await Promise.all([
+    const [dreams, artworks, categories, comments, identities] = await Promise.all([
       store.dreams.keys({ where }),
-      store.artworks.find({ where }),
+      store.artworks.keys({ where }),
       store.categories.keys({ where }),
       store.comments.find({ where }),
-      store.rateLimits.keys({ where: { scope: user.id } }),
-      store.identities.find({ where, orderBy: { field: 'created_at', direction: 'asc' } }),
+      store.identities.find({ where }),
     ])
     const own = new Set(dreams)
     const elsewhere = comments.filter(({ dream_id }) => !own.has(dream_id))
@@ -64,12 +62,15 @@ export const createAccountUsecases = ({ store, now }: Dependencies) => ({
       }),
     ])
     const answered = new Set(replies.filter(({ user_id }) => user_id !== user.id).map(({ parent_id }) => parent_id))
-    const { month } = quotaWindow(now())
-    // Charged artworks keep a one-way mark, so signing up again does not reset the quota.
-    const [first] = identities
-    const mark = first ? await deletedOwner(first.provider, first.subject) : user.id
+    // A one-way mark leads back to the same user id, so signing up again resets neither quotas nor limits.
+    const marks = await Promise.all(
+      identities.map(async (identity) =>
+        save('identities', { ...identity, subject: await deletedSubject(identity.provider, identity.subject), email: '' }),
+      ),
+    )
     await store.commit([
-      ...detachArtworks(artworks, month, mark),
+      ...marks,
+      ...artworks.map((key) => remove('artworks', key)),
       ...elsewhere
         .filter(({ id }) => answered.has(id))
         .map((comment) => save('comments', { ...comment, user_id: '', content: '', mentions: [] })),
@@ -77,9 +78,7 @@ export const createAccountUsecases = ({ store, now }: Dependencies) => ({
       ...received.map((key) => remove('comments', key)),
       ...editLogs.map((key) => remove('editLogs', key)),
       ...categories.map((key) => remove('categories', key)),
-      ...limits.map((key) => remove('rateLimits', key)),
       ...dreams.map((key) => remove('dreams', key)),
-      ...identities.map(({ id }) => remove('identities', id)),
       remove('users', user.id),
     ])
   },

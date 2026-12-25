@@ -36,7 +36,24 @@ const initial = [
   ...Object.entries(indexes).flatMap(([table, lists]) => lists.map((fields) => createIndex(table, fields))),
 ]
 
-export const migrations: Record<string, readonly string[]> = { '0001_init': initial }
+const seedCounters = (format: string, unit: string) => `INSERT INTO "counters" ("id", "count", "expires_at")
+SELECT "kind" || ':' || "user_id" || ':' || strftime('${format}', "created_at", '+8 hours'), COUNT(*),
+  MIN(strftime('%s', "created_at", '+8 hours', 'start of ${unit}', '+1 ${unit}', '-8 hours')) * 1000
+FROM "artworks"
+WHERE "mode" = 'system' AND "operation" <> ''
+  AND strftime('${format}', "created_at", '+8 hours') = strftime('${format}', 'now', '+8 hours')
+GROUP BY 1`
+
+// Live databases have applied these, so a change to the schema is always a new migration.
+export const migrations: Record<string, readonly string[]> = {
+  '0001_init': initial,
+  '0002_counters': [
+    'CREATE TABLE "counters" ("id" TEXT NOT NULL PRIMARY KEY, "count" INTEGER NOT NULL, "expires_at" INTEGER NOT NULL) WITHOUT ROWID',
+    'CREATE INDEX "counters_expires_at" ON "counters" ("expires_at")',
+    seedCounters('%Y-%m-%d', 'day'),
+    seedCounters('%Y-%m', 'month'),
+  ],
+}
 
 export async function migrate(driver: SqlDriver) {
   await driver.batch([{ sql: 'CREATE TABLE IF NOT EXISTS "migrations" ("name" TEXT NOT NULL PRIMARY KEY)', params: [] }])

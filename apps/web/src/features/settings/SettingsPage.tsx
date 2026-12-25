@@ -6,7 +6,7 @@ import { useCapabilities, useConnection } from '../../stores/connection'
 import { useSession } from '../../stores/session'
 import { BackToMe } from '../me/BackToMe'
 import { MicrophoneSetting } from '../microphone/MicrophoneSetting'
-import { AccountDeletion, DataDownload, DriveDeletion, SignInMethods } from './AccountPanel'
+import { AccountDeletion, DataDownload, DriveDeletion, SignedInDevices, SignInMethods } from './AccountPanel'
 import { AiSettings } from './AiSettings'
 import { ConnectionTest } from './ConnectionTest'
 import { Preferences } from './Preferences'
@@ -35,6 +35,7 @@ export default function SettingsPage() {
         </Suspense>
       )}
       <SignInMethods />
+      {mode === 'server' && <SignedInDevices />}
       {mode === 'server' && <ConnectionTest />}
       {isStandalone && (
         <Suspense>

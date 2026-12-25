@@ -1,14 +1,18 @@
 import type { Dream, User } from '../domain/entities'
 import { DomainError } from '../domain/errors'
 import { isHandle, normalizeHandle } from '../domain/handles'
+import type { Counters } from '../ports/counters'
 import type { Store } from '../ports/store'
 
 export type Viewer = string | null
 
 export interface Dependencies {
   store: Store
+  counters: Counters
   createId: () => string
   now: () => Date
+  // Tells whether this person uploaded the file to be the own picture.
+  isOwnAvatar?: (userId: string, driveUrl: string) => Promise<boolean>
   // The store belongs to one person, so nobody has to be an admin.
   isPersonal?: boolean
 }

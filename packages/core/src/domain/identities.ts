@@ -10,5 +10,5 @@ export interface VerifiedIdentity {
 
 export const pendingSubject = (email: string) => `pending:${email.toLowerCase()}`
 
-export const deletedOwner = async (provider: string, subject: string) =>
+export const deletedSubject = async (provider: string, subject: string) =>
   `deleted:${await sha256Hex(`${provider}:${subject}`)}`

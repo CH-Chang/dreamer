@@ -6,7 +6,7 @@ import {
   type SignInInput,
   type Store,
 } from '@dreamer/core'
-import { createMemoryStore } from '@dreamer/storage/memory'
+import { createMemoryCounters, createMemoryStore } from '@dreamer/storage/memory'
 import { render } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { createMemoryRouter, RouterProvider } from 'react-router-dom'
@@ -18,7 +18,7 @@ export function createLocalApp(store: Store = createMemoryStore()) {
   let count = 0
   // Every record gets its own second, so lists keep the order in which things were made.
   const now = () => new Date(Date.UTC(2026, 11, 1) + ++count * 1000)
-  const usecases = createUsecases({ store, createId: () => `id-${++count}`, now })
+  const usecases = createUsecases({ store, counters: createMemoryCounters(), createId: () => `id-${++count}`, now })
   const ids = new Map<string, string>()
   const as = (name: string) => createLocalGateway(usecases, ids.get(name)!)
 
@@ -52,6 +52,7 @@ export function createLocalApp(store: Store = createMemoryStore()) {
       useSession.getState().close()
       useSession.setState({ gateway: createLocalGateway(usecases, null) })
     },
+    claim: (name: string, artworkId: string) => usecases.artworks.claim(ids.get(name)!, artworkId),
     dream: (name: string, input: Partial<DreamInput> = {}): Promise<DreamView> =>
       as(name).dreams.create({ date: '2026-12-01', description: '海底的月亮', visibility: 'public', ...input }),
   }

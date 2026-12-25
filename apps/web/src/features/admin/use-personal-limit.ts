@@ -1,11 +1,11 @@
-import { isHandle, normalizeHandle, type ArtworkKind, type RateLimit } from '@dreamer/core'
+import { isHandle, normalizeHandle, type ArtworkKind, type ArtworkLimit } from '@dreamer/core'
 import { useState } from 'react'
 import { isDomainError, NoticeError } from '../../shared/errors'
 import { useAction } from '../../shared/use-action'
 import { amountsOf, isFilled, noAmounts, readAmounts } from './amounts'
 import { saveLimit } from './use-rate-limits'
 
-export function usePersonalLimit(limit: RateLimit | null, onSaved: () => void) {
+export function usePersonalLimit(limit: ArtworkLimit | null, onSaved: () => void) {
   const [handle, setHandle] = useState(limit?.scope ?? '')
   const [type, setType] = useState<ArtworkKind>(limit?.type ?? 'comic')
   const [amounts, setAmounts] = useState(limit ? amountsOf(limit) : noAmounts)

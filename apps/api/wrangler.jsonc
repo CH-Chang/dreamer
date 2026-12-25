@@ -7,6 +7,7 @@
   "vars": {
     "GOOGLE_CLIENT_IDS": "931072805115-92s5rot2jqavlrcoukpk1tqt8o2bslv1.apps.googleusercontent.com",
     "GCP_PROJECT_ID": "dreamer-501605",
+    "PUBLIC_ORIGINS": "https://dreamer.0000886.xyz",
     "ALLOWED_ORIGINS": "https://ch-chang.github.io,https://localhost,capacitor://localhost"
   },
   "assets": {
@@ -14,6 +15,13 @@
     "not_found_handling": "single-page-application",
     "run_worker_first": ["/api/*"]
   },
+  "ratelimits": [
+    { "name": "RATE_ADDRESS", "namespace_id": "88601", "simple": { "limit": 300, "period": 60 } },
+    { "name": "RATE_SESSION", "namespace_id": "88602", "simple": { "limit": 20, "period": 60 } },
+    { "name": "RATE_USER", "namespace_id": "88603", "simple": { "limit": 600, "period": 60 } },
+    { "name": "RATE_WRITE", "namespace_id": "88604", "simple": { "limit": 60, "period": 60 } },
+    { "name": "RATE_AI", "namespace_id": "88605", "simple": { "limit": 10, "period": 60 } }
+  ],
   "d1_databases": [
     {
       "binding": "DB",

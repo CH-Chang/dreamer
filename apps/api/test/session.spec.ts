@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { createMemoryCounters } from '@dreamer/storage/memory'
 import { createHarness, sign, type Session } from './harness'
 
 const path = 'dreams/listAll'
@@ -12,19 +13,19 @@ describe('session', () => {
   })
 
   it('asks new users to accept the terms first', async () => {
-    const { post } = createHarness()
-    const refused = await post('session', { provider: 'google', credential: 'alice' })
+    const { enter } = createHarness()
+    const refused = await enter({ credential: 'alice' })
     expect(refused.status).toBe(409)
     expect(refused.headers.get('set-cookie')).toBeNull()
     expect(await refused.json()).toMatchObject({ reason: 'needs_terms' })
-    const accepted = await post('session', { provider: 'google', credential: 'alice', acceptedTerms: true, language: 'en-US' })
+    const accepted = await enter({ credential: 'alice', acceptedTerms: true, language: 'en-US' })
     expect(await accepted.json()).toMatchObject({ user: { email: 'alice@example.com', language: 'en-US', role: 'user' } })
-    expect((await post('session', { provider: 'google', credential: 'alice' })).status).toBe(200)
+    expect((await enter({ credential: 'alice' })).status).toBe(200)
   })
 
   it('gives separately hosted sites a bearer token instead of a cookie', async () => {
-    const { send, post } = createHarness()
-    const response = await post('session', { provider: 'google', credential: 'alice', acceptedTerms: true, bearer: true })
+    const { send, enter } = createHarness()
+    const response = await enter({ credential: 'alice', acceptedTerms: true, bearer: true })
     expect(response.status).toBe(200)
     expect(response.headers.get('set-cookie')).toBeNull()
     const session = (await response.json()) as Session
@@ -62,12 +63,12 @@ describe('session', () => {
   })
 
   it('refuses an unknown provider and a taken handle', async () => {
-    const { post, signIn } = createHarness()
+    const { enter, signIn } = createHarness()
     for (const provider of ['facebook', 'constructor', undefined]) {
-      expect((await post('session', { provider, credential: 'alice', acceptedTerms: true })).status).toBe(400)
+      expect((await enter({ provider, credential: 'alice', acceptedTerms: true })).status).toBe(400)
     }
     await signIn('alice')
-    const taken = await post('session', { provider: 'google', credential: 'bob', handle: 'alice', acceptedTerms: true })
+    const taken = await enter({ credential: 'bob', handle: 'alice', acceptedTerms: true })
     expect(taken.status).toBe(409)
     expect(await taken.json()).toMatchObject({ reason: 'handle_taken' })
   })
@@ -81,12 +82,12 @@ describe('session', () => {
     for (const [path, input] of [['session/renew', {}], ['ai/polish', { text: '海' }]] as const) {
       expect((await post(path, input, alice)).status, path).toBe(401)
     }
-    expect(await (await post('users/profile', [], alice)).json()).toBeNull()
+    expect((await post('users/profile', [], alice)).status).toBe(401)
   })
 
   it('rejects bad credentials and forged or malformed tokens', async () => {
-    const { post, send, signIn } = createHarness()
-    expect((await post('session', { provider: 'google', credential: 'bad' })).status).toBe(401)
+    const { post, send, enter, signIn } = createHarness()
+    expect((await enter({ credential: 'bad' })).status).toBe(401)
     const alice = await signIn('alice')
     expect((await post(path, [], { ...alice, cookie: `${alice.cookie.slice(0, -4)}AAAA` })).status).toBe(401)
     for (const Authorization of ['', 'Basic x', 'Bearer x']) {
@@ -97,7 +98,7 @@ describe('session', () => {
 
   it('expires after 30 days unless renewed', async () => {
     let time = Date.parse('2026-01-01T00:00:00Z')
-    const { signIn, post, send } = createHarness({ now: () => new Date(time), claimNonce: async () => true })
+    const { signIn, post, send } = createHarness({ now: () => new Date(time), counters: { ...createMemoryCounters(), take: async () => true } })
     const alice = await signIn('alice')
     const signed = (at: string, session: Session) =>
       sign(at, '[]', session, { date: new Date(time).toISOString() })
@@ -111,6 +112,43 @@ describe('session', () => {
     expect((await send(path, '[]', await signed(path, alice))).status).toBe(401)
     expect((await send(path, '[]', await signed(path, { ...alice, cookie }))).status).toBe(200)
     expect((await post('session/renew', [])).status).toBe(401)
+  })
+})
+
+describe('signing out', () => {
+  it('ends the session on the server, also a renewed one', async () => {
+    const { app, post, signIn } = createHarness()
+    const alice = await signIn('alice')
+    const renewed = await post('session/renew', [], alice)
+    const cookie = renewed.headers.get('set-cookie')!.split(';')[0]
+    const other = await signIn('alice')
+    expect((await app.request('/api/session', { method: 'DELETE', headers: { cookie: alice.cookie } })).status).toBe(204)
+    for (const session of [alice, { ...alice, cookie }]) {
+      expect((await post('session/renew', [], session)).status).toBe(401)
+      expect((await post(path, [], session)).status).toBe(401)
+    }
+    expect((await post(path, [], other)).status).toBe(200)
+  })
+
+  it('ends every device of one person and lets them in again', async () => {
+    const { post, signIn } = createHarness()
+    const [phone, laptop, bob] = [await signIn('alice'), await signIn('alice'), await signIn('bob')]
+    expect((await post('session/end-all', [])).status).toBe(401)
+    const ended = await post('session/end-all', [], phone)
+    expect(ended.headers.get('set-cookie')).toMatch(/^__Host-session=;.*Max-Age=0/)
+    for (const session of [phone, laptop]) expect((await post(path, [], session)).status).toBe(401)
+    expect((await post(path, [], bob)).status).toBe(200)
+    expect((await post(path, [], await signIn('alice'))).status).toBe(200)
+  })
+
+  it('does not wake the sessions of a deleted account when the person returns', async () => {
+    const { call, post, signIn } = createHarness()
+    const alice = await signIn('alice')
+    await call('users/deleteAccount', ['alice'], alice)
+    const returned = await signIn('alice')
+    expect(returned.user.id).toBe(alice.user.id)
+    expect((await post(path, [], alice)).status).toBe(401)
+    expect((await post(path, [], returned)).status).toBe(200)
   })
 })
 

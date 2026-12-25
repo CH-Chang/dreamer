@@ -18,7 +18,7 @@ const matches =
     typeof value === 'string' && pattern.test(value)
 
 const isIsoDate = matches(/^\d{4}-\d{2}-\d{2}$/)
-const isHttpsUrl = matches(/^https:\/\//)
+const isGooglePicture = matches(/^https:\/\/lh\d+\.googleusercontent\.com\/[\w\-./=]+$/)
 
 export const isAiMode = isOneOf<AiMode>('system', 'custom')
 export const isArtworkKind = isOneOf<ArtworkKind>('comic', 'video')
@@ -29,7 +29,7 @@ export const isVisibility = isOneOf<Visibility>('public', 'private')
 export const isGcpProject = matches(/^[a-z][a-z0-9-]{4,28}[a-z0-9]$/)
 export const isDriveUrl = matches(/^drive:\/\/[\w-]+$/)
 export const isAvatarUrl = (value: unknown): value is string =>
-  value === '' || isDriveUrl(value) || isHttpsUrl(value)
+  value === '' || isDriveUrl(value) || isGooglePicture(value)
 
 export function requireValid<T>(value: unknown, isValid: (value: unknown) => value is T, label: string): T {
   if (!isValid(value)) throw invalid(`${label}不正確`)

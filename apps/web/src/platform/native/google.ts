@@ -34,19 +34,12 @@ const prepare = () =>
     throw error
   }))
 
-async function sha256(text: string) {
-  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text))
-  return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, '0')).join('')
-}
-
-// Google signs only the hash, so a stolen token is useless without the nonce itself.
-export async function signInWithGoogle(): Promise<{ credential: string; nonce: string }> {
-  const nonce = crypto.randomUUID()
+export async function signInWithGoogle(nonce: string): Promise<string> {
   try {
     await prepare()
-    const { result } = await SocialLogin.login({ provider: 'google', options: { nonce: await sha256(nonce) } })
+    const { result } = await SocialLogin.login({ provider: 'google', options: { nonce } })
     if (result.responseType !== 'online' || !result.idToken) throw new Error('No ID token')
-    return { credential: result.idToken, nonce }
+    return result.idToken
   } catch (error) {
     throw new NoticeError('Google 登入未完成，請再試一次', { cause: error })
   }

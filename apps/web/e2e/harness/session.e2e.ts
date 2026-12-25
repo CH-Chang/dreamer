@@ -1,6 +1,6 @@
 import { expect, test } from '../fixtures'
 import { createMember, startSession } from '../member'
-import { credentialPrefix, emailOf } from '../names'
+import { emailOf } from '../names'
 
 test('asks a new user for the terms once', async ({ request, account }) => {
   const refused = await startSession(request, account.name)
@@ -12,8 +12,9 @@ test('asks a new user for the terms once', async ({ request, account }) => {
   expect((await startSession(request, account.name)).status()).toBe(200)
 })
 
-test('refuses an unknown credential', async ({ request }) => {
-  expect((await request.post('/api/session', { data: { provider: 'google', credential: 'forged' } })).status()).toBe(401)
+test('refuses an unknown credential or nonce', async ({ request, member }) => {
+  expect((await startSession(request, member.name, { credential: 'forged' })).status()).toBe(401)
+  expect((await startSession(request, member.name, { nonce: 'forged' })).status()).toBe(401)
 })
 
 test('renews a session and refuses unsigned and repeated requests', async ({ request, member }) => {
@@ -29,8 +30,15 @@ test('renews a session and refuses unsigned and repeated requests', async ({ req
   expect((await send(headers)).status()).toBe(409)
 })
 
+test('ends every session at once', async ({ request, member }) => {
+  const other = createMember(request, member.name, await (await startSession(request, member.name)).json())
+  expect((await member.post('session/end-all')).status()).toBe(200)
+  expect((await other.post('dreams/listAll', [])).status()).toBe(401)
+  expect((await startSession(request, member.name)).status()).toBe(200)
+})
+
 test('keeps the browser session in a hidden cookie until logout', async ({ page, member }) => {
-  await page.request.post('/api/session', { data: { provider: 'google', credential: credentialPrefix + member.name } })
+  await startSession(page.request, member.name, { bearer: false })
   expect(await page.context().cookies()).toMatchObject([{ name: 'session', httpOnly: true, sameSite: 'Lax' }])
   await page.request.delete('/api/session')
   expect(await page.context().cookies()).toEqual([])

@@ -1,8 +1,38 @@
 import { createUsecases, remove, save } from '@dreamer/core'
 import { describe, expect, it } from 'vitest'
-import { createSqlStore, type SqlStatement } from '../src/sql'
-import { artwork, comment, dream, editLog, identity, user } from './entities'
+import { createMemoryCounters } from '../src/memory'
+import { createSqliteDriver, createSqlStore, migrate, migrations, type SqlStatement } from '../src/sql'
+import { artwork, at, comment, dream, editLog, identity, user } from './entities'
 import { createSqlite } from './stores'
+
+const { DatabaseSync } = process.getBuiltinModule('node:sqlite')
+
+it('upgrades a live database, keeps its rows and counts what was already generated', async () => {
+  const database = new DatabaseSync(':memory:')
+  database.exec(migrations['0001_init'].join(';'))
+  database.exec(`CREATE TABLE "migrations" ("name" TEXT NOT NULL PRIMARY KEY); INSERT INTO "migrations" VALUES ('0001_init')`)
+  const driver = createSqliteDriver(database)
+  const store = createSqlStore(driver)
+  const created_at = new Date().toISOString()
+  const works = [
+    artwork('v1', { created_at, operation: 'claimed', status: 'done' }),
+    artwork('v2', { created_at, operation: 'claimed', status: 'failed' }),
+    artwork('v3', { created_at, operation: '', status: 'failed' }),
+    artwork('v4', { created_at, operation: 'operations/1', mode: 'custom' }),
+    artwork('v5', { created_at: at, operation: 'claimed' }),
+  ]
+  await store.commit([save('users', user('u1')), ...works.map((work) => save('artworks', work))])
+  await migrate(driver)
+  expect(await store.artworks.count()).toBe(5)
+  const local = new Date(Date.parse(created_at) + 8 * 3_600_000).toISOString()
+  const rows = await driver.all({ sql: 'SELECT * FROM "counters" ORDER BY "id"', params: [] })
+  const prefix = `${works[0].kind}:${works[0].user_id}:`
+  expect(rows.map(({ id, count }) => [id, count])).toEqual([
+    [prefix + local.slice(0, 7), 2],
+    [prefix + local.slice(0, 10), 2],
+  ])
+  for (const { expires_at } of rows) expect(expires_at).toBeGreaterThan(Date.now())
+})
 
 describe('sql store', () => {
   it('rolls back the whole commit when one change fails', async () => {
@@ -69,7 +99,7 @@ describe('sql store', () => {
       ...many.map((index) => save('comments', comment(`r${index}`, { user_id: 'u2', dream_id: 'foreign', parent_id: `c${index * 2}` }))),
       ...many.map((index) => save('editLogs', editLog(`l${index}`, { dream_id: `d${index}` }))),
     ])
-    const { users } = createUsecases({ store, createId: () => 'id', now: () => new Date('2026-08-11T00:00:00Z') })
+    const { users } = createUsecases({ store, counters: createMemoryCounters(), createId: () => 'id', now: () => new Date('2026-08-11T00:00:00Z') })
     await expect(users.deleteAccount('u1', 'moon')).rejects.toThrow()
     expect(await store.dreams.count()).toBe(1_001)
 
@@ -77,7 +107,7 @@ describe('sql store', () => {
     queries = 0
     await users.deleteAccount('u1', 'moon')
     expect(queries).toBeLessThan(35)
-    expect([await store.dreams.count(), await store.artworks.count(), await store.editLogs.count()]).toEqual([1, 500, 0])
+    expect([await store.dreams.count(), await store.artworks.count(), await store.editLogs.count()]).toEqual([1, 0, 0])
     expect(await store.comments.count({ where: own })).toBe(0)
     expect(await store.comments.count({ where: { user_id: '' } })).toBe(500)
   })

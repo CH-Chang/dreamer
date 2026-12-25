@@ -26,7 +26,7 @@ export default function EditProfilePage() {
 
 function AvatarPicker({ user }: { user: User }) {
   const inputRef = useRef<HTMLInputElement>(null)
-  const upload = useAvatarUpload()
+  const upload = useAvatarUpload(user.id)
 
   return (
     <div className="flex items-center gap-5">

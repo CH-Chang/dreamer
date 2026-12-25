@@ -1,4 +1,3 @@
-import { detachArtworks, quotaWindow } from '../domain/artworks'
 import { fitChanges } from '../domain/edit-log'
 import type { Dream, EditLog } from '../domain/entities'
 import { DomainError } from '../domain/errors'
@@ -110,7 +109,7 @@ export function createDreamUsecases({ store, createId, now }: Dependencies) {
     const [authors, artworks, commentCounts] = await Promise.all([
       readAuthors(store, dreams.map((dream) => dream.user_id)),
       store.artworks.find({
-        where: { dream_id },
+        where: { dream_id, status: ['done', 'generating'] },
         orderBy: { field: 'created_at', direction: 'desc' },
       }),
       // Comments cleared by a deleted account have an empty user_id.
@@ -199,14 +198,13 @@ export function createDreamUsecases({ store, createId, now }: Dependencies) {
     async delete(viewer: Viewer, id: string): Promise<void> {
       await requireOwnDream(store, viewer, id)
       const where = { dream_id: id }
-      const { month } = quotaWindow(now())
       const [artworks, comments, editLogs] = await Promise.all([
-        store.artworks.find({ where }),
+        store.artworks.keys({ where }),
         store.comments.keys({ where }),
         store.editLogs.keys({ where }),
       ])
       await store.commit([
-        ...detachArtworks(artworks, month),
+        ...artworks.map((key) => remove('artworks', key)),
         ...comments.map((key) => remove('comments', key)),
         ...editLogs.map((key) => remove('editLogs', key)),
         remove('dreams', id),

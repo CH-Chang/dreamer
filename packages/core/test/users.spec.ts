@@ -184,7 +184,11 @@ it.each([
   { handle: 'support' },
   { bio: 'x'.repeat(161) },
   { default_visibility: 'friends' },
-  { avatar_url: 'http://a.b' },
+  { avatar_url: 'http://lh3.googleusercontent.com/a/b' },
+  { avatar_url: 'https://tracker.example/a.png' },
+  { avatar_url: 'https://lh3.googleusercontent.com.evil.example/a' },
+  { avatar_url: 'https://evil.googleusercontent.com/a' },
+  { avatar_url: 'drive://someone-elses' },
   { language: 'fr' },
   { ai_mode: 'free' },
   { custom_gcp_project_id: '../evil' },
@@ -193,7 +197,8 @@ it.each([
 })
 
 it('allows clearing the avatar and custom project', async () => {
-  const { app } = fixture
+  const { app, avatars } = fixture
+  avatars.add(`${OWNER} drive://a`)
   await app.users.update(OWNER, { avatar_url: 'drive://a', custom_gcp_project_id: 'my-project' })
   expect(await app.users.update(OWNER, { avatar_url: '', custom_gcp_project_id: '' })).toMatchObject({
     avatar_url: '',

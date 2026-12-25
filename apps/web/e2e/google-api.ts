@@ -22,6 +22,7 @@ interface Script {
 interface DriveFile {
   mimeType: string
   readers: Set<string>
+  properties: object
 }
 
 const error = (status: number, message: string) => Response.json({ error: { code: status, message } }, { status })
@@ -106,9 +107,9 @@ export function createGoogleApi() {
     return Response.json({ models })
   }
 
-  const createFile = (mimeType: string, owner: string) => {
+  const createFile = (mimeType: string, owner: string, properties = {}) => {
     const id = crypto.randomUUID()
-    files.set(id, { mimeType, readers: new Set([owner]) })
+    files.set(id, { mimeType, readers: new Set([owner]), properties })
     return id
   }
 
@@ -123,7 +124,7 @@ export function createGoogleApi() {
       const uploadId = searchParams.get('upload_id')
       if (uploadId) return Response.json({ id: uploadId })
       const mimeType = /(?:image|video)\/[\w.+-]+/.exec(`${headers.get('X-Upload-Content-Type')} ${body}`)?.[0]
-      const fileId = createFile(mimeType ?? 'application/octet-stream', token)
+      const fileId = createFile(mimeType ?? 'application/octet-stream', token, JSON.parse(body).properties)
       if (searchParams.get('uploadType') !== 'resumable') return Response.json({ id: fileId })
       return Response.json(null, {
         headers: { Location: `https://www.googleapis.com/upload/drive/v3/files?upload_id=${fileId}` },
@@ -148,7 +149,7 @@ export function createGoogleApi() {
       return new Response(null, { status: 204 })
     }
     if (searchParams.get('alt') !== 'media') {
-      return Response.json({ mimeType: file.mimeType, thumbnailLink: `https://${thumbnailHost}/${id}=s220` })
+      return Response.json({ mimeType: file.mimeType, properties: file.properties, thumbnailLink: `https://${thumbnailHost}/${id}=s220` })
     }
     if (!file.mimeType.startsWith('video/')) return sendPicture(file.mimeType)
     return new Response(Buffer.from(clip, 'base64'), { headers: { 'Content-Type': file.mimeType } })

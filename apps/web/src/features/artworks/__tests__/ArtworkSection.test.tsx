@@ -30,7 +30,11 @@ describe('artwork section', () => {
   const begin = (kind: ArtworkKind = 'comic') =>
     app.as('ann').artworks.begin({ dreamId: dream.id, kind, mode: 'system', withCharacter: false })
 
-  const finish = async (kind?: ArtworkKind) => app.as('ann').artworks.finish((await begin(kind)).id, 'drive://picture')
+  const finish = async (kind?: ArtworkKind) => {
+    const { id } = await begin(kind)
+    await app.claim('ann', id)
+    return app.as('ann').artworks.finish(id, 'drive://picture')
+  }
 
   beforeEach(async () => {
     generateArtwork.mockClear()

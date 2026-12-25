@@ -47,11 +47,11 @@ const fileUrl = (driveUrl: string) => `${FILES}/${driveUrl.replace('drive://', '
 
 export const deleteMedia = (driveUrl: string) => drive(fileUrl(driveUrl), { method: 'DELETE' }).catch(() => undefined)
 
-export async function uploadMedia(blob: Blob, name: string): Promise<string> {
+export async function uploadMedia(blob: Blob, name: string, { properties }: { properties?: Record<string, string> } = {}): Promise<string> {
   const [{ mediaReader }, folder] = await Promise.all([prepareGoogle(), findFolder()])
   const session = await postJson(
     UPLOAD,
-    { name, mimeType: blob.type, parents: [folder] },
+    { name, mimeType: blob.type, parents: [folder], properties },
     { 'X-Upload-Content-Type': blob.type },
   )
   const { id } = await (await drive(session.headers.get('Location')!, { method: 'PUT', body: blob })).json()

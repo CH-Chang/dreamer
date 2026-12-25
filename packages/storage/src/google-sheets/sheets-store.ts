@@ -18,6 +18,14 @@ const isStoredIn = (title: SheetTitle, change: Change) => {
   )
 }
 
+function isStored(title: SheetTitle, values: string[][], entity: Entity) {
+  const stored = readRows(title, values).findLast(({ key }) => key === entity.id)
+  return (
+    stored !== undefined &&
+    sheets[title].columns.every((column) => encodeField(column, stored.entity) === encodeField(column, entity))
+  )
+}
+
 function toRequests(title: SheetTitle, tab: Tab, values: string[][], changes: Change[], known: Map<string, Entity>) {
   const { sheetId } = tab
   const { columns } = sheets[title]
@@ -134,12 +142,16 @@ export function createSheetsStore(request: GoogleRequest, spreadsheetId: string,
     return known
   }
 
-  const write = async (changes: Change[]) => {
+  const write = async (changes: Change[], before?: Entity) => {
     const titles = sheetTitles.filter((title) => changes.some((change) => isStoredIn(title, change)))
     tabs ??= prepareSpreadsheet(request, spreadsheetId)
     try {
       const prepared = await tabs
       const values = await readTabs(request, spreadsheetId, titles)
+      if (before && !isStored(titles[0], values[0], before)) {
+        snapshot = null
+        return false
+      }
       assertUnique(changes, (collection) =>
         titles.flatMap((title, index) =>
           sheets[title].collection === collection ? readRows(title, values[index]).map(({ entity }) => entity) : [],
@@ -153,6 +165,7 @@ export function createSheetsStore(request: GoogleRequest, spreadsheetId: string,
       if (requests.length) await batchUpdate(request, spreadsheetId, requests)
       const saved = await cached()
       saved?.apply(changes)
+      return true
     } catch (error) {
       snapshot = null
       tabs = null
@@ -160,14 +173,19 @@ export function createSheetsStore(request: GoogleRequest, spreadsheetId: string,
     }
   }
 
+  const enqueue = (changes: Change[], before?: Entity) => {
+    const run = writes.then(() => write(changes, before))
+    writes = run.catch(() => {})
+    return run
+  }
+
   return {
-    ...(Object.fromEntries(collections.map((name) => [name, repository(name)])) as unknown as Omit<Store, 'commit'>),
+    ...(Object.fromEntries(collections.map((name) => [name, repository(name)])) as unknown as Omit<Store, 'commit' | 'replace'>),
     async commit(changes) {
       if (!changes.length) return
       const latest = new Map(changes.map((change) => [`${change.collection} ${keyOfChange(change)}`, change]))
-      const run = writes.then(() => write([...latest.values()]))
-      writes = run.catch(() => {})
-      await run
+      await enqueue([...latest.values()])
     },
+    replace: (collection, before, after) => enqueue([save(collection, after)], before as unknown as Entity),
   }
 }

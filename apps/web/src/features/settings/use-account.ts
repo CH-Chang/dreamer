@@ -1,5 +1,6 @@
 import { normalizeHandle } from '@dreamer/core'
 import { useState } from 'react'
+import { endAllSessions } from '../../app/server-gateway'
 import { signOut } from '../../app/sign-out'
 import { isNative } from '../../platform/native'
 import { today } from '../../shared/dates'
@@ -16,6 +17,12 @@ export const useDataDownload = () =>
     const name = `夢貘-${today()}.json`
     if (isNative) await import('../../platform/native/share').then(({ shareFile }) => shareFile(name, data))
     else saveFile(new File([data], name, { type: 'application/json' }))
+  })
+
+export const useSignOutEverywhere = () =>
+  useAction(async () => {
+    await endAllSessions()
+    await signOut()
   })
 
 export function useAccountDeletion(handle: string) {

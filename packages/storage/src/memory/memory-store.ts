@@ -1,4 +1,14 @@
-import type { Change, Entities, EntityName, Filter, GroupKey, Query, Repository, Store } from '@dreamer/core'
+import {
+  save,
+  type Change,
+  type Entities,
+  type EntityName,
+  type Filter,
+  type GroupKey,
+  type Query,
+  type Repository,
+  type Store,
+} from '@dreamer/core'
 import { assertUnique } from '../unique'
 import { runQuery } from './query'
 
@@ -63,6 +73,11 @@ export function createMemoryStore(): Store {
     async commit(changes) {
       assertUnique(changes, (collection) => repositories[collection].rows.values())
       apply(changes)
+    },
+    async replace(collection, before, after) {
+      if (JSON.stringify(repositories[collection].rows.get(before.id)) !== JSON.stringify(before)) return false
+      apply([save(collection, after)])
+      return true
     },
   }
 }

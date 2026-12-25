@@ -47,6 +47,8 @@ export type Change = {
 
 export type Store = { readonly [K in EntityName]: Repository<Entities[K]> } & {
   commit(changes: readonly Change[]): Promise<void>
+  // Resolves to false, and changes nothing, when the stored entity is no longer the one before.
+  replace<K extends EntityName>(collection: K, before: Entities[K], after: Entities[K]): Promise<boolean>
 }
 
 export const save = <K extends EntityName>(collection: K, entity: Entities[K]) =>

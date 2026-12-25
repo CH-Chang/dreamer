@@ -1,12 +1,13 @@
+import { readFileSync } from 'node:fs'
 import { DatabaseSync } from 'node:sqlite'
 import { save } from '@dreamer/core'
-import { createMemoryNonceGuard } from '@dreamer/storage/memory'
+import { createMemoryCounters } from '@dreamer/storage/memory'
 import { createSqliteDriver, createSqlStore, migrate } from '@dreamer/storage/sql'
 import { serve } from '@hono/node-server'
 import { serveStatic } from '@hono/node-server/serve-static'
 import { Hono } from 'hono'
 import { createApp } from '../../api/src/app'
-import { port, standaloneOrigin, standalonePort } from './sites'
+import { origin, port, standaloneOrigin, standalonePort } from './sites'
 import { createGoogleApi, readerEmail, serviceToken } from './google-api'
 import { adminName, credentialPrefix, emailOf } from './names'
 
@@ -44,7 +45,9 @@ await store.commit([
 const google = createGoogleApi()
 const app = createApp({
   store,
-  claimNonce: createMemoryNonceGuard(),
+  counters: createMemoryCounters(),
+  checkRate: async () => true,
+  addressOf: () => '127.0.0.1',
   verifiers: {
     google: async (credential) => {
       if (!credential.startsWith(credentialPrefix)) throw new Error('Unknown credential')
@@ -59,6 +62,7 @@ const app = createApp({
   sessionSecret: 'e2e-only-secret-e2e-only-secret-0',
   googleClientId: 'e2e',
   secureCookies: false,
+  publicOrigins: [origin],
   allowedOrigins: [standaloneOrigin],
 })
 
@@ -78,6 +82,18 @@ googleRoutes.all('/e2e/google', async (c) =>
     .catch((error: Error) => c.text(error.message, 501)),
 )
 
+const pageHeaders = readFileSync('../api/_headers', 'utf8').split(/\r?\n/).slice(1)
+const policed = new Hono()
+policed.use(async (c, next) => {
+  await next()
+  if (c.req.path.startsWith('/api/')) return
+  for (const line of pageHeaders.slice(0, pageHeaders.indexOf(''))) {
+    const [name, value] = line.trim().split(/: (.*)/)
+    c.header(name, value)
+  }
+})
+policed.all('/api/*', (c) => app.fetch(c.req.raw))
+
 function serveSite(root: string, port: number, api = new Hono()) {
   const site = new Hono().route('/', api).route('/', googleRoutes)
   site.use(serveStatic({ root }))
@@ -86,4 +102,4 @@ function serveSite(root: string, port: number, api = new Hono()) {
 }
 
 serveSite('e2e/.standalone', standalonePort)
-serveSite('dist', port, new Hono().all('/api/*', (c) => app.fetch(c.req.raw)))
+serveSite('dist', port, policed)

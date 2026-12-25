@@ -28,6 +28,9 @@ export const importSigningKey = (secret: string): Promise<CryptoKey> =>
 export const signText = async (key: CryptoKey, text: string) =>
   toHex(await crypto.subtle.sign('HMAC', key, encoder.encode(text)))
 
+// Google signs this value, so an ID token made for one server is useless at every other.
+export const bindNonce = (origin: string, nonce: string) => sha256Hex(`${origin}\n${nonce}`)
+
 export const signRequest = async (key: CryptoKey, request: SignableRequest) =>
   toHex(await crypto.subtle.sign('HMAC', key, await canonicalize(request)))
 

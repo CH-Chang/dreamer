@@ -4,7 +4,7 @@ import { ErrorText, LoadError } from '../../shared/ui/Notice'
 import { Spinner } from '../../shared/ui/Spinner'
 import { signInProviders } from '../auth/sign-in-providers'
 import { SettingsSection } from './SettingsSection'
-import { useAccountDeletion, useDataDownload, useIdentities } from './use-account'
+import { useAccountDeletion, useDataDownload, useIdentities, useSignOutEverywhere } from './use-account'
 
 export function SignInMethods() {
   const { data: identities, error, reload } = useIdentities()
@@ -20,6 +20,20 @@ export function SignInMethods() {
           </li>
         ))}
       </ul>
+    </SettingsSection>
+  )
+}
+
+export function SignedInDevices() {
+  const { run, busy, error } = useSignOutEverywhere()
+
+  return (
+    <SettingsSection title="登入的裝置">
+      <p className="text-sm text-fore-dim">手機遺失或用過別人的電腦時，可以讓所有裝置都登出，包括這一台。</p>
+      <DreamButton type="button" variant="ghost" loading={busy} onClick={run} className="justify-self-start">
+        登出所有裝置
+      </DreamButton>
+      <ErrorText>{error}</ErrorText>
     </SettingsSection>
   )
 }
@@ -81,7 +95,7 @@ function DeletionForm({ handle, onCancel }: { handle: string; onCancel: () => vo
     >
       <p>你的帳號、夢境、留言、類別和編輯紀錄會永久刪除，無法復原。</p>
       <p className="text-sm text-fore-dim">
-        你 Google 雲端硬碟裡的檔案仍是你的，會留著。當月已計入額度的生成紀錄也會留下，但不再連著夢或檔案。
+        你 Google 雲端硬碟裡的檔案仍是你的，會留著。你用過的 AI 次數和個人上限也會留下，避免額度被重設。
       </p>
       <div>
         <label htmlFor="deletion-handle" className="field-label">

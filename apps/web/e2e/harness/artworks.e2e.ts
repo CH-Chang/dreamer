@@ -14,7 +14,8 @@ test('stops a user at the personal limit without touching others', async ({ requ
   await admin.gateway.rateLimits.save({ type: 'comic', scope: member.name, daily_limit: 1, monthly_limit: 5 })
   await expect(member.gateway.rateLimits.list()).rejects.toThrow('403')
 
-  await beginFor(member, phrase, 'comic')
+  const { id } = await beginFor(member, phrase, 'comic')
+  expect((await member.post(`ai/artworks/${id}`)).status()).toBe(200)
   expect(await member.gateway.artworks.usage('comic')).toEqual({ daily: 1, monthly: 1, daily_limit: 1, monthly_limit: 5 })
   await expect(beginFor(member, phrase, 'comic')).rejects.toThrow('429')
   await beginFor(other, phrase, 'comic')

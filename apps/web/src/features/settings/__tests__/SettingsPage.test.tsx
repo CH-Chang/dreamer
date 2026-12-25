@@ -1,6 +1,7 @@
 import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { NoticeError } from '../../../shared/errors'
 import { useAiGuide } from '../../../stores/ai-guide'
 import { saveAiKey, useAiKey } from '../../../stores/ai-key'
 import { changeDraft, draftKey, useDrafts } from '../../../stores/drafts'
@@ -8,7 +9,8 @@ import { gateway, useSession } from '../../../stores/session'
 import { createLocalApp, renderAt } from '../../../test/local-app'
 import SettingsPage from '../SettingsPage'
 
-vi.mock('../../../app/server-gateway', () => ({ checkServer: vi.fn(), endServerSession: async () => {} }))
+const { endAllSessions } = vi.hoisted(() => ({ endAllSessions: vi.fn() }))
+vi.mock('../../../app/server-gateway', () => ({ checkServer: vi.fn(), endAllSessions, endServerSession: async () => {} }))
 vi.mock('../../../app/google-access', () => ({
   authorize: async () => {},
   forgetToken: async () => {},
@@ -45,6 +47,18 @@ describe('settings', () => {
     await userEvent.click(screen.getByRole('radio', { name: '私人' }))
     await waitFor(async () => expect((await gateway().users.profile())?.default_visibility).toBe('private'))
     expect(screen.getByRole('radio', { name: '私人' })).toBeChecked()
+  })
+
+  it('signs out on every device, and stays signed in when the server cannot', async () => {
+    renderAt('/', <SettingsPage />)
+    const button = screen.getByRole('button', { name: '登出所有裝置' })
+    endAllSessions.mockRejectedValueOnce(new NoticeError('無法連線'))
+    await userEvent.click(button)
+    expect(await screen.findByText('無法連線')).toBeInTheDocument()
+    expect(useSession.getState().user).not.toBeNull()
+    await userEvent.click(button)
+    await waitFor(() => expect(useSession.getState().user).toBeNull())
+    expect(endAllSessions).toHaveBeenCalledTimes(2)
   })
 
   it('deletes the account only after its handle is typed, and forgets its drafts', async () => {

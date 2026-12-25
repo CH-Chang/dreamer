@@ -12,8 +12,12 @@ export interface Member {
   post(path: string, input?: unknown): Promise<APIResponse>
 }
 
-export const startSession = (request: APIRequestContext, name: string, options: object = {}) =>
-  request.post('/api/session', { data: { provider: 'google', credential: credentialPrefix + name, bearer: true, ...options } })
+export async function startSession(request: APIRequestContext, name: string, options: object = {}) {
+  const { nonce } = await (await request.get('/api/session/nonce')).json()
+  return request.post('/api/session', {
+    data: { provider: 'google', credential: credentialPrefix + name, nonce, bearer: true, ...options },
+  })
+}
 
 export function createMember(
   request: APIRequestContext,

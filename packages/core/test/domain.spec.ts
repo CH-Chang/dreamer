@@ -19,7 +19,7 @@ import {
   videoCheckCall,
   type ModelKind,
 } from '../src'
-import { quotaWindow } from '../src/domain/artworks'
+import { quotaPeriods } from '../src/domain/quotas'
 import { fitChanges } from '../src/domain/edit-log'
 
 const answer = (...parts: unknown[]) => ({ candidates: [{ content: { parts } }] })
@@ -223,7 +223,7 @@ it('writes artwork prompts in the user language', () => {
 it.each([
   [isGcpProject, ['my-project', 'abc123'], ['', 'short', '../evil', 'My-project', 'project-', '1project', 'a'.repeat(31), null]],
   [isDriveUrl, ['drive://a_B-1'], ['', 'drive://', 'drive://a/b', 'drive://a?b', 'https://a', 3]],
-  [isAvatarUrl, ['', 'drive://abc', 'https://a.b/c.png'], ['http://a.b', 'javascript:alert(1)', 'data:image/png;base64,eA==', null]],
+  [isAvatarUrl, ['', 'drive://abc', 'https://lh3.googleusercontent.com/a/ACg8oc_x-1=s96-c'], ['https://a.b/c.png', 'http://a.b', 'javascript:alert(1)', 'data:image/png;base64,eA==', null]],
 ] as const)('%o accepts only safe values', (isValid, good, bad) => {
   for (const value of good) expect(isValid(value)).toBe(true)
   for (const value of bad) expect(isValid(value)).toBe(false)
@@ -236,14 +236,12 @@ it('accepts only real calendar dates', () => {
   }
 })
 
-it('starts quota windows at midnight in Taipei', () => {
-  expect(quotaWindow(new Date('2026-08-31T15:59:59.999Z'))).toEqual({
-    day: '2026-08-30T16:00:00.000Z',
-    month: '2026-07-31T16:00:00.000Z',
-  })
-  expect(quotaWindow(new Date('2026-12-31T16:00:00.000Z'))).toEqual({
-    day: '2026-12-31T16:00:00.000Z',
-    month: '2026-12-31T16:00:00.000Z',
+it('ends quota periods at midnight in Taipei', () => {
+  const month = { name: '2026-08', endsAt: Date.parse('2026-08-31T16:00:00Z') }
+  expect(quotaPeriods(new Date('2026-08-31T15:59:59.999Z'))).toEqual({ day: { ...month, name: '2026-08-31' }, month })
+  expect(quotaPeriods(new Date('2026-12-31T16:00:00.000Z'))).toEqual({
+    day: { name: '2027-01-01', endsAt: Date.parse('2027-01-01T16:00:00Z') },
+    month: { name: '2027-01', endsAt: Date.parse('2027-01-31T16:00:00Z') },
   })
 })
 

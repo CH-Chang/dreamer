@@ -5,11 +5,21 @@ import { createFakeIndexedDb } from '../../test/fake-indexed-db'
 import { sessionCredentials } from '../../platform/session-credentials'
 import { useConnection } from '../../stores/connection'
 import { useSession } from '../../stores/session'
-import { endServerSession, fetchServer, restoreServerSession, serverGateway, startServerSession } from '../server-gateway'
+import {
+  endAllSessions,
+  endServerSession,
+  fetchServer,
+  fetchSignInNonce,
+  restoreServerSession,
+  serverGateway,
+  startServerSession,
+} from '../server-gateway'
 
 const user = () => useSession.getState().user
 
 describe('server gateway', () => {
+  const api = 'https://api.example.com'
+  let expected: string[] = []
   let cookie = ''
   let requests: string[] = []
   let clockAhead = 0
@@ -19,6 +29,13 @@ describe('server gateway', () => {
     requests = []
     clockAhead = 0
     const { app } = createHarness({
+      publicOrigins: [location.origin, api],
+      verifiers: {
+        google: async (name, nonces) => {
+          expected = nonces
+          return { subject: name, email: null, name, photoUrl: null }
+        },
+      },
       store: createMemoryStore(),
       now: () => new Date(Date.now() + clockAhead),
     })
@@ -37,14 +54,19 @@ describe('server gateway', () => {
 
   afterEach(async () => {
     await sessionCredentials.clear()
+    useConnection.setState({ serverUrl: '' })
     vi.unstubAllGlobals()
   })
 
-  const signIn = async (credential = 'ann') =>
-    useSession.getState().open(await startServerSession({ provider: 'google', credential, acceptedTerms: true }))
+  const start = async (credential: string, options: { acceptedTerms?: boolean } = { acceptedTerms: true }) => {
+    const { nonce } = await fetchSignInNonce()
+    return startServerSession({ provider: 'google', credential, nonce, ...options })
+  }
+
+  const signIn = async (credential = 'ann') => useSession.getState().open(await start(credential))
 
   it('asks for the terms before the first sign-in', async () => {
-    await expect(startServerSession({ provider: 'google', credential: 'ann' })).rejects.toMatchObject({ reason: 'needs_terms' })
+    await expect(start('ann', {})).rejects.toMatchObject({ reason: 'needs_terms' })
   })
 
   it('signs requests and restores the session after a reload', async () => {
@@ -115,7 +137,7 @@ describe('server gateway', () => {
 
   it('stops when another tab signed in as somebody else', async () => {
     await signIn()
-    await startServerSession({ provider: 'google', credential: 'bob', acceptedTerms: true })
+    await start('bob')
     requests = []
     await expect(serverGateway.dreams.listAll()).rejects.toMatchObject({ code: 'unauthenticated' })
     expect(requests).toEqual([])
@@ -134,6 +156,39 @@ describe('server gateway', () => {
     await expect(serverGateway.dreams.listAll()).rejects.toMatchObject({ code: 'unauthenticated' })
     useConnection.setState({ serverUrl: '' })
     expect(sent).toEqual([null])
+  })
+
+  it('binds the sign-in to the server it talks to', async () => {
+    const { nonce, bound } = await fetchSignInNonce()
+    useConnection.setState({ serverUrl: api })
+    const { bound: elsewhere } = await fetchSignInNonce()
+    useConnection.setState({ serverUrl: '' })
+    await startServerSession({ provider: 'google', credential: 'ann', nonce, acceptedTerms: true })
+    expect(bound).toMatch(/^[0-9a-f]{64}$/)
+    expect(expected[0]).toBe(bound)
+    expect(expected).not.toContain(elsewhere)
+  })
+
+  it.each(['', api])('ends the session on the server %o too', async (serverUrl) => {
+    useConnection.setState({ serverUrl })
+    await signIn()
+    const [stolenCookie, stolenKey] = [cookie, (await sessionCredentials.read())!]
+    await endServerSession()
+    cookie = stolenCookie
+    vi.spyOn(sessionCredentials, 'read').mockResolvedValue(stolenKey)
+    await expect(serverGateway.dreams.listAll()).rejects.toMatchObject({ code: 'unauthenticated' })
+    vi.restoreAllMocks()
+  })
+
+  it('signs out every device', async () => {
+    await signIn()
+    const other = { cookie, credentials: (await sessionCredentials.read())! }
+    await signIn()
+    await endAllSessions()
+    cookie = other.cookie
+    vi.spyOn(sessionCredentials, 'read').mockResolvedValue(other.credentials)
+    await expect(serverGateway.dreams.listAll()).rejects.toMatchObject({ code: 'unauthenticated' })
+    vi.restoreAllMocks()
   })
 
   it('forgets everything on sign-out', async () => {

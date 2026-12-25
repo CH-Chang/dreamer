@@ -61,6 +61,23 @@ describe('administration', () => {
     expect(await gateway().artworks.usage('comic')).toMatchObject({ daily_limit: 7 })
   })
 
+  it('shows what the whole site used today and changes its cap', async () => {
+    const { id: dreamId } = await app.dream('bob')
+    const { id } = await app.as('bob').artworks.begin({ dreamId, kind: 'comic', mode: 'system', withCharacter: false })
+    await app.claim('bob', id)
+    await openAdministration()
+    const form = await screen.findByRole('form', { name: '全站每日上限' })
+    const submit = await within(form).findByRole('button', { name: '儲存全站上限' })
+    expect(form).toHaveTextContent(/漫畫今天已用 1.*影片今天已用 0.*文字今天已用 0/)
+    expect(submit).toBeDisabled()
+    await fill('漫畫全站上限', '1')
+    await userEvent.click(submit)
+    expect(await screen.findByText('已儲存')).toBeInTheDocument()
+    await expect(
+      app.as('bob').artworks.begin({ dreamId, kind: 'comic', mode: 'system', withCharacter: false }),
+    ).rejects.toThrow('今天全站的 AI 額度用完了，明天再來')
+  })
+
   it('changes the models and offers only their options', async () => {
     await openAdministration()
     const video = await screen.findByRole('region', { name: '影片' })

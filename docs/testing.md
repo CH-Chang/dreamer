@@ -14,12 +14,14 @@ E2E 檔案在 `apps/web/e2e`，省略 `.e2e.ts`。單元測試在各套件的 `t
 | 漫畫 | `ui/admin`、`harness/artworks`、`harness/media` | 失敗後重試、重新儲存、放大檢視 |
 | 影片，離開後繼續與下載 | `ui/journal`、`harness/artworks` | 30 分鐘逾時 |
 | 自己的金鑰與 GCP 專案、引導 | `standalone/models` | 在伺服器模式切換 AI 模式 |
-| 額度 | `ui/admin`、`harness/artworks` | 台北時間的日與月、「我的」的剩餘次數 |
+| 額度與全站上限 | `ui/admin`、`harness/artworks` | 同時送出的請求、重新註冊、台北時間的日與月、「我的」的剩餘次數 |
 | 探索的影片與文字篩選、載入更多、返回原位 | `ui/browsing`、`ui/visitor` | 讀不到的圖片 |
 | 動態的切換、播放、全文、分享、留言 | `ui/browsing`、`ui/sharing` | 滾輪慣性 |
 | 複製連結與分享連結 | `ui/sharing` | |
 | 留言、回覆、提及、刪除 | `ui/comments` | 改 ID 後的提及、已離開的留言者 |
-| 登入、註冊、同意條款、登入過期、登出 | `ui/session`、`ui/account`、`harness/session` | 請求簽章的細節 |
+| 登入、註冊、同意條款、登入過期、登出所有裝置 | `ui/session`、`ui/account`、`harness/session` | 請求簽章與 `nonce` 的細節 |
+| 安全標頭 | `harness/headers`，其他 E2E 也在同一份 CSP 下執行 | 程式使用的主機與 CSP 一致 |
+| 操作頻率與每日新增上限 | | API 的 `limits.spec.ts` |
 | 個人檔案、大頭照、ID 每 30 天一次、個人頁 | `ui/account` | ID 的格式 |
 | 預設公開設定、偏好語言、下載資料 | `ui/settings` | 語言對提示詞的影響 |
 | 刪除帳號 | `ui/account` | 留在別人夢裡的留言 |

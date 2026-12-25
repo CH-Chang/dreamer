@@ -17,18 +17,15 @@ beforeEach(() => {
   native.authorize.mockReset().mockResolvedValue({ token: 'token', scopes: [drive] })
 })
 
-it('lets Google sign only the hash of the nonce', async () => {
+it('lets Google sign the given nonce', async () => {
   native.login.mockResolvedValue({ result: { responseType: 'online', idToken: 'id-token' } })
-  const { credential, nonce } = await signInWithGoogle()
-  expect(credential).toBe('id-token')
-  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(nonce))
-  const signed = Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, '0')).join('')
-  expect(native.login).toHaveBeenCalledWith({ provider: 'google', options: { nonce: signed } })
+  expect(await signInWithGoogle('bound')).toBe('id-token')
+  expect(native.login).toHaveBeenCalledWith({ provider: 'google', options: { nonce: 'bound' } })
 })
 
 it('explains a cancelled sign-in', async () => {
   native.login.mockRejectedValue(new Error('cancelled'))
-  await expect(signInWithGoogle()).rejects.toThrow('Google 登入未完成')
+  await expect(signInWithGoogle('bound')).rejects.toThrow('Google 登入未完成')
 })
 
 it('asks which account to use once, and again after signing out', async () => {

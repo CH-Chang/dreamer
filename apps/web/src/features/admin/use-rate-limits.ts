@@ -1,4 +1,4 @@
-import { DEFAULT_LIMITS, type RateLimit, type RateLimitInput } from '@dreamer/core'
+import { DEFAULT_LIMITS, type ArtworkLimit, type RateLimitInput } from '@dreamer/core'
 import { changeResource, refreshResources, useResource } from '../../shared/resource'
 import { useAction } from '../../shared/use-action'
 import { gateway } from '../../stores/session'
@@ -9,7 +9,7 @@ const SYSTEM = 'system'
 
 export async function saveLimit(input: RateLimitInput) {
   const limit = await gateway().rateLimits.save(input)
-  changeResource<RateLimit[]>(KEY, (limits) => [...limits.filter(({ id }) => id !== limit.id), limit])
+  changeResource<ArtworkLimit[]>(KEY, (limits) => [...limits.filter(({ id }) => id !== limit.id), limit])
   refreshResources('usage/')
 }
 
@@ -18,7 +18,7 @@ export function useRateLimits() {
 
   const remove = useAction(async (id: string) => {
     await gateway().rateLimits.delete(id)
-    changeResource<RateLimit[]>(KEY, (limits) => limits.filter((limit) => limit.id !== id))
+    changeResource<ArtworkLimit[]>(KEY, (limits) => limits.filter((limit) => limit.id !== id))
     refreshResources('usage/')
     return true
   })

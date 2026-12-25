@@ -1,7 +1,11 @@
 import { useEffect, useEffectEvent, useState } from 'react'
 import { prepareGoogle } from '../../app/google-access'
+import { fetchSignInNonce } from '../../app/server-gateway'
 import { messageOf } from '../../shared/errors'
 import type { SignInIdentity } from './sign-in-providers'
+
+// A nonce lasts 30 minutes, and Google may take a while to answer.
+const RENEW_MS = 15 * 60_000
 
 export function useGoogleButton(onIdentity: (identity: SignInIdentity) => void) {
   const [host, setHost] = useState<HTMLElement | null>(null)
@@ -12,12 +16,23 @@ export function useGoogleButton(onIdentity: (identity: SignInIdentity) => void) 
   useEffect(() => {
     if (!host) return
     let cancelled = false
+    let timer: ReturnType<typeof setTimeout> | undefined
     setState({ ready: false, error: null })
-    prepareGoogle().then(
-      ({ google, clientId }) => {
+
+    async function show(element: HTMLElement) {
+      clearTimeout(timer)
+      try {
+        const [{ google, clientId }, { nonce, bound }] = await Promise.all([prepareGoogle(), fetchSignInNonce()])
         if (cancelled) return
-        google!.id.initialize({ client_id: clientId, callback: ({ credential }) => receive({ credential }) })
-        google!.id.renderButton(host, {
+        google!.id.initialize({
+          client_id: clientId,
+          nonce: bound,
+          callback: ({ credential }) => {
+            receive({ credential, nonce })
+            void show(element)
+          },
+        })
+        google!.id.renderButton(element, {
           type: 'standard',
           theme: 'filled_black',
           size: 'large',
@@ -27,13 +42,16 @@ export function useGoogleButton(onIdentity: (identity: SignInIdentity) => void) 
           width: '280',
         })
         setState({ ready: true, error: null })
-      },
-      (error) => {
+        timer = setTimeout(show, RENEW_MS, element)
+      } catch (error) {
         if (!cancelled) setState({ ready: false, error: messageOf(error) })
-      },
-    )
+      }
+    }
+
+    void show(host)
     return () => {
       cancelled = true
+      clearTimeout(timer)
     }
   }, [host, attempt])
 

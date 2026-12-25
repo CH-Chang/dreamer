@@ -1,4 +1,4 @@
-import type { RateLimit } from '@dreamer/core'
+import type { ArtworkLimit } from '@dreamer/core'
 import { useRef, useState } from 'react'
 import { Dialog, DreamButton } from '../../shared/ui/motion'
 import { ErrorText } from '../../shared/ui/Notice'
@@ -9,7 +9,7 @@ import type { useRateLimits } from './use-rate-limits'
 type Props = Pick<ReturnType<typeof useRateLimits>, 'personal' | 'remove'>
 
 export function PersonalLimits({ personal, remove }: Props) {
-  const [editing, setEditing] = useState<RateLimit | 'new' | null>(null)
+  const [editing, setEditing] = useState<ArtworkLimit | 'new' | null>(null)
   const addRef = useRef<HTMLButtonElement>(null)
   const close = () => setEditing(null)
   const isNew = editing === 'new'
@@ -60,7 +60,7 @@ export function PersonalLimits({ personal, remove }: Props) {
 }
 
 interface LimitRowProps {
-  limit: RateLimit
+  limit: ArtworkLimit
   busy: boolean
   onEdit: () => void
   onRemove: () => void

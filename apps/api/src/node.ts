@@ -2,13 +2,15 @@ import { mkdirSync } from 'node:fs'
 import { dirname } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import { serve } from '@hono/node-server'
+import { getConnInfo } from '@hono/node-server/conninfo'
 import { serveStatic } from '@hono/node-server/serve-static'
 import { createGoogleRequest, createSheetsStore, prepareSpreadsheet } from '@dreamer/storage/google-sheets'
-import { createMemoryNonceGuard } from '@dreamer/storage/memory'
-import { createSqliteDriver, createSqlNonceGuard, createSqlStore, migrate } from '@dreamer/storage/sql'
+import { createMemoryCounters } from '@dreamer/storage/memory'
+import { createSqliteDriver, createSqlCounters, createSqlStore, migrate } from '@dreamer/storage/sql'
 import { Hono } from 'hono'
 import { createApp } from './app'
 import { readEnvironment } from './environment'
+import { createCounterRates } from './limits'
 
 const {
   SQLITE_PATH = 'data/dreamer.db',
@@ -20,23 +22,30 @@ const {
 const options = readEnvironment(process.env)
 
 async function createPersistence() {
-  if (SPREADSHEET_ID) {
-    const request = createGoogleRequest(options.serviceAccount.getAccessToken, options.fetch)
-    await prepareSpreadsheet(request, SPREADSHEET_ID)
-    return { store: createSheetsStore(request, SPREADSHEET_ID), claimNonce: createMemoryNonceGuard() }
-  }
   mkdirSync(dirname(SQLITE_PATH), { recursive: true })
   const database = new DatabaseSync(SQLITE_PATH)
   database.exec('PRAGMA journal_mode = WAL')
   const driver = createSqliteDriver(database)
   await migrate(driver)
-  return { store: createSqlStore(driver), claimNonce: createSqlNonceGuard(driver) }
+  const counters = createSqlCounters(driver)
+  if (SPREADSHEET_ID) {
+    const request = createGoogleRequest(options.serviceAccount.getAccessToken, options.fetch)
+    await prepareSpreadsheet(request, SPREADSHEET_ID)
+    return { store: createSheetsStore(request, SPREADSHEET_ID), counters }
+  }
+  return { store: createSqlStore(driver), counters }
 }
 
-const app = createApp({ ...options, ...(await createPersistence()), secureCookies: NODE_ENV === 'production' })
+const app = createApp({
+  ...options,
+  ...(await createPersistence()),
+  checkRate: createCounterRates(createMemoryCounters(), options.now),
+  addressOf: (c) => getConnInfo(c).remote.address ?? '',
+  secureCookies: NODE_ENV === 'production',
+})
 
 const server = new Hono()
-server.all('/api/*', (c) => app.fetch(c.req.raw))
+server.all('/api/*', (c) => app.fetch(c.req.raw, c.env))
 server.use(serveStatic({ root: WEB_ROOT }))
 server.get('*', serveStatic({ root: WEB_ROOT, path: 'index.html' }))
 

@@ -10,7 +10,7 @@
 npm ci
 ```
 
-在 `apps/api/.env` 填入[部署](docs/deployment.md#6-首次部署)表格中的 `GOOGLE_CLIENT_IDS`、`SESSION_SECRET`、`GOOGLE_SERVICE_ACCOUNT` 與 `GCP_PROJECT_ID`，再分別在兩個終端機執行：
+在 `apps/api/.env` 填入[部署](docs/deployment.md#6-首次部署)表格中的 `GOOGLE_CLIENT_IDS`、`SESSION_SECRET`、`GOOGLE_SERVICE_ACCOUNT` 與 `GCP_PROJECT_ID`，並設定 `PUBLIC_ORIGINS=http://localhost:5173`，再分別在兩個終端機執行：
 
 ```sh
 npm run dev:api

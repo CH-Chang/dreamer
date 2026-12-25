@@ -25,7 +25,7 @@ type ServerOnly =
   | 'linkIdentity'
   | 'unlinkIdentity'
   | 'claim'
-  | 'release'
+  | 'takeText'
   | 'setSystemOperation'
   | 'getOperation'
   | 'canView'
@@ -62,11 +62,12 @@ export const createLocalGateway = (usecases: Usecases, viewer: Viewer): Gateway 
   })
 
 export type { AccountData } from './account'
-export type { ArtworkInput, ArtworkView, Usage } from './artworks'
+export type { ArtworkInput, ArtworkView } from './artworks'
 export type { CategoryInput, CategoryPatch, CategoryView } from './categories'
 export type { CommentInput, CommentView } from './comments'
 export type { Dependencies, PublicAuthor, Viewer } from './context'
 export type { AuthoredDream, DreamInput, DreamPatch, DreamView, FeedItem, FeedPage } from './dreams'
 export type { ModelChoices } from './models'
-export type { RateLimitInput } from './rate-limits'
+export type { SiteUsage, Usage } from './quotas'
+export type { ArtworkLimit, RateLimitInput } from './rate-limits'
 export type { Author, IdentityView, SignInInput, UserPatch } from './users'

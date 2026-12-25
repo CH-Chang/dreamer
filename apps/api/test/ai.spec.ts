@@ -1,6 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { Artwork } from '@dreamer/core'
-import { textDailyLimit } from '../src/text-quota'
+import { TEXT_DAILY_LIMIT, type Artwork } from '@dreamer/core'
 import { createHarness, openStream, readInTwoSteps, sign } from './harness'
 
 const textAnswer = (text: string) => Response.json({ candidates: [{ content: { parts: [{ text }] } }] })
@@ -42,11 +41,11 @@ describe('text', () => {
       const body = JSON.stringify({ text: '海', description: '海' })
       return (await send(path, body, await sign(path, body, session, { date: now().toISOString() }))).status
     }
-    for (let count = 0; count < textDailyLimit; count++) {
+    for (let count = 0; count < TEXT_DAILY_LIMIT; count++) {
       expect(await ask(count % 2 ? 'ai/titles' : 'ai/polish', alice)).toBe(200)
     }
     expect(await ask('ai/polish', alice)).toBe(429)
-    expect(calls).toHaveLength(textDailyLimit)
+    expect(calls).toHaveLength(TEXT_DAILY_LIMIT)
     expect(await ask('ai/polish', bob)).toBe(200)
     time += 60_000
     expect(await ask('ai/polish', alice)).toBe(200)
@@ -163,8 +162,11 @@ describe('artworks', () => {
   })
 
   it('answers 429 when the quota is used up', async () => {
-    const { post, alice, dream, artwork, saveArtwork } = await withArtwork('video')
-    for (let count = 0; count < 5; count++) await saveArtwork({ ...artwork, user_id: alice.user.id, id: `used-${count}`, status: 'done' })
+    const { post, begin, alice, dream, upstream } = await withArtwork('video')
+    upstream.respond = () => Response.json({ name: 'operations/1' })
+    for (let count = 0; count < 5; count++) {
+      expect((await post(`ai/artworks/${(await begin(alice, dream.id, 'video')).id}`, {}, alice)).status).toBe(200)
+    }
     const input = { dreamId: dream.id, kind: 'video', mode: 'system', withCharacter: false }
     expect((await post('artworks/begin', [input], alice)).status).toBe(429)
   })

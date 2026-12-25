@@ -15,7 +15,7 @@ import {
   videoCheckCall,
   type DomainErrorCode,
   type Gateway,
-  type NonceGuard,
+  type Counters,
   type Store,
   type TextPrompt,
   type User,
@@ -27,18 +27,20 @@ import { cors } from 'hono/cors'
 import { secureHeaders } from 'hono/secure-headers'
 import type { ContentfulStatusCode } from 'hono/utils/http-status'
 import { z } from 'zod'
-import { createSessions, sessionLifetime, type Session, type VerifyIdentity } from './auth'
+import { createSessions, createSignInNonces, sessionLifetime, type Session, type VerifyIdentity } from './auth'
 import { ApiError } from './errors'
+import { createLimits, isWrite, type CheckRate } from './limits'
 import { createMediaClient, mediaIdPattern, rangeHeaders } from './media'
 import { findProcedure, handle, language } from './procedures'
 import { checkSignature, type SignatureResult } from './request-signature'
 import type { ServiceAccount } from './service-account'
-import { createTextQuota } from './text-quota'
 import { createVertexClient } from './vertex'
 
 export interface AppOptions {
   store: Store
-  claimNonce: NonceGuard
+  counters: Counters
+  checkRate: CheckRate
+  addressOf: (c: Context) => string
   verifiers: Record<string, VerifyIdentity>
   serviceAccount: ServiceAccount
   gcpProject: string
@@ -47,6 +49,8 @@ export interface AppOptions {
   sessionSecret: string
   googleClientId: string
   secureCookies: boolean
+  // The addresses under which people reach this server, never read from a request.
+  publicOrigins: string[]
   allowedOrigins: string[]
 }
 
@@ -65,12 +69,10 @@ const rejections: Record<Exclude<SignatureResult, 'valid'>, { status: Contentful
   replayed: { status: 409, message: '此請求已處理過' },
 }
 
-const artworkClaimLifetime = 60 * 60_000
-
 const credentialSchema = z.object({
   provider: z.string().max(50),
   credential: z.string().min(1).max(8192),
-  nonce: z.string().max(200).optional(),
+  nonce: z.string().max(200),
   handle: handle.optional(),
   acceptedTerms: z.boolean().optional(),
   language: language.optional(),
@@ -98,7 +100,9 @@ function parse<T>(schema: z.ZodType<T>, input: unknown): T {
 
 export function createApp({
   store,
-  claimNonce,
+  counters,
+  checkRate,
+  addressOf,
   verifiers,
   serviceAccount,
   gcpProject,
@@ -107,28 +111,38 @@ export function createApp({
   sessionSecret,
   googleClientId,
   secureCookies,
+  publicOrigins,
   allowedOrigins,
 }: AppOptions) {
   if (!isGcpProject(gcpProject)) throw new Error('GCP_PROJECT_ID is invalid')
 
-  const usecases = createUsecases({ store, createId: () => crypto.randomUUID(), now })
-  const sessions = createSessions(sessionSecret, now)
+  const sessions = createSessions(sessionSecret, counters, now)
+  const signInNonces = createSignInNonces(sessionSecret, publicOrigins, counters, now)
+  const { requireRate, requireDailyWrite } = createLimits(counters, checkRate, now)
   const callVertex = createVertexClient(serviceAccount, fetch)
   const media = createMediaClient(serviceAccount, fetch)
-  const claimText = createTextQuota(claimNonce, now)
+  const usecases = createUsecases({
+    store,
+    counters,
+    createId: () => crypto.randomUUID(),
+    now,
+    isOwnAvatar: (userId, driveUrl) => media.isAvatarOf(driveUrl.replace('drive://', ''), userId),
+  })
   const cookieName = secureCookies ? '__Host-session' : 'session'
   const cookie = { path: '/', httpOnly: true, sameSite: 'Lax', secure: secureCookies } as const
 
   const bearerToken = (c: Context) => c.req.header('Authorization')?.replace(/^Bearer /, '')
+  const sessionToken = (c: Context) => bearerToken(c) ?? getCookie(c, cookieName)
 
   async function authenticate(c: Context): Promise<{ session: Session | null; input: unknown }> {
-    const token = bearerToken(c) ?? getCookie(c, cookieName)
+    const token = sessionToken(c)
+    const session = token === undefined ? null : await sessions.read(token)
+    await (session ? requireRate('user', session.userId) : requireRate('address', addressOf(c)))
     const body = new Uint8Array(await c.req.arrayBuffer())
     if (token === undefined) return { session: null, input: parseJson(body) }
 
-    const session = await sessions.read(token)
-    if (!session) throw new ApiError(401, '登入已失效，請重新登入')
-    const signature = await checkSignature(c.req.raw, body, session, claimNonce, now)
+    if (!session || !(await sessions.isActive(session))) throw new ApiError(401, '登入已失效，請重新登入')
+    const signature = await checkSignature(c.req.raw, body, session, counters, now)
     if (signature === 'valid') return { session, input: parseJson(body) }
     const { status, message } = rejections[signature]
     throw new ApiError(status, message, signature === 'stale' ? { serverTime: now().getTime() } : {})
@@ -141,8 +155,8 @@ export function createApp({
     return { session, user, input }
   }
 
-  async function startSession(c: Context, userId: string, bearer = false, sessionId?: string) {
-    const { token, signingKey } = await sessions.issue(userId, sessionId)
+  async function startSession(c: Context, userId: string, bearer = false, renewed?: Session) {
+    const { token, signingKey } = await sessions.issue(userId, renewed)
     if (bearer) return { signingKey, token }
     setCookie(c, cookieName, token, { ...cookie, maxAge: sessionLifetime })
     return { signingKey }
@@ -153,7 +167,8 @@ export function createApp({
     prompt: TextPrompt,
     read: (answer: unknown) => T,
   ): Promise<T> {
-    await claimText(user.id)
+    await requireRate('ai', user.id)
+    await usecases.rateLimits.takeText(user.id)
     const { text } = await usecases.models.list(user.id)
     const answer = read(await (await callVertex(textCall(gcpProject, text, prompt), user)).json())
     if (!answer.length) throw emptyAnswer()
@@ -165,7 +180,13 @@ export function createApp({
 
   const app = new Hono().basePath('/api')
 
-  app.use(secureHeaders())
+  app.use(
+    secureHeaders({
+      contentSecurityPolicy: { defaultSrc: ["'none'"], frameAncestors: ["'none'"] },
+      strictTransportSecurity: 'max-age=31536000',
+      xFrameOptions: 'DENY',
+    }),
+  )
   app.use(
     cors({
       origin: allowedOrigins,
@@ -196,21 +217,43 @@ export function createApp({
   app.get('/health', (c) => c.json({ ok: true }))
   app.get('/config', (c) => c.json({ googleClientId, mediaReader: serviceAccount.email }))
 
+  app.get('/session/nonce', async (c) => {
+    await requireRate('address', addressOf(c))
+    return c.json({ nonce: await signInNonces.issue() })
+  })
+
   app.post('/session', async (c) => {
+    await requireRate('session', addressOf(c))
     const { provider, credential, nonce, bearer, ...options } = parse(credentialSchema, await c.req.json().catch(() => null))
     if (!Object.hasOwn(verifiers, provider)) throw new ApiError(400, '不支援此登入方式')
-    const identity = await verifiers[provider](credential, nonce).catch(() => null)
-    if (!identity) throw new ApiError(401, '登入驗證失敗')
-    const user = await usecases.users.signIn({ ...identity, ...options, provider })
+    const nonces = await signInNonces.expect(nonce)
+    if (!nonces) throw new ApiError(401, '登入已逾時，請再按一次登入')
+    const identity = await verifiers[provider](credential, nonces).catch(() => null)
+    if (!identity || !(await signInNonces.use(nonce))) throw new ApiError(401, '登入驗證失敗，請再試一次')
+    const user = await usecases.users.signIn({ ...identity, ...options, provider }).catch(async (error) => {
+      await signInNonces.giveBack(nonce)
+      throw error
+    })
     return c.json({ user, ...(await startSession(c, user.id, bearer)) })
   })
 
   app.post('/session/renew', async (c) => {
     const { session } = await requireSession(c)
-    return c.json(await startSession(c, session.userId, bearerToken(c) !== undefined, session.id))
+    return c.json(await startSession(c, session.userId, bearerToken(c) !== undefined, session))
   })
 
-  app.delete('/session', (c) => {
+  app.post('/session/end-all', async (c) => {
+    const { session } = await requireSession(c)
+    await sessions.endAll(session.userId)
+    deleteCookie(c, cookieName, cookie)
+    return c.json(null)
+  })
+
+  // Works without a signature, so a wrong clock or a lost key cannot keep anyone signed in.
+  app.delete('/session', async (c) => {
+    await requireRate('address', addressOf(c))
+    const session = await sessions.read(sessionToken(c) ?? '')
+    if (session) await sessions.end(session)
     deleteCookie(c, cookieName, cookie)
     return c.body(null, 204)
   })
@@ -243,16 +286,13 @@ export function createApp({
 
   app.post('/ai/artworks/:id', async (c) => {
     const { user } = await requireSession(c)
+    await requireRate('ai', user.id)
     const id = c.req.param('id')
-    const { artwork, prompt } = await usecases.artworks.claim(user.id, id)
-    // The store cannot compare and set, so the nonce picks one of two simultaneous claims.
-    if (!(await claimNonce(`artwork:${id}`, now().getTime() + artworkClaimLifetime))) {
-      throw new DomainError('conflict', '此作品已開始生成')
-    }
+    const { artwork, prompt, release } = await usecases.artworks.claim(user.id, id)
     const isComic = artwork.kind === 'comic'
     const call = (isComic ? comicCall : videoCall)(gcpProject, artwork, prompt)
     const response = await callVertex(call, user).catch(async (error) => {
-      await usecases.artworks.release(user.id, id)
+      await release()
       throw error
     })
     if (isComic) return streamJson(c, response)
@@ -281,8 +321,16 @@ export function createApp({
       string,
       (...args: unknown[]) => Promise<unknown>
     >
-    const result = await methods[method](...parse(schema, input))
-    if (group === 'users' && method === 'deleteAccount') deleteCookie(c, cookieName, cookie)
+    const args = parse(schema, input)
+    if (session && isWrite(method)) {
+      await requireRate('write', session.userId)
+      await requireDailyWrite(session.userId, `${group}/${method}`)
+    }
+    const result = await methods[method](...args)
+    if (session && group === 'users' && method === 'deleteAccount') {
+      await sessions.endAll(session.userId)
+      deleteCookie(c, cookieName, cookie)
+    }
     return c.json(result ?? null)
   })
 

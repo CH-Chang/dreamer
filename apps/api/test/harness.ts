@@ -1,5 +1,5 @@
 import { importSigningKey, signRequest } from '@dreamer/core/signing'
-import { createMemoryNonceGuard, createMemoryStore } from '@dreamer/storage/memory'
+import { createMemoryCounters, createMemoryStore } from '@dreamer/storage/memory'
 import { save, type Artwork, type ArtworkView, type DreamView, type User } from '@dreamer/core'
 import { createApp, type AppOptions } from '../src/app'
 
@@ -55,7 +55,9 @@ export function createHarness(overrides: Partial<AppOptions> = {}) {
   const store = overrides.store ?? createMemoryStore()
   const app = createApp({
     store,
-    claimNonce: createMemoryNonceGuard(),
+    counters: createMemoryCounters(),
+    checkRate: async () => true,
+    addressOf: () => '203.0.113.1',
     verifiers: {
       google: async (credential) => {
         if (credential === 'bad') throw new Error('invalid')
@@ -79,6 +81,7 @@ export function createHarness(overrides: Partial<AppOptions> = {}) {
     sessionSecret: 'x'.repeat(32),
     googleClientId: 'client',
     secureCookies: true,
+    publicOrigins: ['https://dreamer.example'],
     allowedOrigins: ['https://pages.example', 'https://localhost', 'capacitor://localhost'],
     ...overrides,
   })
@@ -96,8 +99,13 @@ export function createHarness(overrides: Partial<AppOptions> = {}) {
       headers: { ...(session && (await sign(path, '', session, { method: 'GET' }))), ...headers },
     })
 
+  const enter = async (fields: object) => {
+    const { nonce } = (await (await get('session/nonce')).json()) as { nonce: string }
+    return post('session', { provider: 'google', nonce, ...fields })
+  }
+
   const signIn = async (name: string) => {
-    const response = await post('session', { provider: 'google', credential: name, handle: name, acceptedTerms: true })
+    const response = await enter({ credential: name, handle: name, acceptedTerms: true })
     const { user, signingKey } = (await response.json()) as { user: User; signingKey: string }
     return { cookie: response.headers.get('set-cookie')!.split(';')[0], signingKey, user, response }
   }
@@ -118,7 +126,7 @@ export function createHarness(overrides: Partial<AppOptions> = {}) {
 
   const promote = ({ user }: { user: User }) => store.commit([save('users', { ...user, role: 'admin' })])
 
-  return { app, store, promote, calls, upstream, send, post, get, signIn, call, createDream, begin, saveArtwork }
+  return { app, store, promote, calls, upstream, send, post, get, enter, signIn, call, createDream, begin, saveArtwork }
 }
 
 export function openStream(firstChunk: string) {

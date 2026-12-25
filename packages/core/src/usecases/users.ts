@@ -1,11 +1,12 @@
 import type { Identity, Language, User } from '../domain/entities'
 import { DomainError, handleTaken, identityTaken, needsConsent, needsTerms } from '../domain/errors'
 import { HANDLE_CHANGE_DAYS, isHandle, normalizeHandle, suggestHandle } from '../domain/handles'
-import { deletedOwner, pendingSubject, type VerifiedIdentity } from '../domain/identities'
+import { deletedSubject, pendingSubject, type VerifiedIdentity } from '../domain/identities'
 import {
   applyPatch,
   isAiMode,
   isAvatarUrl,
+  isDriveUrl,
   isGcpProject,
   isLanguage,
   isVisibility,
@@ -56,7 +57,7 @@ const validators: Validators<User> = {
   custom_gcp_project_id: (value) => (value === '' ? '' : requireValid(value, isGcpProject, 'GCP 專案')),
 }
 
-export function createUserUsecases({ store, createId, now }: Dependencies) {
+export function createUserUsecases({ store, createId, now, isOwnAvatar }: Dependencies) {
   const findIdentity = async (provider: string, subject: string): Promise<Identity | undefined> =>
     (await store.identities.find({ where: { provider, subject }, limit: 1 }))[0]
 
@@ -106,10 +107,12 @@ export function createUserUsecases({ store, createId, now }: Dependencies) {
       const { provider, subject, email, name, photoUrl, language = 'zh-TW' } = input
       if (!input.acceptedTerms) throw needsTerms()
 
+      const former = await findIdentity(provider, await deletedSubject(provider, subject))
+      const marks = former ? await store.identities.keys({ where: { user_id: former.user_id } }) : []
       const created_at = now().toISOString()
       const handle = input.handle === undefined ? suggestHandle() : requireHandle(input.handle)
       const user: User = {
-        id: createId(),
+        id: former?.user_id ?? createId(),
         email: email ?? '',
         handle,
         handle_changed_at: '',
@@ -124,12 +127,11 @@ export function createUserUsecases({ store, createId, now }: Dependencies) {
         consented_at: created_at,
         created_at,
       }
-      const charged = await store.artworks.find({ where: { user_id: await deletedOwner(provider, subject) } })
       try {
         await store.commit([
           save('users', user),
           save('identities', createIdentity(user.id, provider, input)),
-          ...charged.map((artwork) => save('artworks', { ...artwork, user_id: user.id })),
+          ...marks.map((key) => remove('identities', key)),
         ])
       } catch (error) {
         const winner = error instanceof DomainError && (await signInExisting(input))
@@ -176,6 +178,10 @@ export function createUserUsecases({ store, createId, now }: Dependencies) {
     async update(viewer: Viewer, patch: UserPatch): Promise<User> {
       const current = await requireUser(store, viewer)
       const user = applyPatch(current, patch, validators)
+      const { avatar_url } = user
+      if (avatar_url !== current.avatar_url && isDriveUrl(avatar_url) && isOwnAvatar && !(await isOwnAvatar(user.id, avatar_url))) {
+        throw new DomainError('invalid', '這張圖片不是為你的大頭照上傳的')
+      }
       if (user.handle !== current.handle) {
         const time = now()
         if (time.getTime() - Date.parse(current.handle_changed_at) < HANDLE_CHANGE_MS) {

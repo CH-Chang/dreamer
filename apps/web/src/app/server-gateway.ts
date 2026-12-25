@@ -1,5 +1,5 @@
 import { createGateway, DomainError, type DomainErrorCode, type Language, type User } from '@dreamer/core'
-import { signRequest } from '@dreamer/core/signing'
+import { bindNonce, signRequest } from '@dreamer/core/signing'
 import { sessionCredentials, type Credentials, type IssuedCredentials } from '../platform/session-credentials'
 import { isDomainError, RequestError } from '../shared/errors'
 import { useConnection } from '../stores/connection'
@@ -20,7 +20,7 @@ interface ServerConfig {
 export interface SignIn {
   provider: string
   credential: string
-  nonce?: string
+  nonce: string
   handle?: string
   acceptedTerms?: boolean
   language?: Language
@@ -122,13 +122,16 @@ async function requestAs(credentials: Credentials | null | undefined, path: stri
   }
 }
 
-const deleteCookie = () => (usesBearer() ? null : request('session', { method: 'DELETE' }))
+const endSession = (token?: string) =>
+  usesBearer() && !token
+    ? null
+    : request('session', { method: 'DELETE', headers: token ? { Authorization: `Bearer ${token}` } : {} })
 
 async function expireSession({ issuedAt }: Credentials) {
   useSession.getState().close(true)
   if ((await readCredentials())?.issuedAt !== issuedAt) return
   await sessionCredentials.clear()
-  await deleteCookie()
+  await endSession()
 }
 
 export async function fetchServer(path: string, input: ServerRequest = {}): Promise<Response> {
@@ -153,7 +156,7 @@ export async function fetchServer(path: string, input: ServerRequest = {}): Prom
     if (fromOtherTab === undefined) return requestAs(null, path, { ...input, credentials: 'omit' })
     if (!fromOtherTab) {
       if (usesBearer()) throw error
-      await deleteCookie()
+      await endSession()
     }
     return requestAs(fromOtherTab, path, input)
   }
@@ -167,6 +170,12 @@ export const serverGateway = createGateway((group, method, args) => callServer(`
 export const fetchConfig = async (): Promise<ServerConfig> => (await request('config')).json()
 
 export const checkServer = async () => void (await request('health'))
+
+// Google signs the bound value, so a token given to one server is worthless at another.
+export async function fetchSignInNonce() {
+  const { nonce }: { nonce: string } = await (await request('session/nonce')).json()
+  return { nonce, bound: await bindNonce(apiUrl('').origin, nonce) }
+}
 
 export async function startServerSession(signIn: SignIn): Promise<User> {
   const response = await request('session', {
@@ -197,6 +206,9 @@ export async function restoreServerSession() {
 }
 
 export async function endServerSession() {
+  const credentials = await readCredentials()
   await sessionCredentials.clear()
-  await deleteCookie()
+  await endSession(credentials?.token)
 }
+
+export const endAllSessions = () => callServer<null>('session/end-all', [])

@@ -9,6 +9,7 @@ import {
   type GetAccessToken,
   type GoogleRequest,
 } from '@dreamer/storage/google-sheets'
+import { createMemoryCounters } from '@dreamer/storage/memory'
 import { AccessRequiredError, NoticeError, RequestError } from '../shared/errors'
 import { detectLanguage } from '../shared/languages'
 import { useConnection, type DriveProblem } from '../stores/connection'
@@ -99,10 +100,11 @@ export async function openDrive(
   await prepareSpreadsheet(request, spreadsheetId)
 
   const store = createSheetsStore(request, spreadsheetId, CACHE_MS)
+  const counters = createMemoryCounters()
   const now = () => new Date()
   const { displayName, emailAddress, photoLink, permissionId } = getAccount()
   // The same account keeps its id in a new spreadsheet, and with it the drafts on this device.
-  const accounts = createUsecases({ store, createId: () => `google-${permissionId}`, now })
+  const accounts = createUsecases({ store, counters, createId: () => `google-${permissionId}`, now })
   const signedIn = await accounts.users.signIn({
     provider: 'google',
     subject: permissionId,
@@ -113,7 +115,7 @@ export async function openDrive(
     acceptedTerms,
   })
 
-  const usecases = createUsecases({ store, createId: () => crypto.randomUUID(), now, isPersonal: true })
+  const usecases = createUsecases({ store, counters, createId: () => crypto.randomUUID(), now, isPersonal: true })
   const isReady = signedIn.default_visibility === 'private' && signedIn.ai_mode === 'custom'
   const user = isReady
     ? signedIn

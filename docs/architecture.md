@@ -4,7 +4,7 @@
 |---|---|
 | `packages/core/src/domain` | 資料型別、輸入驗證、額度計算、AI 提示詞與 Vertex 請求格式 |
 | `packages/core/src/usecases` | 夢境、作品、留言、類別、使用者的操作與權限 |
-| `packages/core/src/ports` | `Store` 與 `NonceGuard` 介面 |
+| `packages/core/src/ports` | `Store` 與 `Counters` 介面 |
 | `packages/core/src/signing` | 請求簽章，瀏覽器與 API 共用 |
 | `packages/storage/src` | `memory`、`sql` 的 D1 與 SQLite、`google-sheets` |
 | `apps/api` | Hono API，`worker.ts` 與 `node.ts` 共用 `app.ts` |
@@ -26,9 +26,11 @@ Drive 模式：瀏覽器 → usecases → Store → 使用者自己的 Google Sh
 |---|---|
 | `GET /api/health` | 健康檢查 |
 | `GET /api/config` | 網頁的 Google 用戶端 ID 與服務帳戶 Email |
-| `POST /api/session` | `{provider, credential}` 登入，目前只有 `google`；尚未確認年滿 18 歲並同意條款時，需帶 `acceptedTerms: true`，新使用者可帶 `handle` |
+| `GET /api/session/nonce` | 取得登入用的 `nonce`，30 分鐘內有效，只能使用一次 |
+| `POST /api/session` | `{provider, credential, nonce}` 登入，目前只有 `google`；尚未確認年滿 18 歲並同意條款時，需帶 `acceptedTerms: true`，新使用者可帶 `handle` |
 | `POST /api/session/renew` | 延長登入 |
-| `DELETE /api/session` | 清除登入 cookie |
+| `DELETE /api/session` | 登出這個裝置，憑證立即失效 |
+| `POST /api/session/end-all` | 登出所有裝置 |
 | `POST /api/<群組>/<方法>` | 執行 usecase，內容為參數的 JSON 陣列 |
 | `GET /api/media/<檔案 ID>` | 讀取圖片或影片，支援 `Range` |
 | `GET /api/media/<檔案 ID>?size=thumb` | 約 480 像素寬的縮圖；圖片沒有縮圖時回傳原圖，影片則為 404 |
@@ -46,7 +48,8 @@ Drive 模式：瀏覽器 → usecases → Store → 使用者自己的 Google Sh
 - 確認年齡與條款的時間存在 `users.consented_at`，只給本人看。沒有這個時間的人無法登入：新使用者收到 `needs_terms`，匯入的使用者收到 `needs_consent`。
 - Email 與 `id` 只出現在本人的資料。其他回應以 `author` 與 `is_mine` 表示作者與擁有者。
 - 留言中的 `@handle` 以使用者 `id` 儲存，顯示時換成目前的 `handle`。
-- 刪除帳號會一次移除所有資料。當月已計額度的作品只留下登入方式的雜湊，重新註冊不會重設作品額度。
+- 刪除帳號會一次移除所有內容，只留下登入方式的雜湊、使用者 `id`、已用次數與個人額度。重新註冊會接回同一個 `id`，額度不會重設。
+- 大頭照只接受 Google 的圖片網址，或帶有本人 `dreamerAvatar` 標記的 Drive 圖片。
 
 ## 登入與簽章
 
@@ -67,7 +70,17 @@ POST
 <請求內容的 SHA-256>
 ```
 
-同網域使用 HttpOnly cookie。分開架設的網站在登入時傳 `bearer: true`，改用 `Authorization: Bearer`，來源需列在 `ALLOWED_ORIGINS`。登入有效 30 天。ID token 含有 `nonce` 時，登入需附上原始的 `nonce`。
+同網域使用 HttpOnly cookie。分開架設的網站在登入時傳 `bearer: true`，改用 `Authorization: Bearer`，來源需列在 `ALLOWED_ORIGINS`。登入有效 30 天。
+
+登入前先取得 `nonce`，再把 `SHA-256(<伺服器來源>\n<nonce>)` 交給 Google 簽進 ID token。伺服器以 `PUBLIC_ORIGINS` 重算並比對，因此交給別的伺服器的 token 無法在這裡登入。
+
+每個憑證記錄使用者的登入世代。登出所有裝置會進入下一個世代，舊憑證全部失效。
+
+## 防護
+
+- 每分鐘上限：未登入時每個網路位址 300 次，登入 20 次，登入後每人 600 次，寫入 60 次，AI 10 次。Worker 使用 Cloudflare 的 Rate Limiting，沒有這項綁定時改在記憶體計算。
+- 每人每天最多新增 100 個夢、200 則留言與 100 件作品，每個夢最多 30 件作品。
+- 網站的安全標頭在 `apps/api/_headers`。程式使用新的外部主機時，要同時加入 CSP，`headers.spec.ts` 會比對兩者。GitHub Pages 與 Android 沒有這些標頭；Cloudflare Pages 可連線到任何 HTTPS 伺服器。
 
 ## 圖片與影片
 
@@ -77,9 +90,13 @@ POST
 
 ## 額度
 
-漫畫與影片的額度由 `artworks.begin` 檢查。每件作品只會向 Vertex 要求生成一次；Vertex 拒絕時會退回額度。
+`artworks.begin` 先檢查額度，作品交給 Vertex 前由 `artworks.claim` 一次扣除個人的日額度、月額度與全站日額度，任何一項不足就全部不扣。每件作品只會向 Vertex 要求生成一次；Vertex 拒絕時會退回額度。取標題與潤飾合計每人每日 20 次，同時計入全站上限。
 
-取標題與潤飾合計每人每日 20 次，於台北時間午夜重置。次數記錄在 `nonces` 資料表，不需另建資料表。
+次數由 `Counters` 以單一 SQL 敘述增加，同時送出的請求不會超過上限。請求識別碼、登入狀態與每日新增次數也使用同一張 `counters` 資料表，過期的紀錄會在寫入時清除。
+
+## 資料表變更
+
+已上線的 migration 不可修改。變更時在 `packages/storage/src/sql/migrations.ts` 加入新的一項，再到 `apps/api` 執行 `npm run migrations` 產生檔案。
 
 ## 新增儲存方式
 

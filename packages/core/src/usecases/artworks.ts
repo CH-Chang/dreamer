@@ -1,5 +1,5 @@
-import { DEFAULT_LIMITS, isCharged, quotaWindow, SYSTEM_SCOPE, withEffectiveStatus } from '../domain/artworks'
-import type { AiMode, Artwork, ArtworkKind, RateLimit } from '../domain/entities'
+import { withEffectiveStatus } from '../domain/artworks'
+import type { AiMode, Artwork, ArtworkKind } from '../domain/entities'
 import { DomainError } from '../domain/errors'
 import { fitChoice } from '../domain/models'
 import { artworkPrompt } from '../domain/prompts'
@@ -16,6 +16,7 @@ import {
   type Dependencies,
   type Viewer,
 } from './context'
+import { createQuotas, type Usage } from './quotas'
 
 export interface ArtworkInput {
   dreamId: string
@@ -26,16 +27,12 @@ export interface ArtworkInput {
   withKey?: boolean
 }
 
-export interface Usage extends Pick<RateLimit, 'daily_limit' | 'monthly_limit'> {
-  daily: number
-  monthly: number
-}
-
 export interface ArtworkView extends Omit<Artwork, 'user_id'> {
   is_mine: boolean
 }
 
 const CLAIMED = 'claimed'
+const MAX_PER_DREAM = 30
 
 export function toArtworkView(artwork: Artwork, viewer: Viewer, time: Date): ArtworkView {
   const { user_id, ...rest } = withEffectiveStatus(artwork, time)
@@ -43,7 +40,17 @@ export function toArtworkView(artwork: Artwork, viewer: Viewer, time: Date): Art
   return { ...rest, operation: is_mine ? rest.operation : '', is_mine }
 }
 
-export function createArtworkUsecases({ store, createId, now }: Dependencies) {
+export interface ClaimedRun {
+  artwork: Artwork
+  prompt: string
+  // Ends a run that never reached the AI and returns its quota.
+  release: () => Promise<void>
+}
+
+export function createArtworkUsecases(dependencies: Dependencies) {
+  const { store, createId, now } = dependencies
+  const quotas = createQuotas(dependencies)
+
   const requireOwn = async (viewer: Viewer, id: string): Promise<Artwork> => {
     const userId = requireViewer(viewer)
     const artwork = await store.artworks.get(id)
@@ -64,7 +71,9 @@ export function createArtworkUsecases({ store, createId, now }: Dependencies) {
 
   const change = async (artwork: Artwork, fields: Partial<Artwork>): Promise<Artwork> => {
     const updated = { ...artwork, ...fields, updated_at: now().toISOString() }
-    await store.commit([save('artworks', updated)])
+    if (!(await store.replace('artworks', artwork, updated))) {
+      throw new DomainError('conflict', '此作品的狀態剛剛改變，請重新整理')
+    }
     return updated
   }
 
@@ -80,24 +89,12 @@ export function createArtworkUsecases({ store, createId, now }: Dependencies) {
     return artworks.filter((artwork) => artwork.dream_id).map((artwork) => toArtworkView(artwork, viewer, time))
   }
 
-  const usageOf = async (user_id: string, kind: ArtworkKind): Promise<Usage> => {
-    const { day, month } = quotaWindow(now())
-    const [limits, artworks] = await Promise.all([
-      store.rateLimits.find({ where: { type: kind, scope: [user_id, SYSTEM_SCOPE] } }),
-      store.artworks.find({
-        where: { user_id, kind, mode: 'system' },
-        range: { field: 'created_at', from: month },
-      }),
+  const isUsedByOthers = async (url: string, viewer: Viewer) => {
+    const [artworks, users] = await Promise.all([
+      store.artworks.find({ where: { url } }),
+      store.users.keys({ where: { avatar_url: url } }),
     ])
-    const counted = artworks.filter(isCharged)
-    const { daily_limit, monthly_limit } =
-      limits.find((limit) => limit.scope === user_id) ?? limits[0] ?? DEFAULT_LIMITS[kind]
-    return {
-      daily: counted.filter((artwork) => artwork.created_at >= day).length,
-      monthly: counted.length,
-      daily_limit,
-      monthly_limit,
-    }
+    return artworks.some(({ user_id }) => user_id !== viewer) || users.some((id) => id !== viewer)
   }
 
   return {
@@ -119,10 +116,10 @@ export function createArtworkUsecases({ store, createId, now }: Dependencies) {
           throw new DomainError('invalid', '自訂模式需要先設定 GCP 專案或金鑰')
         }
       } else {
-        const usage = await usageOf(user.id, kind)
-        if (usage.daily >= usage.daily_limit) throw new DomainError('quota', '今日生成額度已用完')
-        if (usage.monthly >= usage.monthly_limit) throw new DomainError('quota', '本月生成額度已用完')
+        await quotas.requireArtworkRoom(user.id, kind)
       }
+      const kept = await store.artworks.count({ where: { dream_id: dream.id, status: ['done', 'generating'] } })
+      if (kept >= MAX_PER_DREAM) throw new DomainError('invalid', `一個夢最多 ${MAX_PER_DREAM} 個作品`)
       const startedAt = now()
       const time = startedAt.toISOString()
       const artwork: Artwork = {
@@ -143,26 +140,37 @@ export function createArtworkUsecases({ store, createId, now }: Dependencies) {
       return toArtworkView(artwork, viewer, startedAt)
     },
 
-    finish: async (viewer: Viewer, id: string, url: string): Promise<ArtworkView> =>
-      end(viewer, id, { status: 'done', url: requireValid(url, isDriveUrl, '檔案位置') }),
+    async finish(viewer: Viewer, id: string, url: string): Promise<ArtworkView> {
+      requireValid(url, isDriveUrl, '檔案位置')
+      if (await isUsedByOthers(url, requireViewer(viewer))) throw new DomainError('forbidden', '這個檔案已被其他人使用')
+      return end(viewer, id, { status: 'done', url })
+    },
 
     fail: (viewer: Viewer, id: string): Promise<ArtworkView> => end(viewer, id, { status: 'failed' }),
 
     usage: async (viewer: Viewer, kind: ArtworkKind): Promise<Usage> =>
-      usageOf(requireViewer(viewer), requireValid(kind, isArtworkKind, '作品類型')),
+      quotas.usage(requireViewer(viewer), requireValid(kind, isArtworkKind, '作品類型')),
 
-    async claim(viewer: Viewer, id: string): Promise<{ artwork: Artwork; prompt: string }> {
-      const { language } = await requireUser(store, viewer)
+    async claim(viewer: Viewer, id: string): Promise<ClaimedRun> {
+      const { id: userId, language } = await requireUser(store, viewer)
       const artwork = await requireRun(viewer, id, 'system')
       if (artwork.operation) throw new DomainError('conflict', '此作品已開始生成')
       const { description } = await requireOwnDream(store, viewer, artwork.dream_id)
-      return {
-        artwork: await change(artwork, { operation: CLAIMED }),
-        prompt: artworkPrompt(artwork.kind, description, language),
+      const giveBack = await quotas.takeArtwork(userId, artwork.kind)
+      try {
+        return {
+          artwork: await change(artwork, { operation: CLAIMED }),
+          prompt: artworkPrompt(artwork.kind, description, language),
+          async release() {
+            await giveBack()
+            await end(viewer, id, { status: 'failed', operation: '' })
+          },
+        }
+      } catch (error) {
+        await giveBack()
+        throw error
       }
     },
-
-    release: (viewer: Viewer, id: string): Promise<ArtworkView> => end(viewer, id, { status: 'failed', operation: '' }),
 
     async setOperation(viewer: Viewer, id: string, operation: string): Promise<void> {
       const artwork = await requireRun(viewer, id, 'custom')

@@ -11,7 +11,7 @@ interface TokenResponse {
 
 interface GoogleAccounts {
   id: {
-    initialize(options: { client_id: string; callback: (response: { credential: string }) => void }): void
+    initialize(options: { client_id: string; nonce: string; callback: (response: { credential: string }) => void }): void
     renderButton(element: HTMLElement, options: Record<string, unknown>): void
     disableAutoSelect(): void
   }

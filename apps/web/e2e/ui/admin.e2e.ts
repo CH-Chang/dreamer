@@ -21,6 +21,18 @@ test('raises the default limit of everyone', { tag: '@desktop' }, async ({ membe
   expect(await monthly()).toBe(raised)
 })
 
+test('changes the daily cap of the whole site', { tag: '@desktop' }, async ({ openAs }) => {
+  const admin = await openAs({ name: adminName })
+  await admin.goto('/admin')
+  const form = admin.getByRole('form', { name: '全站每日上限' })
+  await expect(form).toContainText('今天已用')
+  await form.getByRole('textbox', { name: '文字全站上限' }).fill('499')
+  await form.getByRole('button', { name: '儲存全站上限' }).click()
+  await expect(form.getByText('已儲存')).toBeVisible()
+  await admin.reload()
+  await expect(form.getByRole('textbox', { name: '文字全站上限' })).toHaveValue('499')
+})
+
 test('a lowered limit stops the next generation', async ({ signedInPage: page, member, openAs, phrase }) => {
   const { id } = await member.gateway.dreams.create({ date: today, title: phrase, description: phrase, visibility: 'private' })
   await page.goto(`/dream/${id}`)

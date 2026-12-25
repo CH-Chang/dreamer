@@ -102,7 +102,7 @@ export interface EditLog {
 
 export interface RateLimit {
   id: string
-  type: ArtworkKind
+  type: ModelKind
   scope: string
   daily_limit: number
   monthly_limit: number

@@ -5,6 +5,7 @@ import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import { fileURLToPath } from 'node:url'
 import { createUsecases } from '@dreamer/core'
+import { createMemoryCounters } from '@dreamer/storage/memory'
 import { createSqliteDriver, createSqlStore, migrations } from '@dreamer/storage/sql'
 import { expect, it } from 'vitest'
 import { parseCsv, sheetsToSql } from './sheets-to-sql'
@@ -93,7 +94,7 @@ it('replaces emails with user ids everywhere and keeps changed accounts on a sec
   expect([a.role, b.role]).toEqual(['admin', 'user'])
   expect((await store.rateLimits.find()).map(({ scope }) => scope).sort()).toEqual([b.id, 'system'].sort())
 
-  const app = createUsecases({ store, createId: () => crypto.randomUUID(), now: () => new Date(time) })
+  const app = createUsecases({ store, counters: createMemoryCounters(), createId: () => crypto.randomUUID(), now: () => new Date(time) })
   const google = { provider: 'google', subject: '1', email: 'a@x.com', name: '', photoUrl: null }
   await expect(app.users.signIn(google)).rejects.toMatchObject({ reason: 'needs_consent' })
   expect(await app.users.signIn({ ...google, acceptedTerms: true })).toMatchObject({ id: a.id, handle: a.handle })

@@ -94,6 +94,8 @@ const procedures: Schemas = {
     list: z.tuple([]),
     save: z.tuple([z.object({ type: kind, scope: id, daily_limit: z.number(), monthly_limit: z.number() })]),
     delete: z.tuple([id]),
+    listSite: z.tuple([]),
+    saveSite: z.tuple([z.enum(['text', 'comic', 'video']), z.number()]),
   },
   models: {
     list: z.tuple([]),

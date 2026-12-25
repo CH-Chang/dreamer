@@ -34,7 +34,7 @@ it('shows no email or user id of another person in any answer', async () => {
     categories: { list: ['alice'] },
     artworks: { list: [open.id], listMine: [], usage: ['comic'] },
     comments: { list: [open.id] },
-    rateLimits: { list: [] },
+    rateLimits: { list: [], listSite: [] },
     models: { list: [] },
   }
   const requests = Object.entries(reads).flatMap(([group, methods]) =>

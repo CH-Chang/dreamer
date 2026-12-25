@@ -1,46 +1,72 @@
-import { SYSTEM_SCOPE } from '../domain/artworks'
-import type { RateLimit } from '../domain/entities'
-import { isArtworkKind, requireCount, requireText, requireValid } from '../domain/validation'
+import type { ArtworkKind, ModelKind, RateLimit } from '../domain/entities'
+import { SITE_SCOPE, SYSTEM_SCOPE } from '../domain/quotas'
+import { isArtworkKind, isModelKind, requireCount, requireText, requireValid } from '../domain/validation'
 import { remove, save } from '../ports/store'
-import { findByHandle, notFound, readAuthors, requireAdmin, type Dependencies, type Viewer } from './context'
+import { findByHandle, notFound, readAuthors, requireAdmin, requireViewer, type Dependencies, type Viewer } from './context'
+import { createQuotas, type SiteUsage } from './quotas'
 
-export type RateLimitInput = Pick<RateLimit, 'type' | 'scope' | 'daily_limit' | 'monthly_limit'>
+// The limit of one person, or the default for everyone else.
+export interface ArtworkLimit extends RateLimit {
+  type: ArtworkKind
+}
 
-export const createRateLimitUsecases = ({ store, createId, now }: Dependencies) => ({
-  async list(viewer: Viewer): Promise<RateLimit[]> {
-    await requireAdmin(store, viewer)
-    const limits = await store.rateLimits.find({ orderBy: { field: 'scope', direction: 'asc' } })
-    const authors = await readAuthors(store, limits.map(({ scope }) => scope))
-    return limits.map((limit) => ({
-      ...limit,
-      scope: limit.scope === SYSTEM_SCOPE ? SYSTEM_SCOPE : (authors.get(limit.scope)?.handle ?? ''),
-    }))
-  },
+export type RateLimitInput = Pick<ArtworkLimit, 'type' | 'scope' | 'daily_limit' | 'monthly_limit'>
 
-  async save(viewer: Viewer, input: RateLimitInput): Promise<RateLimit> {
-    await requireAdmin(store, viewer)
-    const type = requireValid(input.type, isArtworkKind, '作品類型')
-    const target = requireText(input.scope, '適用範圍')
-    const scope = target === SYSTEM_SCOPE ? SYSTEM_SCOPE : (await findByHandle(store, target))?.id
-    if (!scope) throw notFound('使用者')
+export function createRateLimitUsecases(dependencies: Dependencies) {
+  const { store, createId, now } = dependencies
+  const quotas = createQuotas(dependencies)
+
+  const put = async <T extends ModelKind>(input: Pick<RateLimit, 'scope' | 'daily_limit' | 'monthly_limit'> & { type: T }) => {
+    const { type, scope } = input
     const [existing] = await store.rateLimits.find({ where: { type, scope }, limit: 1 })
     const time = now().toISOString()
-    const limit: RateLimit = {
-      id: existing?.id ?? createId(),
-      type,
-      scope,
-      daily_limit: requireCount(input.daily_limit, '每日上限'),
-      monthly_limit: requireCount(input.monthly_limit, '每月上限'),
-      created_at: existing?.created_at ?? time,
-      updated_at: time,
-    }
+    const limit = { ...input, id: existing?.id ?? createId(), created_at: existing?.created_at ?? time, updated_at: time }
     await store.commit([save('rateLimits', limit)])
-    return { ...limit, scope: target }
-  },
+    return limit
+  }
 
-  async delete(viewer: Viewer, id: string): Promise<void> {
-    await requireAdmin(store, viewer)
-    if (!(await store.rateLimits.get(id))) throw notFound('額度設定')
-    await store.commit([remove('rateLimits', id)])
-  },
-})
+  return {
+    async list(viewer: Viewer): Promise<ArtworkLimit[]> {
+      await requireAdmin(store, viewer)
+      const found = await store.rateLimits.find({ orderBy: { field: 'scope', direction: 'asc' } })
+      const limits = found.filter((limit): limit is ArtworkLimit => limit.scope !== SITE_SCOPE)
+      const authors = await readAuthors(store, limits.map(({ scope }) => scope))
+      return limits.map((limit) => ({
+        ...limit,
+        scope: limit.scope === SYSTEM_SCOPE ? SYSTEM_SCOPE : (authors.get(limit.scope)?.handle ?? ''),
+      }))
+    },
+
+    async save(viewer: Viewer, input: RateLimitInput): Promise<ArtworkLimit> {
+      await requireAdmin(store, viewer)
+      const type = requireValid(input.type, isArtworkKind, '作品類型')
+      const target = requireText(input.scope, '適用範圍')
+      const scope = target === SYSTEM_SCOPE ? SYSTEM_SCOPE : (await findByHandle(store, target))?.id
+      if (!scope) throw notFound('使用者')
+      const daily_limit = requireCount(input.daily_limit, '每日上限')
+      const monthly_limit = requireCount(input.monthly_limit, '每月上限')
+      return { ...(await put({ type, scope, daily_limit, monthly_limit })), scope: target }
+    },
+
+    async delete(viewer: Viewer, id: string): Promise<void> {
+      await requireAdmin(store, viewer)
+      if (!(await store.rateLimits.get(id))) throw notFound('額度設定')
+      await store.commit([remove('rateLimits', id)])
+    },
+
+    async listSite(viewer: Viewer): Promise<SiteUsage[]> {
+      await requireAdmin(store, viewer)
+      return quotas.siteUsage()
+    },
+
+    async saveSite(viewer: Viewer, kind: ModelKind, limit: number): Promise<SiteUsage[]> {
+      await requireAdmin(store, viewer)
+      const type = requireValid(kind, isModelKind, 'AI 用途')
+      const daily_limit = requireCount(limit, '每日上限')
+      await put({ type, scope: SITE_SCOPE, daily_limit, monthly_limit: 0 })
+      return quotas.siteUsage()
+    },
+
+    takeText: (viewer: Viewer): Promise<void> => quotas.takeText(requireViewer(viewer)),
+  }
+}

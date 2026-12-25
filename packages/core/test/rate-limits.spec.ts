@@ -18,6 +18,8 @@ it('is managed by admins only', async () => {
     await rejects(rateLimits.list(viewer), code)
     await rejects(rateLimits.save(viewer, input), code)
     await rejects(rateLimits.delete(viewer, id), code)
+    await rejects(rateLimits.listSite(viewer), code)
+    await rejects(rateLimits.saveSite(viewer, 'comic', 1), code)
   }
   await rateLimits.delete(ADMIN, id)
   expect(await rateLimits.list(ADMIN)).toEqual([])
@@ -39,6 +41,13 @@ it('names a user by handle', async () => {
   expect(await store.rateLimits.get(id)).toMatchObject({ scope: OWNER })
   expect(await app.rateLimits.list(ADMIN)).toMatchObject([{ scope: 'owner' }])
   await rejects(app.rateLimits.save(ADMIN, { ...input, scope: 'nobody' }), 'not-found')
+})
+
+it('refuses a wrong kind or cap for the site', async () => {
+  const { rateLimits } = fixture.app
+  await rejects(rateLimits.saveSite(ADMIN, 'song' as 'comic', 1), 'invalid')
+  await rejects(rateLimits.saveSite(ADMIN, 'comic', -1), 'invalid')
+  await rejects(rateLimits.save(ADMIN, { ...input, scope: '*' }), 'not-found')
 })
 
 it.each([{ type: 'song' }, { scope: '' }, { daily_limit: -1 }, { monthly_limit: 1.5 }])('rejects %j', async (fields) => {

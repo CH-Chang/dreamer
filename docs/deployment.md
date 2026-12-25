@@ -144,8 +144,11 @@ debug APK 每次使用不同的金鑰，無法登入 Google，也不能更新已
 | `GOOGLE_SERVICE_ACCOUNT` | Worker secret | 服務帳戶金鑰 JSON 全文 |
 | `GOOGLE_CLIENT_IDS` | `wrangler.jsonc` | 允許登入的用戶端 ID，以逗號分隔，網頁使用第一個 |
 | `GCP_PROJECT_ID` | `wrangler.jsonc` | 呼叫 Vertex 的專案 |
+| `PUBLIC_ORIGINS` | `wrangler.jsonc` | 使用者連線到這個伺服器的來源，以逗號分隔，不含路徑。與實際網址不同時無法登入 |
 | `ALLOWED_ORIGINS` | `wrangler.jsonc` | 可連線到 API 的其他網站與 App |
 | `SPREADSHEET_ID` | Worker secret，選用 | 改用 Google Sheets 儲存 |
+
+`ratelimits` 是 Cloudflare 的 Rate Limiting 綁定。官方文件沒有寫明免費方案能不能使用；部署因此失敗時，把它從 `wrangler.jsonc` 移除，API 會改在記憶體計算。
 
 免費方案每日有 10 萬次 Worker 請求，每次 10 毫秒 CPU。D1 每日可讀 500 萬列、寫入 10 萬列。不需要 R2。
 
@@ -199,7 +202,7 @@ npm run dev:worker
 docker compose -f apps/api/docker-compose.yml up -d --build
 ```
 
-服務位於 `http://localhost:3001`，SQLite 存放在 `app_data` volume。正式使用需在前方加上 HTTPS，否則登入 cookie 無法使用；`localhost` 除外。
+服務位於 `http://localhost:3001`，使用其他網址時設定 `PUBLIC_ORIGINS`。SQLite 存放在 `app_data` volume。正式使用需在前方加上 HTTPS，否則登入 cookie 無法使用；`localhost` 除外。
 
 匯入舊資料時，先依步驟 2 產生匯入檔：
 
@@ -216,4 +219,4 @@ docker compose exec app node -e "console.log(new (require('node:sqlite').Databas
 
 ## 以 Google Sheets 儲存
 
-把試算表以編輯者身分分享給服務帳戶，再設定 `SPREADSHEET_ID`。舊試算表可直接使用：缺少的欄位加在最後，原有使用者以 Email 作為 `id`，`email` 欄位在其他工作表存放使用者 `id`。多個 Worker 請求同時寫入時，試算表無法保證 ID 不重複。Worker 仍需要 D1 防止請求重送。適合少量使用者與 Docker；Worker 每次請求都要讀取整份試算表，資料量大時可能超過免費方案的 CPU 限制。
+把試算表以編輯者身分分享給服務帳戶，再設定 `SPREADSHEET_ID`。舊試算表可直接使用：缺少的欄位加在最後，原有使用者以 Email 作為 `id`，`email` 欄位在其他工作表存放使用者 `id`。多個 Worker 請求同時寫入時，試算表無法保證 ID 不重複。額度次數、登入狀態與請求重送的防護仍存在 D1 或 SQLite。適合少量使用者與 Docker；Worker 每次請求都要讀取整份試算表，資料量大時可能超過免費方案的 CPU 限制。

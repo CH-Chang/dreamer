@@ -193,4 +193,12 @@ export const createSqlStore = (driver: SqlDriver): Store => ({
       throw rule ? rule.taken() : error
     }
   },
+  async replace(collection, before, after) {
+    const columns = Object.keys(columnsOf(collection)).map(quote)
+    const sql = `UPDATE ${quote(collection)} SET ${columns.map((column) => `${column} = ?`).join(', ')} WHERE ${columns
+      .map((column) => `${column} IS ?`)
+      .join(' AND ')} RETURNING "id"`
+    const params = [after, before].flatMap((entity) => Object.values(toSqlRow(collection, entity)))
+    return (await driver.all({ sql, params })).length > 0
+  },
 })

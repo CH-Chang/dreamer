@@ -52,6 +52,20 @@ describe.each(storeFactories)('%s store', (_, create) => {
     expect(await store.users.get('u1')).toBeNull()
   })
 
+  it('replaces an entity only while it is unchanged', async () => {
+    const before = artwork('v1', { status: 'generating', options: { sound: 'on' } })
+    await store.commit([save('artworks', before)])
+    const after = (status: 'done' | 'failed') => ({ ...before, status })
+    const replaced = await Promise.all([
+      store.replace('artworks', before, after('done')),
+      store.replace('artworks', before, after('failed')),
+    ])
+    expect(replaced).toEqual([true, false])
+    expect(await store.artworks.get('v1')).toEqual(after('done'))
+    expect(await store.replace('artworks', artwork('missing'), artwork('missing'))).toBe(false)
+    expect(await store.artworks.count()).toBe(1)
+  })
+
   it('applies the last of several changes to one key', async () => {
     await store.commit([save('dreams', dream('d1')), save('dreams', dream('d1', { title: 'T' })), save('dreams', dream('d2')), remove('dreams', 'd2')])
     expect(await store.dreams.find()).toEqual([dream('d1', { title: 'T' })])

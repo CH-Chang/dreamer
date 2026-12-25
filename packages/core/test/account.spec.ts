@@ -1,5 +1,5 @@
 import { beforeEach, expect, it } from 'vitest'
-import { google, OTHER, OWNER, rejects, setup, type Fixture } from './setup'
+import { ADMIN, google, OTHER, OWNER, rejects, setup, type Fixture } from './setup'
 
 let fixture: Fixture
 beforeEach(async () => {
@@ -47,7 +47,7 @@ it('deletes the account and what hangs on it', async () => {
 
   expect(await store.users.get(OWNER)).toBeNull()
   expect(await store.dreams.keys()).toEqual([foreign.id])
-  expect(await store.identities.count({ where: { user_id: OWNER } })).toBe(0)
+  expect(JSON.stringify(await store.identities.find({ where: { user_id: OWNER } }))).not.toContain('owner@example.com')
   for (const collection of ['categories', 'editLogs'] as const) expect(await store[collection].count()).toBe(0)
   expect(await store.comments.count({ where: { user_id: OWNER } })).toBe(0)
   const comments = await app.comments.list(OTHER, foreign.id)
@@ -66,18 +66,18 @@ it('deletes the account and what hangs on it', async () => {
   await rejects(comment(OWNER, foreign.id, 'x'), 'unauthenticated')
 })
 
-it('keeps the used quota for a person who signs up again', async () => {
-  const { app, store, begin, addArtwork } = fixture
-  const { id } = await begin()
-  await app.artworks.claim(OWNER, id)
-  await app.artworks.finish(OWNER, id, 'drive://a')
-  await addArtwork({ mode: 'custom' })
+it('keeps the used quota and limit for a person who signs up again', async () => {
+  const { app, store, draw } = fixture
+  await app.rateLimits.save(ADMIN, { type: 'comic', scope: 'owner', daily_limit: 2, monthly_limit: 2 })
+  await app.artworks.finish(OWNER, await draw(), 'drive://a')
   await app.users.deleteAccount(OWNER, 'owner')
-  const [left, ...rest] = await store.artworks.find()
-  expect(rest).toEqual([])
-  expect(left).toMatchObject({ dream_id: '', url: '', user_id: expect.stringMatching(/^deleted:[0-9a-f]{64}$/) })
+  expect(await store.artworks.find()).toEqual([])
+  expect(await store.identities.find({ where: { user_id: OWNER } })).toMatchObject([
+    { subject: expect.stringMatching(/^deleted:[0-9a-f]{64}$/), email: '' },
+  ])
 
-  const returned = await app.users.signIn(google('owner', { handle: 'owner', acceptedTerms: true }))
-  expect(returned.id).not.toBe(OWNER)
-  expect(await app.artworks.usage(returned.id, 'comic')).toMatchObject({ daily: 1, monthly: 1 })
+  const returned = await app.users.signIn(google('owner', { handle: 'moon', acceptedTerms: true }))
+  expect(returned).toMatchObject({ id: OWNER, handle: 'moon', role: 'user', bio: '' })
+  expect(await app.artworks.usage(OWNER, 'comic')).toEqual({ daily: 1, monthly: 1, daily_limit: 2, monthly_limit: 2 })
+  expect(await app.users.listIdentities(OWNER)).toMatchObject([{ provider: 'google', email: 'owner@example.com' }])
 })

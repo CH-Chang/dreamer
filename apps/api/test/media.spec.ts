@@ -82,6 +82,34 @@ describe('media', () => {
   })
 })
 
+describe('profile pictures', () => {
+  async function choose(answer: () => Response) {
+    const harness = createHarness()
+    const alice = await harness.signIn('alice')
+    harness.upstream.respond = answer
+    const response = await harness.post('users/update', [{ avatar_url: 'drive://face' }], alice)
+    return { ...harness, alice, response }
+  }
+
+  it('must carry the mark of their owner', async () => {
+    let mark = ''
+    const file = (mimeType: string) => () => Response.json({ mimeType, properties: { dreamerAvatar: mark } })
+    const { response: strange, calls, get, post, alice, upstream } = await choose(file('image/webp'))
+    expect(strange.status).toBe(400)
+    expect(calls[0].url).toContain('/files/face?fields=mimeType,properties')
+    expect((await get('media/face')).status).toBe(404)
+    mark = alice.user.id
+    upstream.respond = file('application/pdf')
+    expect((await post('users/update', [{ avatar_url: 'drive://face' }], alice)).status).toBe(400)
+    upstream.respond = file('image/webp')
+    expect((await post('users/update', [{ avatar_url: 'drive://face' }], alice)).status).toBe(200)
+  })
+
+  it('are refused when Drive does not know them', async () => {
+    expect((await choose(() => new Response('', { status: 404 }))).response.status).toBe(400)
+  })
+})
+
 describe('thumbnails', () => {
   const link = 'https://lh3.googleusercontent.com/drive-storage/abc=s220'
   const path = 'media/file-1?size=thumb'

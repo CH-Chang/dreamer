@@ -11,8 +11,6 @@ beforeEach(async () => {
 const view = (artwork: Parameters<typeof toArtworkView>[0], viewer: Viewer) =>
   toArtworkView(artwork, viewer, new Date(fixture.clock.now))
 
-const after = (minutes: number) => new Date(Date.parse(fixture.clock.now) + minutes * 60_000).toISOString()
-
 describe('access', () => {
   it('shows artworks only to viewers of the dream and the operation only to the owner', async () => {
     const { app, secret, open, addArtwork } = fixture
@@ -51,7 +49,6 @@ describe('access', () => {
       (viewer: Viewer, id: string) => app.artworks.finish(viewer, id, 'drive://a'),
       (viewer: Viewer, id: string) => app.artworks.fail(viewer, id),
       (viewer: Viewer, id: string) => app.artworks.claim(viewer, id),
-      (viewer: Viewer, id: string) => app.artworks.release(viewer, id),
       (viewer: Viewer, id: string) => app.artworks.setOperation(viewer, id, 'operations/1'),
       (viewer: Viewer, id: string) => app.artworks.setSystemOperation(viewer, id, 'operations/1'),
       (viewer: Viewer, id: string) => app.artworks.getOperation(viewer, id),
@@ -167,6 +164,25 @@ describe('custom mode', () => {
   })
 })
 
+it('keeps at most 30 works in one dream', async () => {
+  const { app, begin, addArtwork } = fixture
+  for (let count = 0; count < 29; count++) await addArtwork({})
+  await addArtwork({ status: 'failed' })
+  const { id } = await begin()
+  await rejects(begin(), 'invalid')
+  await app.artworks.fail(OWNER, id)
+  await expect(begin()).resolves.toBeDefined()
+})
+
+it('ends once, also when two answers arrive together', async () => {
+  const { app, store, begin } = fixture
+  const { id } = await begin()
+  const results = await Promise.allSettled([app.artworks.finish(OWNER, id, 'drive://a'), app.artworks.fail(OWNER, id)])
+  expect(results.map(({ status }) => status).sort()).toEqual(['fulfilled', 'rejected'])
+  const ended = await store.artworks.get(id)
+  expect(ended?.url === 'drive://a').toBe(ended?.status === 'done')
+})
+
 describe('quota', () => {
   it('takes the user limit, then the system limit, then the default', async () => {
     const { app } = fixture
@@ -183,42 +199,44 @@ describe('quota', () => {
     expect(await limits()).toEqual([0, 2])
   })
 
-  it('counts own system artworks of that kind unless they failed before the claim', async () => {
-    const { app, addArtwork } = fixture
-    await addArtwork({})
-    await addArtwork({ status: 'generating' })
-    await addArtwork({ status: 'generating', created_at: after(-30) })
-    await addArtwork({ status: 'failed' })
-    await addArtwork({ status: 'failed', operation: 'operations/1' })
-    await addArtwork({ mode: 'custom' })
-    await addArtwork({ kind: 'video' })
-    await addArtwork({ user_id: OTHER })
-    expect(await app.artworks.usage(OWNER, 'comic')).toMatchObject({ daily: 4, monthly: 4 })
+  it('counts what was handed to the AI, for each person and kind', async () => {
+    const { app, begin, draw } = fixture
+    await app.users.update(OWNER, { custom_gcp_project_id: 'my-project' })
+    await draw()
+    await draw({ kind: 'video' })
+    await begin()
+    await begin({ mode: 'custom' })
+    expect(await app.artworks.usage(OWNER, 'comic')).toMatchObject({ daily: 1, monthly: 1 })
+    expect(await app.artworks.usage(OWNER, 'video')).toMatchObject({ daily: 1, monthly: 1 })
+    expect(await app.artworks.usage(OTHER, 'comic')).toMatchObject({ daily: 0, monthly: 0 })
   })
 
   it('resets the day and the month at midnight in Taipei', async () => {
-    const { app, clock, addArtwork } = fixture
-    const usage = async (now: string) => {
-      clock.now = now
+    const { app, clock, draw } = fixture
+    const usage = async () => {
       const { daily, monthly } = await app.artworks.usage(OWNER, 'comic')
       return [daily, monthly]
     }
-    await addArtwork({ created_at: '2026-08-30T15:59:59.999Z' })
-    await addArtwork({ created_at: '2026-08-30T16:00:00.000Z' })
-    expect(await usage('2026-08-31T15:59:59.999Z')).toEqual([1, 2])
-    expect(await usage('2026-08-31T16:00:00.000Z')).toEqual([0, 0])
+    clock.now = '2026-08-30T15:59:59.999Z'
+    await draw()
+    clock.now = '2026-08-30T16:00:00.000Z'
+    await draw()
+    expect(await usage()).toEqual([1, 2])
+    clock.now = '2026-08-31T16:00:00.000Z'
+    expect(await usage()).toEqual([0, 0])
   })
 
   it.each([
     [1, 9, '今日'],
     [9, 1, '本月'],
   ])('stops at %i a day or %i a month', async (daily_limit, monthly_limit, period) => {
-    const { app, begin } = fixture
+    const { app, begin, draw } = fixture
     await app.rateLimits.save(ADMIN, { type: 'comic', scope: 'owner', daily_limit, monthly_limit })
-    const { id } = await begin()
-    await expect(begin()).rejects.toMatchObject({ code: 'quota', message: expect.stringContaining(period) })
-    await app.artworks.fail(OWNER, id)
-    await expect(begin()).resolves.toBeDefined()
+    const early = await begin()
+    await draw()
+    const refusal = { code: 'quota', message: expect.stringContaining(period) }
+    await expect(begin()).rejects.toMatchObject(refusal)
+    await expect(app.artworks.claim(OWNER, early.id)).rejects.toMatchObject(refusal)
   })
 
   it('charges a claimed run that fails, but not one that is released', async () => {
@@ -228,30 +246,43 @@ describe('quota', () => {
     await app.artworks.claim(OWNER, failed.id)
     await app.artworks.fail(OWNER, failed.id)
     expect(await daily()).toBe(1)
-    await rejects(app.artworks.release(OWNER, failed.id), 'conflict')
 
     const refused = await begin()
-    await app.artworks.claim(OWNER, refused.id)
-    expect(await app.artworks.release(OWNER, refused.id)).toMatchObject({ status: 'failed', operation: '' })
+    const { release } = await app.artworks.claim(OWNER, refused.id)
+    expect(await daily()).toBe(2)
+    await release()
+    expect(await fixture.store.artworks.get(refused.id)).toMatchObject({ status: 'failed', operation: '' })
     expect(await daily()).toBe(1)
   })
 
-  it('stays used after the dream is deleted, without keeping the picture', async () => {
-    const { app, store, open, begin, addArtwork } = fixture
-    const { id } = await begin()
-    await app.artworks.claim(OWNER, id)
+  it('stays used after the dream is deleted', async () => {
+    const { app, store, open, draw } = fixture
+    const id = await draw()
     await app.artworks.finish(OWNER, id, 'drive://a')
-    await addArtwork({ mode: 'custom' })
-    await addArtwork({ status: 'failed' })
-    await addArtwork({ created_at: '2026-07-31T15:59:59.999Z' })
     const usage = await app.artworks.usage(OWNER, 'comic')
 
     await app.dreams.delete(OWNER, open.id)
     expect(await app.artworks.usage(OWNER, 'comic')).toEqual(usage)
-    expect(await store.artworks.find()).toMatchObject([{ id, dream_id: '', url: '' }])
+    expect(await store.artworks.find()).toEqual([])
     expect(await app.artworks.canView(OWNER, 'drive://a')).toBe(false)
     expect(await app.artworks.listMine(OWNER)).toEqual([])
     await rejects(app.artworks.fail(OWNER, id), 'not-found')
+  })
+
+  it('of the whole site stops everyone and can turn the AI off', async () => {
+    const { app, begin, draw } = fixture
+    expect(await app.rateLimits.listSite(ADMIN)).toEqual([
+      { type: 'comic', used: 0, daily_limit: 30 },
+      { type: 'video', used: 0, daily_limit: 10 },
+      { type: 'text', used: 0, daily_limit: 500 },
+    ])
+    await app.rateLimits.saveSite(ADMIN, 'comic', 1)
+    await draw()
+    await expect(begin()).rejects.toMatchObject({ code: 'quota', message: '今天全站的 AI 額度用完了，明天再來' })
+    await app.rateLimits.saveSite(ADMIN, 'text', 0)
+    await expect(app.rateLimits.takeText(OTHER)).rejects.toMatchObject({ message: '全站的 AI 目前暫停使用' })
+    expect(await app.rateLimits.list(ADMIN)).toEqual([])
+    await draw({ kind: 'video' })
   })
 
   it('requires login and a known kind for usage', async () => {
@@ -261,6 +292,19 @@ describe('quota', () => {
 })
 
 describe('media', () => {
+  it('refuses a file that belongs to a work or the picture of someone else', async () => {
+    const { app, dream, avatars, addArtwork } = fixture
+    await addArtwork({ url: 'drive://drawn' })
+    avatars.add(`${OWNER} drive://face`)
+    await app.users.update(OWNER, { avatar_url: 'drive://face' })
+    await app.users.update(OTHER, { custom_gcp_project_id: 'my-project' })
+    const bait = await dream('private', '2026-08-03', OTHER)
+    const { id } = await app.artworks.begin(OTHER, { dreamId: bait.id, kind: 'comic', mode: 'custom', withCharacter: false })
+    for (const name of ['drawn', 'face']) await rejects(app.artworks.finish(OTHER, id, `drive://${name}`), 'forbidden')
+    expect(await app.artworks.canView(null, 'drive://drawn')).toBe(true)
+    expect(await app.artworks.finish(OTHER, id, 'drive://own')).toMatchObject({ status: 'done' })
+  })
+
   it('follows the visibility of the dream', async () => {
     const { app, secret, addArtwork } = fixture
     await addArtwork({ url: 'drive://open' })
@@ -273,8 +317,9 @@ describe('media', () => {
   })
 
   it('does not expose a private file through a public dream or an avatar', async () => {
-    const { app, dream, secret, addArtwork } = fixture
+    const { app, dream, secret, avatars, addArtwork } = fixture
     await addArtwork({ url: 'drive://secret', dream_id: secret.id })
+    avatars.add(`${OTHER} drive://secret`)
     const bait = await dream('public', '2026-08-03', OTHER)
     await addArtwork({ url: 'drive://secret', dream_id: bait.id, user_id: OTHER })
     await app.users.update(OTHER, { avatar_url: 'drive://secret' })
@@ -282,7 +327,8 @@ describe('media', () => {
   })
 
   it('shows avatars to everyone and refuses unknown or malformed files', async () => {
-    const { app, addArtwork } = fixture
+    const { app, avatars, addArtwork } = fixture
+    avatars.add(`${OWNER} drive://face`)
     await app.users.update(OWNER, { avatar_url: 'drive://face' })
     await addArtwork({ url: 'drive://orphan', dream_id: 'missing' })
     expect(await app.artworks.canView(null, 'drive://face')).toBe(true)

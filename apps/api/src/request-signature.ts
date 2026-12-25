@@ -1,4 +1,4 @@
-import type { NonceGuard } from '@dreamer/core'
+import type { Counters } from '@dreamer/core'
 import { verifyRequest } from '@dreamer/core/signing'
 import type { Session } from './auth'
 
@@ -12,7 +12,7 @@ export async function checkSignature(
   request: Request,
   body: Uint8Array<ArrayBuffer>,
   session: Session,
-  claimNonce: NonceGuard,
+  counters: Counters,
   now: () => Date,
 ): Promise<SignatureResult> {
   const date = request.headers.get('X-Date') ?? ''
@@ -26,5 +26,8 @@ export async function checkSignature(
 
   const signedAt = Date.parse(date)
   if (!(Math.abs(now().getTime() - signedAt) <= tolerance)) return 'stale'
-  return (await claimNonce(`${session.id}:${nonce}`, signedAt + tolerance)) ? 'valid' : 'replayed'
+  // Reading a file twice changes nothing, so it does not cost a write.
+  if (request.method === 'GET') return 'valid'
+  const isNew = await counters.take({ id: `${session.id}:${nonce}`, limit: 1, expiresAt: signedAt + tolerance })
+  return isNew ? 'valid' : 'replayed'
 }

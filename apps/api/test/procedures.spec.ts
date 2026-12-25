@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { FeedPage } from '@dreamer/core'
+import { createMemoryCounters } from '@dreamer/storage/memory'
 import { createHarness } from './harness'
 
 describe('procedures', () => {
@@ -46,8 +47,8 @@ describe('procedures', () => {
   it('exposes only listed methods', async () => {
     const { post, signIn } = createHarness()
     const alice = await signIn('alice')
-    const serverOnly = ['claim', 'release', 'setSystemOperation', 'getOperation', 'canView'].map((name) => `artworks/${name}`)
-    for (const path of [...serverOnly, 'users/signIn', 'users/linkIdentity', 'users/unlinkIdentity', 'users/get', 'constructor/name', 'dreams/toString', 'dreams/__proto__']) {
+    const serverOnly = ['claim', 'setSystemOperation', 'getOperation', 'canView'].map((name) => `artworks/${name}`)
+    for (const path of [...serverOnly, 'rateLimits/takeText', 'users/signIn', 'users/linkIdentity', 'users/unlinkIdentity', 'users/get', 'constructor/name', 'dreams/toString', 'dreams/__proto__']) {
       expect((await post(path, [], alice)).status, path).toBe(404)
     }
   })
@@ -62,16 +63,18 @@ describe('procedures', () => {
   })
 
   it('offers no way to become an administrator', async () => {
-    const { post, signIn, store } = createHarness()
+    const { post, enter, signIn, store } = createHarness()
     const role = 'admin'
     const session = { provider: 'google', credential: 'eve', handle: 'eve', acceptedTerms: true, role, user: { role } }
-    expect(await (await post('session', session)).json()).toMatchObject({ user: { role: 'user' } })
+    expect(await (await enter(session)).json()).toMatchObject({ user: { role: 'user' } })
     const eve = await signIn('eve')
-    await post('session', { ...session, id: eve.user.id })
+    await enter({ ...session, id: eve.user.id })
     expect((await post('users/update', [{ role, bio: 'x' }], eve)).status).toBe(200)
     expect((await post('users/save', [{ ...eve.user, role }], eve)).status).toBe(404)
     const limit = { type: 'comic', scope: 'eve', daily_limit: 99, monthly_limit: 99 }
     expect((await post('rateLimits/save', [limit], eve)).status).toBe(403)
+    expect((await post('rateLimits/saveSite', ['comic', 99], eve)).status).toBe(403)
+    expect((await post('rateLimits/listSite', [], eve)).status).toBe(403)
     expect(await store.users.get(eve.user.id)).toMatchObject({ role: 'user', bio: 'x' })
   })
 
@@ -88,8 +91,11 @@ describe('procedures', () => {
 
   it('hides unexpected failures', async () => {
     const log = vi.spyOn(console, 'error').mockImplementation(() => {})
-    const { signIn, post } = createHarness({ claimNonce: () => Promise.reject(new Error('secret table name')) })
-    const response = await post('dreams/feed', [], await signIn('alice'))
+    const counters = createMemoryCounters()
+    const { signIn, post } = createHarness({ counters })
+    const alice = await signIn('alice')
+    vi.spyOn(counters, 'take').mockRejectedValue(new Error('secret table name'))
+    const response = await post('dreams/feed', [], alice)
     expect(response.status).toBe(500)
     expect(await response.text()).not.toContain('secret')
     log.mockRestore()
