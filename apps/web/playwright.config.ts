@@ -35,6 +35,7 @@ export default defineConfig({
     {
       name: 'mobile',
       testDir: './e2e/ui',
+      grepInvert: /@desktop/,
       use: { viewport: { width: 360, height: 740 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, channel },
     },
     { name: 'standalone', testDir: './e2e/standalone', use: { ...desktop, baseURL: standaloneOrigin, channel } },

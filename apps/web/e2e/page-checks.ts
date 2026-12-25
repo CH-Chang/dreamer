@@ -16,6 +16,8 @@ const measureControls = (page: Page) =>
     elements
       .filter((element) => element.checkVisibility({ opacityProperty: true, visibilityProperty: true }))
       .filter((element) => !(element instanceof HTMLAnchorElement && element.closest('p')))
+      // This row scrolls sideways.
+      .filter((element) => !element.closest('.explore-people'))
       .map((element) => {
         const target = element.matches('input[type=checkbox], input[type=radio]')
           ? (element.closest('label') ?? element)

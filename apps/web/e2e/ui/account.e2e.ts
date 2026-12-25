@@ -1,5 +1,7 @@
+import type { Page } from '@playwright/test'
 import { expect, signIn, test } from '../fixtures'
-import { emailOf } from '../names'
+import { picture } from '../google-api'
+import { emailOf, uniqueName } from '../names'
 import { today } from './steps'
 
 test('refuses a taken handle at registration and keeps the chosen one', async ({ page, guard, newMember, account }) => {
@@ -52,14 +54,33 @@ test('shows an author page without private dreams or email', async ({ signedInPa
   expect(bodies).not.toContain('@e2e.test')
 })
 
-test('changes the profile and shows it to others', async ({ signedInPage: page, member, newMember, openAs }) => {
+const avatar = (page: Page) => page.getByRole('main').locator('.omen-avatar img')
+
+test('changes the profile and shows it to others', async ({ signedInPage: page, guard, member, newMember, openAs }) => {
+  guard.allow(/409/)
+  const handle = uniqueName('moon')
   await page.goto('/me/edit')
+  await page
+    .getByLabel('選擇大頭照')
+    .setInputFiles({ name: 'moon.png', mimeType: 'image/png', buffer: Buffer.from(picture, 'base64') })
+  await expect(avatar(page)).toBeVisible()
+  await page.getByRole('textbox', { name: '名稱' }).fill('月下的人')
+  await page.getByRole('textbox', { name: '公開 ID' }).fill(handle)
   await page.getByRole('textbox', { name: '自我介紹' }).fill('愛作夢的人')
   await page.getByRole('button', { name: '儲存' }).click()
   await expect(page).toHaveURL(/\/me$/)
   const reader = await openAs(await newMember())
-  await reader.goto(`/@${member.name}`)
+  await reader.goto(`/@${handle}`)
+  await expect(reader.getByRole('heading', { name: '月下的人' })).toBeVisible()
   await expect(reader.getByText('愛作夢的人')).toBeVisible()
+  await expect(avatar(reader)).toBeVisible()
+  await reader.goto(`/@${member.name}`)
+  await expect(reader.getByRole('heading', { name: '找不到這位作夢的人' })).toBeVisible()
+
+  await page.goto('/me/edit')
+  await page.getByRole('textbox', { name: '公開 ID' }).fill(member.name)
+  await page.getByRole('button', { name: '儲存' }).click()
+  await expect(page.getByRole('alert')).toContainText('30 天')
 })
 
 test('deletes the account after its handle is typed', async ({ signedInPage: page, guard, member, phrase }) => {

@@ -10,6 +10,17 @@ test('hides administration from everyone else', async ({ signedInPage: page }) =
   await expect(page).toHaveURL(/\/calendar$/)
 })
 
+test('raises the default limit of everyone', { tag: '@desktop' }, async ({ member, openAs }) => {
+  const monthly = async () => (await member.gateway.artworks.usage('video')).monthly_limit
+  const raised = (await monthly()) + 1
+  const admin = await openAs({ name: adminName })
+  await admin.goto('/admin')
+  await admin.getByRole('textbox', { name: '影片每月上限' }).fill(String(raised))
+  await admin.getByRole('button', { name: '儲存預設' }).click()
+  await expect(admin.getByText('已儲存')).toBeVisible()
+  expect(await monthly()).toBe(raised)
+})
+
 test('a lowered limit stops the next generation', async ({ signedInPage: page, member, openAs, phrase }) => {
   const { id } = await member.gateway.dreams.create({ date: today, title: phrase, description: phrase, visibility: 'private' })
   await page.goto(`/dream/${id}`)

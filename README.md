@@ -39,6 +39,7 @@ npm run test:e2e
 ## 文件
 
 - [功能](docs/features.md)
+- [測試範圍](docs/testing.md)
 - [架構](docs/architecture.md)
 - [決策紀錄](docs/decisions.md)
 - [部署](docs/deployment.md)
