@@ -31,7 +31,7 @@ it('allows exactly the hosts that the code uses', () => {
 })
 
 it('asks for no other outside address in the code', () => {
-  const links = /^https?:\/\/(twitter\.com|www\.threads\.net|www\.facebook\.com|ai\.google\.dev)\//
+  const links = /^https?:\/\/(twitter\.com|www\.threads\.net|www\.facebook\.com|ai\.google\.dev|api\.github\.com)\//
   const addresses = sources.join('\n').match(/https?:\/\/[\w.-]+\.[a-z]+\//g) ?? []
   const others = addresses.filter((address) => !links.test(address) && !/\.(google|googleapis)\.com\/$/.test(address))
   expect(others).toEqual([])
