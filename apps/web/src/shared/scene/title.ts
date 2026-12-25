@@ -5,13 +5,18 @@ import type { Uniforms } from './uniforms'
 export function createTitle(u: Uniforms) {
   const place = { x: 0, y: -9, width: 1, height: 1, sink: -9 }
   let drawn = ''
+  let heading: Element | null = null
 
   return {
     place,
+    isShown: () => heading !== null && heading.isConnected,
 
+    // Tells whether the title changed, came or went.
     measure(width: number, height: number) {
       const letters = [...document.querySelectorAll<HTMLElement>('[data-scene-title] > span')]
-      if (!letters.length) return false
+      const wasShown = heading !== null
+      heading = letters[0] ?? null
+      if (!heading) return wasShown
       const { font, fontSize } = getComputedStyle(letters[0])
       const size = parseFloat(fontSize)
       const pad = size * 0.08
@@ -30,7 +35,7 @@ export function createTitle(u: Uniforms) {
       place.sink = 1 - (bottom + window.scrollY - size * 0.27) / height
 
       const look = [font, wide, tall, document.fonts?.check(font, '夢貘')].join()
-      if (look === drawn) return x !== place.x || y !== place.y
+      if (look === drawn) return !wasShown || x !== place.x || y !== place.y
       drawn = look
       const scale = Math.min(devicePixelRatio, 1.5)
       const canvas = Object.assign(document.createElement('canvas'), {

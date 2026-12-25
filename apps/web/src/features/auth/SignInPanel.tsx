@@ -15,7 +15,7 @@ export function SignInPanel() {
   const mode = useConnection((state) => state.mode)
 
   return (
-    <div className="max-w-sm space-y-3">
+    <div className="space-y-3">
       <Suspense fallback={<Spinner />}>
         {mode === 'drive' ? <DriveSignIn /> : <ServerSignIn />}
         {isStandalone && <ChangeConnection />}

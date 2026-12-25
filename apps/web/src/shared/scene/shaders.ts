@@ -86,7 +86,7 @@ export const SCREENS = {
   uniform vec2 res, dyePx;
   uniform vec4 moon, titleBox, circle, flood, ripples[6], candles[2], zones[10];
   uniform float caps[10], bends[2];
-  uniform float disc, strength, sink, circleOn, inner, familiar, rimOn;
+  uniform float disc, strength, titleOn, sink, circleOn, inner, familiar, rimOn;
   uniform vec2 gaze;
   const vec3 GOLD = vec3(1.0, 0.80, 0.46), HOT = vec3(1.0, 0.93, 0.74), WORT = vec3(0.66, 0.86, 0.22), BONE = vec3(0.945, 0.92, 0.86);
 
@@ -131,7 +131,7 @@ export const SCREENS = {
   }
   float glyph(vec2 p) {
     vec2 s = (p - titleBox.xy) / titleBox.zw;
-    return s.x < 0.01 || s.x > 0.99 || s.y < 0.01 || s.y > 0.99 ? 0.0 : texture2D(title, s).a;
+    return s.x < 0.01 || s.x > 0.99 || s.y < 0.01 || s.y > 0.99 ? 0.0 : texture2D(title, s).a * titleOn;
   }
   vec3 seal(vec2 p, vec2 slope) {
     vec2 c = p - circle.xy + slope * mix(0.07, 0.4, rimOn);

@@ -12,9 +12,10 @@ export default defineConfig({
   outputDir: './e2e/.results',
   fullyParallel: true,
   // The scene draws with software WebGL, so every browser needs cores of its own.
-  workers: 3,
+  workers: ci ? 2 : 3,
   forbidOnly: ci,
-  timeout: 60_000,
+  timeout: ci ? 120_000 : 60_000,
+  expect: { timeout: ci ? 15_000 : 5_000 },
   reporter: ci ? [['list'], ['html', { open: 'never', outputFolder: './e2e/.report' }]] : 'list',
   use: {
     baseURL: origin,

@@ -4,6 +4,7 @@ import { createInk } from './ink'
 import { moodFor, type MoodState } from './moods'
 import { clamp, damp, smoothstep } from './motion'
 import { createPace, QUALITY } from './pace'
+import { createRing } from './ring'
 import { sceneBus, type FlightKind, type SceneMood } from './sceneBus'
 import { createTitle } from './title'
 import { createUniforms, RIPPLES, ZONES } from './uniforms'
@@ -56,6 +57,7 @@ export function startScene(host: HTMLElement, still: boolean) {
   const ink = createInk(renderer, u, !still && canFlow)
   const grains = createGrains(renderer, u, compact ? 3600 : 10_000, compact ? 90 : 240)
   const title = createTitle(u)
+  const ring = createRing(u)
   const pace = createPace(compact ? 1 : 0)
 
   let width = 0
@@ -76,7 +78,6 @@ export function startScene(host: HTMLElement, still: boolean) {
   let carried = 0
   let sunk = 0
   let depth = 0
-  let hosted = false
 
   let act = 0
   let hold = STAGES[0].hold
@@ -128,14 +129,7 @@ export function startScene(host: HTMLElement, still: boolean) {
 
   const measure = () => {
     const titleMoved = name === 'landing' && title.measure(width, height)
-
-    const ring = document.querySelector<HTMLElement>('[data-circle]')
-    const box = ring?.getBoundingClientRect()
-    hosted = box !== undefined && box.width > 0 && box.top < height && box.bottom > 0
-    if (box && hosted) {
-      const radius = (Math.max(box.width, box.height) * Number(ring!.dataset.circle)) / height
-      u.circle.value.set(toX(box.left + box.width / 2), toY(box.top + box.height / 2), radius, 1)
-    }
+    const ringMoved = ring.measure(width, height)
 
     const scale = u.res.value.y / height
     let count = 0
@@ -152,7 +146,7 @@ export function startScene(host: HTMLElement, still: boolean) {
       u.caps.value[count++] = Number(item.dataset.calm) || 0.08
     }
     u.caps.value.fill(0, count)
-    return titleMoved
+    return titleMoved || ringMoved
   }
 
   const ease = (dt: number) => {
@@ -163,8 +157,9 @@ export function startScene(host: HTMLElement, still: boolean) {
     carried = damp(carried, 0, 3.2, dt)
     sunk = damp(sunk, depth, depth ? 2.6 : 2.2, dt)
     u.drift.value = damp(u.drift.value, scroll / height, 5, dt)
-    const wanted = hosted ? 1 : name === 'landing' ? clamp(1.2 - (scroll / height + sunk) * 1.6) : 0
+    const wanted = ring.isShown() ? 1 : name === 'landing' ? clamp(1.2 - (scroll / height + sunk) * 1.6) : 0
     u.circleOn.value = damp(u.circleOn.value, wanted, 4, dt)
+    u.titleOn.value = damp(u.titleOn.value, title.isShown() ? 1 : 0, 6, dt)
   }
 
   const setCandle = (index: number, x: number, y: number, size: number) =>
@@ -190,7 +185,7 @@ export function startScene(host: HTMLElement, still: boolean) {
     u.sink.value = title.place.sink + shift
     u.titleBox.value.set(title.place.x, title.place.y + shift, title.place.width, title.place.height)
 
-    if (hosted) u.inner.value = 0.1
+    if (ring.isShown()) u.inner.value = 0.1
     else if (name === 'landing') {
       const { x, y, z, w } = u.bowl.value
       u.circle.value.set(x, y, z * 0.86, w / z)

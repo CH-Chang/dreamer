@@ -33,6 +33,7 @@ export const createUniforms = (sealSize: number) => ({
   strength: value(1),
   title: texture(),
   titleBox: value(new Vector4(0, -9, 1, 1)),
+  titleOn: value(0),
   sink: value(-9),
   sign: value(new CanvasTexture(drawSeal(sealSize))),
   circle: value(new Vector4(0, 0, 1, 1)),

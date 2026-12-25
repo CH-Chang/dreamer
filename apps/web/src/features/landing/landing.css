@@ -61,6 +61,10 @@
     gap: 0.625rem;
   }
 
+  .landing-acts > div {
+    max-width: 24rem;
+  }
+
   .landing-acts > a {
     width: 17.5rem;
   }
@@ -117,6 +121,10 @@
       inset: auto auto 7svh var(--side);
       display: flex;
       align-items: flex-end;
+    }
+
+    .landing-acts > div {
+      max-width: min(24rem, calc(44vw - var(--side) - 1rem));
     }
 
     .landing-acts > a {
