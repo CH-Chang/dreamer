@@ -64,8 +64,10 @@ test('explores anonymously and comes back to the same place', async ({ page, req
   await expect(page.getByText('秘密')).toHaveCount(0)
 
   const chosen = page.getByRole('link', { name: `${phrase} 9` })
-  await chosen.scrollIntoViewIfNeeded()
-  const place = await page.evaluate(() => window.scrollY)
+  // The click scrolls to its target first, so the place is read as it lands.
+  await page.evaluate(() =>
+    addEventListener('click', () => (document.body.dataset.leftAt = String(window.scrollY)), { capture: true, once: true }),
+  )
   await chosen.click()
   await expect(page.getByRole('region', { name: `${phrase} 9` })).toBeInViewport({ ratio: 0.9 })
   await page.keyboard.press('ArrowDown')
@@ -73,5 +75,6 @@ test('explores anonymously and comes back to the same place', async ({ page, req
   await page.getByRole('button', { name: '離開' }).click()
   await expect(chosen).toBeFocused()
   await expect(page.getByRole('button', { name: '文字' })).toHaveAttribute('aria-pressed', 'true')
-  expect(Math.abs((await page.evaluate(() => window.scrollY)) - place)).toBeLessThanOrEqual(2)
+  const moved = await page.evaluate(() => window.scrollY - Number(document.body.dataset.leftAt))
+  expect(Math.abs(moved)).toBeLessThanOrEqual(2)
 })

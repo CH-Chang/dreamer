@@ -1,8 +1,6 @@
 import { expect, test } from '../fixtures'
 import { dayDreams, openPublishStep, openToday, publishStep } from './steps'
 
-test.use({ contextOptions: { reducedMotion: 'no-preference' } })
-
 test('publishes in public by default and turns private afterwards', async ({ signedInPage: page, guard, member, newMember, openAs, phrase }) => {
   guard.allow(/404/)
   await openToday(page)
