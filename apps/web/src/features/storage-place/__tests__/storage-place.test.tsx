@@ -2,6 +2,7 @@ import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createFakeDrive } from '../../../../../../packages/storage/test/fake-drive'
+import { findUploadFolder } from '../../../app/drive-folder'
 import { useStoragePlace } from '../../../stores/storage-place'
 import { createLocalApp, renderAt } from '../../../test/local-app'
 import { StoragePlace } from '../StoragePlace'
@@ -39,6 +40,17 @@ describe('storage place', () => {
     await userEvent.click(within(step).getByRole('button', { name: '儲存' }))
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
     expect(drive.files).toMatchObject([{ name: '夢的作品', appProperties: { layout: 'split' } }])
+  })
+
+  it('still asks after an upload made the folder, and renames that one', async () => {
+    const id = await findUploadFolder()
+    renderAt('/', <StoragePlaceStep />)
+    const name = await screen.findByRole('textbox', { name: '資料夾名稱' })
+    await userEvent.clear(name)
+    await userEvent.type(name, '夢的作品')
+    await userEvent.click(screen.getByRole('button', { name: '儲存' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(drive.files).toMatchObject([{ id, name: '夢的作品' }])
   })
 
   it('takes the defaults when skipped', async () => {

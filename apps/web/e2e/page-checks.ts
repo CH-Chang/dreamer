@@ -63,7 +63,8 @@ export async function expectCanvasStill(page: Page) {
 }
 
 export async function expectAccessible(page: Page) {
-  const { violations } = await new AxeBuilder({ page }).analyze()
+  // Preloading fetches the font styles, which the policy of the page refuses.
+  const { violations } = await new AxeBuilder({ page }).options({ preload: false }).analyze()
   const serious = violations.filter(({ impact }) => impact === 'serious' || impact === 'critical')
   expect(serious.map(({ id, nodes }) => `${id}: ${nodes.map(({ target }) => target).join(' | ')}`)).toEqual([])
 }

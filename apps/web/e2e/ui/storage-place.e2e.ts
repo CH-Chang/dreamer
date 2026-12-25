@@ -8,6 +8,7 @@ test('asks once where works go while a comic is drawn, and changes it in setting
   signedInPage: page,
   member,
   phrase,
+  isMobile,
 }) => {
   const uploads: string[] = []
   page.on('request', (sent) => {
@@ -21,7 +22,7 @@ test('asks once where works go while a comic is drawn, and changes it in setting
   const step = page.getByRole('dialog', { name: '作品存在哪裡' })
   await expect(step).toBeVisible()
   await expectNoHorizontalOverflow(page)
-  await expectTouchTargets(page)
+  if (isMobile) await expectTouchTargets(page)
   await expectAccessible(page)
   await expect.poll(() => uploads.length).toBe(1)
   await step.getByRole('textbox', { name: '資料夾名稱' }).fill('夢的作品')

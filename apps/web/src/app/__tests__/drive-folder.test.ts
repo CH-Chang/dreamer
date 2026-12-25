@@ -51,8 +51,11 @@ describe('media folder', () => {
 
   it('gives the folder of an upload under way the first choice', async () => {
     const id = await findUploadFolder('comic')
+    expect((await listMediaFolders())[0].chosenAt).toBe('')
     await saveFirstChoice({ name: '夢的作品', layout: 'split' })
     expect(await listMediaFolders()).toMatchObject([{ id, name: '夢的作品', layout: 'split' }])
+    expect((await listMediaFolders())[0].chosenAt).not.toBe('')
+    expect(live()).toHaveLength(1)
   })
 
   it('keeps comics and videos in subfolders, and everything else beside them', async () => {

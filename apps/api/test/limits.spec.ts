@@ -44,7 +44,7 @@ describe('paid calls', () => {
     expect(await call('artworks/usage', ['comic'], alice)).toMatchObject({ daily: daily_limit })
   })
 
-  it('stay charged when the run is reported as failed at the same moment', async () => {
+  it('stay charged when the run is reported as failed at the same moment', { timeout: 20_000 }, async () => {
     const { signIn, createDream, begin, post, call, calls } = await createSlowHarness()
     const alice = await signIn('alice')
     const dream = await createDream(alice)

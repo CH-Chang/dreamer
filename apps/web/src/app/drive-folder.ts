@@ -74,14 +74,15 @@ async function read(id: string): Promise<DriveFolder | null> {
   }
 }
 
-const mark = (layout?: FolderLayout) => ({
+// Only a folder the person has confirmed carries the time of the choice.
+const chosen = (layout?: FolderLayout) => ({
   dreamer: 'media',
   chosen: new Date().toISOString(),
   ...(layout && { layout }),
 })
 
-const createFolder = async ({ name, layout }: FolderChoice) =>
-  (known = toFolder(await create({ name, appProperties: mark(layout) })))
+const createFolder = async (name: string, appProperties: Record<string, string>) =>
+  (known = toFolder(await create({ name, appProperties })))
 
 const updateFolder = async (id: string, body: object) => (known = toFolder(await update(id, body)))
 
@@ -94,19 +95,19 @@ export async function listMediaFolders(): Promise<MediaFolder[]> {
   return folders.map(toFolder).sort((a, b) => b.chosenAt.localeCompare(a.chosenAt))
 }
 
-async function findOrCreate(choice = defaultChoice): Promise<MediaFolder> {
+async function findOrCreate(): Promise<MediaFolder> {
   const [newest] = await listMediaFolders()
   if (newest && !newest.trashed) return (known = newest)
   const lost = newest ?? known
   if (lost) {
-    const folder = await createFolder(lost)
+    const folder = await createFolder(lost.name, lost.chosenAt ? chosen(lost.layout) : { dreamer: 'media' })
     useStoragePlace.setState({ replacedBy: folder.name })
     return folder
   }
   // Folders from before the mark are known only by their name.
   const [unmarked] = await search(`name='${defaultChoice.name}'`, 'trashed=false')
-  if (!unmarked) return createFolder(choice)
-  return updateFolder(unmarked.id, { name: choice.name, appProperties: mark(choice.layout) })
+  const appProperties = { dreamer: 'media' }
+  return unmarked ? updateFolder(unmarked.id, { appProperties }) : createFolder(defaultChoice.name, appProperties)
 }
 
 async function findSubfolder(home: string, kind: ArtworkKind): Promise<string> {
@@ -130,17 +131,13 @@ export const findUploadFolder = (kind?: ArtworkKind) =>
     return kind && layout === 'split' ? findSubfolder(id, kind) : id
   })
 
-export const saveFirstChoice = (choice: FolderChoice) =>
-  inTurn(async () => {
-    const { id, name, layout } = await findOrCreate(choice)
-    if (name === choice.name && layout === choice.layout) return
-    await updateFolder(id, { name: choice.name, appProperties: { layout: choice.layout } })
-  })
+export const saveFirstChoice = ({ name, layout }: FolderChoice) =>
+  inTurn(async () => updateFolder((await findOrCreate()).id, { name, appProperties: chosen(layout) }))
 
 export const changeFolder = (id: string, { name, layout }: Partial<FolderChoice>) =>
-  inTurn(() => updateFolder(id, { name, appProperties: layout && { layout } }))
+  inTurn(() => updateFolder(id, { name, appProperties: chosen(layout) }))
 
-export const startNewFolder = (choice: FolderChoice) => inTurn(() => createFolder(choice))
+export const startNewFolder = ({ name, layout }: FolderChoice) => inTurn(() => createFolder(name, chosen(layout)))
 
 // Also the way in for a folder picked with Google Picker, once that is set up.
-export const switchFolder = (id: string) => inTurn(() => updateFolder(id, { appProperties: mark() }))
+export const switchFolder = (id: string) => inTurn(() => updateFolder(id, { appProperties: chosen() }))

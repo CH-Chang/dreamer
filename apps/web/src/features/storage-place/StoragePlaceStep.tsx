@@ -9,33 +9,35 @@ import { LayoutChoice } from './LayoutChoice'
 import { StorageFacts } from './StorageFacts'
 import { refreshFolders, useFolderAction, useFolders } from './use-folders'
 
-// An account without a marked folder has not been asked yet, on any device.
+// An account without a confirmed folder has not answered yet, on any device.
 export default function StoragePlaceStep() {
   const { data: folders } = useFolders()
   const [isDone, setDone] = useState(false)
+  const isUnanswered = folders?.every(({ chosenAt }) => !chosenAt) ?? false
+  const name = folders?.[0]?.name ?? defaultChoice.name
   const [layout, setLayout] = useState(defaultChoice.layout)
   const { run, busy, error } = useFolderAction()
 
   const skip = () => {
     setDone(true)
     if (busy) return
-    saveFirstChoice(defaultChoice)
+    saveFirstChoice({ ...defaultChoice, name })
       .then(refreshFolders)
       .catch(() => undefined)
   }
 
   return (
     <>
-      <Dialog open={!isDone && folders?.length === 0} onClose={skip} title="作品存在哪裡">
+      <Dialog open={!isDone && isUnanswered} onClose={skip} title="作品存在哪裡">
         <div className="grid gap-5 pb-5">
           <p>漫畫、影片和大頭照會存進這個資料夾，之後可以在設定裡更改。</p>
           <FolderForm
             label="資料夾名稱"
-            initial={defaultChoice.name}
+            initial={name}
             submitLabel="儲存"
             busy={busy}
-            onSubmit={async (name) => {
-              if (await run(() => saveFirstChoice({ name, layout }))) setDone(true)
+            onSubmit={async (chosenName) => {
+              if (await run(() => saveFirstChoice({ name: chosenName, layout }))) setDone(true)
             }}
             actions={
               <DreamButton type="button" variant="quiet" disabled={busy} onClick={skip}>
