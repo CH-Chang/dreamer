@@ -23,7 +23,6 @@ jobs:
       - uses: ./.github/actions/check
 
   e2e:
-    needs: check
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:

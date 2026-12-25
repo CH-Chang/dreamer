@@ -28,6 +28,7 @@ describe('comments', () => {
     expect(input).toHaveValue('@bo')
     fireEvent.keyDown(input, { key: 'Enter' })
     expect(input).toHaveValue('@bob ')
+    expect(input).toHaveProperty('selectionStart', 5)
     await userEvent.type(input, '好美')
     await userEvent.click(screen.getByRole('button', { name: '送出' }))
     await screen.findByText(/好美/)

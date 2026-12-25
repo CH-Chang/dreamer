@@ -1,5 +1,6 @@
 import type { PublicAuthor } from '@dreamer/core'
 import { useRef, useState, type ChangeEvent, type KeyboardEvent } from 'react'
+import { flushSync } from 'react-dom'
 import { isComposing } from '../../shared/ui/isComposing'
 import { useOverlay } from '../../shared/ui/use-overlay'
 import { useAction } from '../../shared/use-action'
@@ -38,11 +39,13 @@ export function useCommentForm(place: string, participants: PublicAuthor[], onSu
   const mention = ({ handle }: PublicAuthor) => {
     if (!query) return
     const completed = completeMention(text, query, handle)
-    write(completed.text)
-    setQuery(null)
+    flushSync(() => {
+      write(completed.text)
+      setQuery(null)
+    })
     const input = inputRef.current!
     input.focus()
-    requestAnimationFrame(() => input.setSelectionRange(completed.caret, completed.caret))
+    input.setSelectionRange(completed.caret, completed.caret)
   }
 
   const onChange = ({ target }: ChangeEvent<HTMLTextAreaElement>) => {
