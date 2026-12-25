@@ -43,7 +43,7 @@ const dreamKind = {
 const targetType = { ...text, decode: (cell: string) => cell || 'dream' }
 const status = {
   ...text,
-  decode: (cell: string) => (cell === 'done' || cell === 'failed' ? cell : 'generating'),
+  decode: (cell: string) => (['done', 'failed', 'lost'].includes(cell) ? cell : 'generating'),
 }
 
 const date = {

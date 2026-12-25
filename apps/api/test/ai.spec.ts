@@ -106,6 +106,19 @@ describe('artworks', () => {
     expect(new URL(calls[1].url).hostname).toBe('us-central1-aiplatform.googleapis.com')
   })
 
+  it('tells an expired video apart from a passing fault', async () => {
+    const { post, upstream, path, alice, status } = await withArtwork('video')
+    upstream.respond = () => Response.json({ name: 'operations/1' })
+    await post(path, {}, alice)
+    for (const [answer, expected] of [[404, 410], [401, 502], [403, 502], [429, 502], [500, 502]]) {
+      upstream.respond = () => new Response('secret project', { status: answer })
+      const response = await post(`${path}/check`, {}, alice)
+      expect(response.status, String(answer)).toBe(expected)
+      expect(await response.text()).not.toContain('secret')
+    }
+    expect(await status()).toBe('generating')
+  })
+
   it('calls Vertex once for simultaneous requests', async () => {
     const { post, upstream, calls, path, alice } = await withArtwork('comic')
     upstream.respond = () => Response.json({})

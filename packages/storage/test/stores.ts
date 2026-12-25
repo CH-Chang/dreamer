@@ -22,7 +22,8 @@ function createFakeD1() {
     all: async () => ({ results: await driver.all({ sql, params }) }),
   })
   type Statement = ReturnType<typeof statement>
-  return { prepare: (sql: string): Statement => statement(sql, []), batch: (items: Statement[]) => driver.batch(items) }
+  const batch = async (items: Statement[]) => (await driver.batch(items)).map((results) => ({ results }))
+  return { prepare: (sql: string): Statement => statement(sql, []), batch }
 }
 
 const createD1Store = async () => {

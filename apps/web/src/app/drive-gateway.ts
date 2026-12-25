@@ -1,4 +1,4 @@
-import { createLocalGateway, createUsecases, needsTerms, type Gateway, type User } from '@dreamer/core'
+import { createLocalGateway, createUsecases, needsTerms, type Gateway, type Usecases, type User } from '@dreamer/core'
 import {
   createGoogleRequest,
   createSheetsStore,
@@ -31,6 +31,7 @@ export class DiaryTrashedError extends NoticeError {
 export interface OpenDriveOptions {
   replaceTrashed?: boolean
   acceptedTerms?: boolean
+  hasFile?: (driveUrl: string) => Promise<boolean>
 }
 
 const ACCOUNT = 'https://www.googleapis.com/drive/v3/about?fields=user'
@@ -89,8 +90,8 @@ function createDriveRequest(getAccessToken: GetAccessToken) {
 
 export async function openDrive(
   getAccessToken: GetAccessToken,
-  { replaceTrashed = false, acceptedTerms = false }: OpenDriveOptions = {},
-): Promise<{ user: User; gateway: Gateway }> {
+  { replaceTrashed = false, acceptedTerms = false, hasFile }: OpenDriveOptions = {},
+): Promise<{ user: User; gateway: Gateway; markLost: Usecases['artworks']['markLost'] }> {
   const { request, getAccount } = createDriveRequest(getAccessToken)
   const found = await findSpreadsheet(request)
   if (found?.trashed && !replaceTrashed) throw new DiaryTrashedError()
@@ -115,10 +116,10 @@ export async function openDrive(
     acceptedTerms,
   })
 
-  const usecases = createUsecases({ store, counters, createId: () => crypto.randomUUID(), now, isPersonal: true })
+  const usecases = createUsecases({ store, counters, createId: () => crypto.randomUUID(), now, hasFile, isPersonal: true })
   const isReady = signedIn.default_visibility === 'private' && signedIn.ai_mode === 'custom'
   const user = isReady
     ? signedIn
     : await usecases.users.update(signedIn.id, { default_visibility: 'private', ai_mode: 'custom' })
-  return { user, gateway: createLocalGateway(usecases, user.id) }
+  return { user, gateway: createLocalGateway(usecases, user.id), markLost: usecases.artworks.markLost }
 }

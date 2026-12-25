@@ -1,3 +1,4 @@
+export { CLAIMED, isWaitingForVideo } from './domain/artworks'
 export * from './domain/entities'
 export { DEFAULT_LIMITS, quotaPeriods, SITE_LIMITS, TEXT_DAILY_LIMIT } from './domain/quotas'
 export * from './domain/errors'

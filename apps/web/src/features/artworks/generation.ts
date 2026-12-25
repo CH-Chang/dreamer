@@ -1,11 +1,14 @@
 import {
   artworkPrompt,
+  CLAIMED,
   comicCall,
+  isWaitingForVideo,
   readImage,
   readOperation,
   readVideo,
   videoCall,
   videoCheckCall,
+  VIDEO_EXPIRED,
   type AiMode,
   type ArtworkView,
   type ArtworkKind,
@@ -19,15 +22,14 @@ import { fetchServer } from '../../app/server-gateway'
 import { AccessRequiredError, isDomainError, messageOf, NoticeError, RequestError } from '../../shared/errors'
 import { rememberMedia } from '../../shared/media/media-cache'
 import { ownProject, useAiKey } from '../../stores/ai-key'
-import { useGenerations, type GenerationPhase } from '../../stores/generations'
+import { useFinishedVideo, useGenerations, type GenerationPhase } from '../../stores/generations'
 import { gateway, onAccountChange, useSession } from '../../stores/session'
 import { refreshArtworks, rememberArtwork } from './artwork-cache'
 
 const CHECK_INTERVAL_MS = 10_000
-const MAX_WATCH_MS = 30 * 60_000
-
-// The server marks an artwork this way between accepting it and hearing back from Vertex.
-const CLAIMED = 'claimed'
+const SLOW_INTERVAL_MS = 60_000
+const USUAL_WATCH_MS = 30 * 60_000
+const MAX_WATCH_MS = 24 * 3_600_000
 
 interface Run {
   artwork: ArtworkView
@@ -42,6 +44,7 @@ onAccountChange(() => {
   runs.forEach(({ controller }) => controller.abort())
   runs.clear()
   useGenerations.setState({}, true)
+  useFinishedVideo.setState({ artwork: null })
 })
 
 const scopesFor = (mode: AiMode) =>
@@ -59,7 +62,7 @@ function drop(id: string) {
   useGenerations.setState(rest, true)
 }
 
-const pause = (signal: AbortSignal) =>
+const pause = (signal: AbortSignal, duration = CHECK_INTERVAL_MS) =>
   new Promise<void>((resolve, reject) => {
     const listeners = new AbortController()
     const end = (settle: () => void) => {
@@ -67,7 +70,7 @@ const pause = (signal: AbortSignal) =>
       listeners.abort()
       settle()
     }
-    const timer = setTimeout(() => end(resolve), CHECK_INTERVAL_MS)
+    const timer = setTimeout(() => end(resolve), duration)
     signal.addEventListener('abort', () => end(() => reject(signal.reason)), { signal: listeners.signal })
     // Timers stand still in a background tab or app, so coming back checks at once.
     document.addEventListener(
@@ -88,12 +91,13 @@ const fileName = ({ kind, created_at }: ArtworkView, { type }: Blob) =>
 async function store(run: Run) {
   const { artwork, controller, blob } = run
   show(run, 'saving')
-  run.url ??= await uploadMedia(blob!, fileName(artwork, blob!))
+  run.url ??= await uploadMedia(blob!, fileName(artwork, blob!), { kind: artwork.kind })
   controller.signal.throwIfAborted()
   rememberMedia(run.url, blob!)
   const finished = await gateway().artworks.finish(artwork.id, run.url)
   drop(artwork.id)
   rememberArtwork(finished)
+  if (finished.kind === 'video') useFinishedVideo.setState({ artwork: finished })
 }
 
 async function draw(run: Run, description: string) {
@@ -132,7 +136,9 @@ async function film(run: Run, description: string) {
 function checkVideo({ artwork, controller }: Run): Promise<Response> {
   const { signal } = controller
   if (artwork.mode === 'system') return fetchServer(`ai/artworks/${artwork.id}/check`, { signal })
-  return callAi(videoCheckCall(ownProject(), artwork.model, artwork.operation), signal)
+  return callAi(videoCheckCall(ownProject(), artwork.model, artwork.operation), signal).catch((error) => {
+    throw error instanceof RequestError && error.status === 404 ? new NoticeError(VIDEO_EXPIRED) : error
+  })
 }
 
 const isPassing = (error: unknown) =>
@@ -141,7 +147,10 @@ const isPassing = (error: unknown) =>
 async function watch(run: Run) {
   const { signal } = run.controller
   show(run, 'working')
-  for (const deadline = performance.now() + MAX_WATCH_MS; performance.now() < deadline; await pause(signal)) {
+  const startedAt = performance.now()
+  const elapsed = () => performance.now() - startedAt
+  const wait = () => pause(signal, elapsed() < USUAL_WATCH_MS ? CHECK_INTERVAL_MS : SLOW_INTERVAL_MS)
+  for (; elapsed() < MAX_WATCH_MS; await wait()) {
     const video = await checkVideo(run)
       .then(async (response) => readVideo(await response.json()))
       .catch((error) => {
@@ -153,7 +162,7 @@ async function watch(run: Run) {
     run.blob = decode(video.media)
     return store(run)
   }
-  throw new NoticeError('影片製作時間過長，請再試一次')
+  throw new NoticeError(VIDEO_EXPIRED)
 }
 
 const findLatest = async ({ dream_id, id }: ArtworkView) =>
@@ -207,11 +216,8 @@ export async function generateArtwork(dream: DreamView, kind: ArtworkKind) {
   return artwork
 }
 
-export const isWatchable = ({ kind, status, operation }: ArtworkView) =>
-  kind === 'video' && status === 'generating' && operation !== '' && operation !== CLAIMED
-
 export function resumeVideo(artwork: ArtworkView) {
-  if (runs.has(artwork.id) || !isWatchable(artwork)) return
+  if (runs.has(artwork.id) || !isWaitingForVideo(artwork)) return
   const run = createRun(artwork)
   void perform(run, () => watch(run))
 }

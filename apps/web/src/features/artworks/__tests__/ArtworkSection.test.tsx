@@ -1,5 +1,5 @@
-import type { ArtworkKind, DreamView } from '@dreamer/core'
-import { fireEvent, screen, within } from '@testing-library/react'
+import { save, type ArtworkKind, type DreamView } from '@dreamer/core'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createLocalApp, renderAt } from '../../../test/local-app'
@@ -15,7 +15,6 @@ vi.mock('../generation', () => ({
   generateArtwork,
   continueGeneration: vi.fn(),
   abandonArtwork: vi.fn(),
-  isWatchable: () => false,
   resumeVideo: vi.fn(),
 }))
 
@@ -86,6 +85,42 @@ describe('artwork section', () => {
     expect(await screen.findByText(/漫畫生成失敗/)).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: '再試一次' }))
     expect(generateArtwork).toHaveBeenCalledWith(dream, 'comic')
+  })
+
+  describe('with a lost comic', () => {
+    const lose = async () => {
+      const { id } = await finish()
+      await app.store.commit([save('artworks', { ...(await app.store.artworks.get(id))!, status: 'lost' })])
+    }
+
+    it('explains it and keeps the record when Drive still has no file', async () => {
+      await lose()
+      renderAt('/', <Section dream={{ ...dream, visibility: 'private' }} />)
+      expect(await screen.findByText('漫畫已遺失')).toBeInTheDocument()
+      expect(screen.getByText(/這個夢現在是私人的/)).toBeInTheDocument()
+      expect(screen.queryByAltText('鯨的歌的漫畫')).not.toBeInTheDocument()
+      await userEvent.click(screen.getByRole('button', { name: '重新檢查' }))
+      expect(await screen.findByText('雲端硬碟裡還是找不到這個檔案')).toBeInTheDocument()
+      await userEvent.click(screen.getByRole('button', { name: '重新生成' }))
+      expect(generateArtwork).toHaveBeenCalledWith(expect.objectContaining({ id: dream.id }), 'comic')
+    })
+
+    it('shows the comic again once Drive has the file', async () => {
+      await lose()
+      app.files.add('drive://picture')
+      renderAt('/', <Section dream={dream} />)
+      await userEvent.click(await screen.findByRole('button', { name: '重新檢查' }))
+      expect(await screen.findByAltText('鯨的歌的漫畫')).toBeInTheDocument()
+      expect(screen.queryByText('漫畫已遺失')).not.toBeInTheDocument()
+    })
+
+    it('removes the record on request', async () => {
+      await lose()
+      renderAt('/', <Section dream={dream} />)
+      await userEvent.click(await screen.findByRole('button', { name: '移除紀錄' }))
+      await waitFor(() => expect(screen.queryByText('漫畫已遺失')).not.toBeInTheDocument())
+      expect(await app.store.artworks.count()).toBe(0)
+    })
   })
 
   it('forgets a failure once a later try worked', async () => {

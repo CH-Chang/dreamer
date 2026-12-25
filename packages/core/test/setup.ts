@@ -32,10 +32,12 @@ export async function setup() {
   const clock = { now: '2026-08-10T04:00:00.000Z' }
   const store = createMemoryStore()
   const avatars = new Set<string>()
+  const files = new Set<string>()
   const app = createUsecases({
     store,
     counters: createMemoryCounters(),
     isOwnAvatar: async (userId, url) => avatars.has(`${userId} ${url}`),
+    hasFile: async (url) => files.has(url),
     createId: () => {
       const id = nextId || `id-${String(++sequence).padStart(4, '0')}`
       nextId = ''
@@ -82,7 +84,7 @@ export async function setup() {
     await store.commit([save('artworks', artwork)])
     return artwork
   }
-  return { app, store, clock, secret, open, dream, avatars, begin, draw, addArtwork }
+  return { app, store, clock, secret, open, dream, avatars, files, begin, draw, addArtwork }
 }
 
 export type Fixture = Awaited<ReturnType<typeof setup>>

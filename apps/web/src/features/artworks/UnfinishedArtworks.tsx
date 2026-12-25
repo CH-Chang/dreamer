@@ -1,11 +1,15 @@
-import type { DreamView } from '@dreamer/core'
+import { isWaitingForVideo, type DreamView } from '@dreamer/core'
+import { useState } from 'react'
 import { localTime } from '../../shared/dates'
 import { DreamPulse } from '../../shared/ui/DreamPulse'
 import { DreamButton } from '../../shared/ui/motion'
 import { ErrorText } from '../../shared/ui/Notice'
 import type { Generation } from '../../stores/generations'
 import { stateOf, type State } from './progress-state'
-import { useGenerate, useUnfinishedActions, type Progress } from './use-artworks'
+import { kindNames, useGenerate, useUnfinishedActions, type Progress } from './use-artworks'
+
+// By then most videos are done, so waiting on is a choice.
+const PATIENCE_MS = 30 * 60_000
 
 const describe = (state: State, name: string, generation: Generation | undefined) =>
   ({
@@ -30,8 +34,10 @@ function UnfinishedArtwork({ artwork, generation, dream }: Progress & { dream: D
   const { resume, abandon } = useUnfinishedActions()
   const generate = useGenerate(dream)
   const state = stateOf(artwork, generation)
-  const text = describe(state, artwork.kind === 'comic' ? '漫畫' : '影片', generation)
+  const text = describe(state, kindNames[artwork.kind], generation)
   const canResume = state === 'blocked' || state === 'unsaved'
+  const [openedAt] = useState(Date.now)
+  const isSlow = state === 'busy' && isWaitingForVideo(artwork) && openedAt - Date.parse(artwork.created_at) > PATIENCE_MS
 
   return (
     <li className="flex flex-wrap items-center gap-x-3 gap-y-2 py-3">
@@ -46,7 +52,7 @@ function UnfinishedArtwork({ artwork, generation, dream }: Progress & { dream: D
           {state === 'blocked' ? '授權並繼續' : '重新儲存'}
         </DreamButton>
       )}
-      {(canResume || state === 'interrupted') && (
+      {(canResume || isSlow || state === 'interrupted') && (
         <DreamButton
           type="button"
           size="sm"

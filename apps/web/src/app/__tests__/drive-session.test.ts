@@ -98,6 +98,48 @@ describe('Google Drive session', () => {
     await expect(readDriveMedia('drive://gone')).rejects.toThrow('找不到這個檔案')
   })
 
+  describe('a picture that left Drive', () => {
+    const passing = [401, 403, 429, 500, 503]
+
+    async function withArtwork() {
+      await connectDrive({ acceptedTerms: true })
+      await saveAiKey('a-key')
+      const { id: dreamId } = await gateway().dreams.create({ date: '2026-12-01', description: '海' })
+      const input = { dreamId, kind: 'comic', mode: 'custom', withCharacter: false, withKey: true } as const
+      const { id } = await gateway().artworks.begin(input)
+      await gateway().artworks.finish(id, 'drive://old')
+      const later = Date.now() + 11 * 60_000
+      vi.spyOn(Date, 'now').mockReturnValue(later)
+      vi.useFakeTimers({ toFake: ['Date'], now: later })
+      return { id, status: async () => (await gateway().artworks.list(dreamId))[0].status }
+    }
+
+    const answerFile = (...statuses: number[]) => {
+      const next = fetch
+      vi.stubGlobal('fetch', async (url: string, init?: RequestInit) =>
+        url.includes('/files/old') ? new Response('{}', { status: statuses.shift() ?? 200 }) : next(url, init),
+      )
+    }
+
+    afterEach(() => void vi.useRealTimers())
+
+    it('is marked lost after two answers and comes back on request', async () => {
+      const { id, status } = await withArtwork()
+      answerFile(404, 404, 404)
+      await expect(readDriveMedia('drive://old')).rejects.toMatchObject({ code: 'not-found', reason: 'gone' })
+      expect(await status()).toBe('lost')
+      await expect(gateway().artworks.restore(id)).rejects.toThrow('還是找不到')
+      expect(await gateway().artworks.restore(id)).toMatchObject({ status: 'done' })
+    })
+
+    it('is not assumed after another error or a single 404', async () => {
+      const { status } = await withArtwork()
+      answerFile(403, 429, 500, 404, 200, ...passing.slice(1).flatMap((code) => [404, code]))
+      for (let count = 0; count < 8; count++) await expect(readDriveMedia('drive://old')).rejects.toThrow('暫時無法使用')
+      expect(await status()).toBe('done')
+    })
+  })
+
   it('keeps the AI key over a reload for the same account only, and drops it on signing out', async () => {
     const { indexedDB, records } = createFakeIndexedDb()
     vi.stubGlobal('indexedDB', indexedDB)

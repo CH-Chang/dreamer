@@ -4,6 +4,7 @@ import { LoadError } from '../../shared/ui/Notice'
 import './artworks.css'
 import { ArtworkViewer } from './ArtworkViewer'
 import { GenerateButton } from './GenerateButton'
+import { LostArtworks } from './LostArtworks'
 import { stateOf } from './progress-state'
 import { UnfinishedArtworks } from './UnfinishedArtworks'
 import type { useArtworks } from './use-artworks'
@@ -15,7 +16,7 @@ interface Props {
 }
 
 export function ArtworkSection({ dream, isOwner, artworks }: Props) {
-  const { finished, unfinished, loaded, error, reload } = artworks
+  const { finished, lost, unfinished, loaded, error, reload } = artworks
   const isBusy = unfinished.some(({ artwork, generation }) => stateOf(artwork, generation) === 'busy')
 
   return (
@@ -31,10 +32,11 @@ export function ArtworkSection({ dream, isOwner, artworks }: Props) {
         </div>
       )}
       {!loaded && error != null && <LoadError error={error} onRetry={reload} />}
+      {isOwner && lost.length > 0 && <LostArtworks artworks={lost} dream={dream} />}
       {isOwner && unfinished.length > 0 && <UnfinishedArtworks items={unfinished} dream={dream} />}
       {isOwner && (
         <div className="space-y-3 text-center">
-          {loaded && !finished.length && !unfinished.length && (
+          {loaded && !finished.length && !unfinished.length && !lost.length && (
             <p className="text-label text-fore-dim">把這個夢畫成漫畫，或拍成短片。</p>
           )}
           <GenerateButton dream={dream} />

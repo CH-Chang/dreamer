@@ -4,6 +4,7 @@ import { useLocation } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { DreamView } from '@dreamer/core'
 import { createLocalApp, renderAt } from '../../../test/local-app'
+import { forgetPublicDream } from '../../public-dreams/public-dreams'
 import { excerptOf } from '../excerpt'
 import FeedPage from '../FeedPage'
 
@@ -54,6 +55,15 @@ describe('feed', () => {
     openFeed(`?dream=${dreams[2].id}`)
     const list = await pager('甲')
     await waitFor(() => expect(list.scrollTop).toBe(2 * HEIGHT))
+  })
+
+  it('stays on the dream on screen when an earlier one leaves', async () => {
+    openFeed(`?dream=${dreams[2].id}`)
+    const list = await pager('甲')
+    await waitFor(() => expect(list.scrollTop).toBe(2 * HEIGHT))
+    act(() => forgetPublicDream(dreams[0].id))
+    expect(list.scrollTop).toBe(HEIGHT)
+    expect(screen.getByRole('region', { name: '丙' }).querySelector('[data-current]')).not.toBeNull()
   })
 
   it('stays on the dream while a sheet is open', async () => {

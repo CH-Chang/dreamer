@@ -1,6 +1,7 @@
 import { fetchServer } from '../../app/server-gateway'
 import { useConnection } from '../../stores/connection'
 import { onAccountChange } from '../../stores/session'
+import { isDomainError } from '../errors'
 
 type Progress = (ratio: number) => void
 
@@ -15,6 +16,12 @@ const MAX_CACHE_BYTES = 200 * 1024 * 1024
 const cache = new Map<string, CacheEntry>()
 
 onAccountChange(() => cache.clear())
+
+const goneListeners = new Set<(driveUrl: string) => void>()
+
+export const onMediaGone = (listener: (driveUrl: string) => void) => void goneListeners.add(listener)
+
+export const isGone = (error: unknown) => isDomainError(error, 'not-found') && error.reason === 'gone'
 
 const read = async (driveUrl: string): Promise<Response> =>
   useConnection.getState().mode === 'drive'
@@ -65,8 +72,9 @@ export function loadMedia(driveUrl: string, onProgress?: Progress): Promise<Blob
         started.size = size
         trim()
       },
-      () => {
+      (error) => {
         if (cache.get(driveUrl) === started) cache.delete(driveUrl)
+        if (isGone(error)) goneListeners.forEach((listener) => listener(driveUrl.split('?')[0]))
       },
     )
   }

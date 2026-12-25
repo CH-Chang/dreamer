@@ -6,6 +6,7 @@ import {
   isDreamKind,
   isVisibility,
   requireDate,
+  requirePastDate,
   requireString,
   requireText,
   requireTexts,
@@ -162,11 +163,12 @@ export function createDreamUsecases({ store, createId, now }: Dependencies) {
 
     async create(viewer: Viewer, input: DreamInput): Promise<DreamView> {
       const { id: user_id, default_visibility } = await requireUser(store, viewer)
-      const time = now().toISOString()
+      const startedAt = now()
+      const time = startedAt.toISOString()
       const blank: Dream = {
         id: createId(),
         user_id,
-        date: requireDate(input.date),
+        date: requirePastDate(input.date, startedAt),
         kind: 'night',
         title: '',
         title_candidates: [],

@@ -53,8 +53,15 @@ describe('access', () => {
   })
 })
 
+it('refuses a date in the future, with a day for time zones', async () => {
+  const { dream } = fixture
+  await expect(dream('private', '2026-08-11')).resolves.toMatchObject({ date: '2026-08-11' })
+  await rejects(dream('private', '2026-08-12'), 'invalid')
+})
+
 it('counts months from 1 and keeps their first and last day', async () => {
-  const { app, dream } = fixture
+  const { app, clock, dream } = fixture
+  clock.now = '2026-09-01T04:00:00.000Z'
   await dream('private', '2026-07-31')
   await dream('private', '2026-08-31')
   await dream('private', '2026-09-01')
@@ -150,7 +157,7 @@ describe('feed', () => {
     const { app, clock, dream } = fixture
     for (let day = 1; day <= 23; day++) await dream('public', `2026-07-${String(day).padStart(2, '0')}`)
     clock.now = '2026-08-12T00:00:00.000Z'
-    const newest = await dream('public', '2026-08-12')
+    const newest = await dream('public', '2026-08-11')
 
     const seen: string[] = []
     let cursor: string | null = null

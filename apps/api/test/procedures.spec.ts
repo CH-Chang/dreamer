@@ -47,7 +47,7 @@ describe('procedures', () => {
   it('exposes only listed methods', async () => {
     const { post, signIn } = createHarness()
     const alice = await signIn('alice')
-    const serverOnly = ['claim', 'setSystemOperation', 'getOperation', 'canView'].map((name) => `artworks/${name}`)
+    const serverOnly = ['claim', 'setSystemOperation', 'getOperation', 'canView', 'markLost'].map((name) => `artworks/${name}`)
     for (const path of [...serverOnly, 'rateLimits/takeText', 'users/signIn', 'users/linkIdentity', 'users/unlinkIdentity', 'users/get', 'constructor/name', 'dreams/toString', 'dreams/__proto__']) {
       expect((await post(path, [], alice)).status, path).toBe(404)
     }

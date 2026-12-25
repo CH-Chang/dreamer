@@ -3,6 +3,7 @@ import { DomainError } from '../domain/errors'
 import { requireText } from '../domain/validation'
 import { remove, save, type Store } from '../ports/store'
 import {
+  canViewArtwork,
   forbidden,
   notFound,
   readAuthors,
@@ -62,7 +63,7 @@ export function createCommentUsecases({ store, createId, now }: Dependencies) {
   const requireTargetDream = async (viewer: Viewer, type: CommentTarget, id: string): Promise<Dream> => {
     if (type === 'dream') return requireViewableDream(store, viewer, id)
     const artwork = await store.artworks.get(id)
-    if (artwork?.kind !== type) throw notFound('作品')
+    if (artwork?.kind !== type || !canViewArtwork(viewer, artwork)) throw notFound('作品')
     return requireViewableDream(store, viewer, artwork.dream_id, '作品')
   }
 

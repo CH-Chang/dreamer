@@ -72,6 +72,14 @@ googleRoutes.post('/e2e/script', async (c) => {
   google.script(key, outcomes)
   return c.body(null, 204)
 })
+// Makes a finished work old enough to be missed when its file is gone.
+googleRoutes.post('/e2e/age', async (c) => {
+  const { url } = await c.req.json()
+  const artworks = await store.artworks.find({ where: { url } })
+  const updated_at = new Date(Date.now() - 3_600_000).toISOString()
+  await store.commit(artworks.map((artwork) => save('artworks', { ...artwork, updated_at })))
+  return c.body(null, 204)
+})
 googleRoutes.all('/e2e/google', async (c) =>
   google
     .fetch(c.req.query('url')!, {

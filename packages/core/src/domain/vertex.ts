@@ -24,6 +24,7 @@ export type VideoState =
 
 const HOST = 'aiplatform.googleapis.com'
 export const GEMINI_API = 'https://generativelanguage.googleapis.com/v1beta'
+export const VIDEO_EXPIRED = '影片的製作結果已經過期，Google 不再保留它，請再生成一次'
 const VIDEO_FAILED = '影片生成失敗'
 const VIDEO_REFUSED = 'AI 沒有產生影片，內容可能未通過安全檢查，請調整夢境內容後再試'
 const LIST_MARKER = /^(?:[（(]?\d{1,2}(?:[、)）．]|[.:：](?!\d))|[*•]\s+|-(?!\d))/

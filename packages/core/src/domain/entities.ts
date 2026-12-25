@@ -4,7 +4,8 @@ export type AiMode = 'system' | 'custom'
 export type Visibility = 'public' | 'private'
 export type DreamKind = 'night' | 'nap'
 export type ArtworkKind = 'comic' | 'video'
-export type ArtworkStatus = 'generating' | 'done' | 'failed'
+// A lost work is one whose file is gone from the Drive of its owner.
+export type ArtworkStatus = 'generating' | 'done' | 'failed' | 'lost'
 export type ModelKind = 'text' | ArtworkKind
 export type ModelOption = 'size' | 'ratio' | 'seconds' | 'resolution' | 'sound'
 export type ModelOptions = Partial<Record<ModelOption, string>>

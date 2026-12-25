@@ -87,6 +87,14 @@ export async function scriptGoogle(request: APIRequestContext, key: string, outc
   await request.post('/e2e/script', { data: { key, outcomes } })
 }
 
+export async function loseFromDrive(request: APIRequestContext, name: string, fileId: string) {
+  await request.post('/e2e/age', { data: { url: `drive://${fileId}` } })
+  await request.delete('/e2e/google', {
+    params: { url: `${drive}/${fileId}` },
+    headers: { Authorization: `Bearer ${driveToken(name)}` },
+  })
+}
+
 export async function uploadToDrive(
   request: APIRequestContext,
   name: string,

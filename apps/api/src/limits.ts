@@ -12,7 +12,7 @@ export const ratesPerMinute: Record<Rate, number> = { address: 300, session: 20,
 
 const dailyWrites: Record<string, number> = { 'dreams/create': 100, 'comments/create': 200, 'artworks/begin': 100 }
 
-export const isWrite = (method: string) => /^(create|update|delete|save|begin|finish|fail|setOperation|exportData)/.test(method)
+export const isWrite = (method: string) => /^(create|update|delete|save|begin|finish|fail|restore|setOperation|exportData)/.test(method)
 
 export const createCounterRates =
   (counters: Counters, now: () => Date): CheckRate =>

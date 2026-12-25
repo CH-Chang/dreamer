@@ -21,8 +21,9 @@ async function createSlowHarness() {
     },
     async batch(statements) {
       await lag()
-      await driver.batch(statements)
+      const answers = await driver.batch(statements)
       await lag()
+      return answers
     },
   }
   const harness = createHarness({ store: createSqlStore(slow), counters: createSqlCounters(slow) })

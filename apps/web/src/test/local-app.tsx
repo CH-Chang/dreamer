@@ -17,8 +17,16 @@ export function createLocalApp(store: Store = createMemoryStore()) {
   useSession.getState().close()
   let count = 0
   // Every record gets its own second, so lists keep the order in which things were made.
-  const now = () => new Date(Date.UTC(2026, 11, 1) + ++count * 1000)
-  const usecases = createUsecases({ store, counters: createMemoryCounters(), createId: () => `id-${++count}`, now })
+  const openedAt = Date.now()
+  const now = () => new Date(openedAt + ++count * 1000)
+  const files = new Set<string>()
+  const usecases = createUsecases({
+    store,
+    counters: createMemoryCounters(),
+    createId: () => `id-${++count}`,
+    now,
+    hasFile: async (url) => files.has(url),
+  })
   const ids = new Map<string, string>()
   const as = (name: string) => createLocalGateway(usecases, ids.get(name)!)
 
@@ -40,6 +48,7 @@ export function createLocalApp(store: Store = createMemoryStore()) {
 
   return {
     store,
+    files,
     as,
     register,
     async signIn(name: string) {
@@ -53,6 +62,8 @@ export function createLocalApp(store: Store = createMemoryStore()) {
       useSession.setState({ gateway: createLocalGateway(usecases, null) })
     },
     claim: (name: string, artworkId: string) => usecases.artworks.claim(ids.get(name)!, artworkId),
+    startVideo: (name: string, artworkId: string) =>
+      usecases.artworks.setSystemOperation(ids.get(name)!, artworkId, 'operations/1'),
     dream: (name: string, input: Partial<DreamInput> = {}): Promise<DreamView> =>
       as(name).dreams.create({ date: '2026-12-01', description: '海底的月亮', visibility: 'public', ...input }),
   }

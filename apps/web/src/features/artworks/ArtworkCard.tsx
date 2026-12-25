@@ -1,5 +1,6 @@
 import type { ArtworkView } from '@dreamer/core'
 import { useEffect, useRef, useState } from 'react'
+import { isGone } from '../../shared/media/media-cache'
 import { PhaseRow, TarotCard } from '../../shared/motifs'
 import { sceneBus } from '../../shared/scene/sceneBus'
 import { DreamPulse } from '../../shared/ui/DreamPulse'
@@ -32,6 +33,7 @@ export function ArtworkCard({ artwork, title, paused, onEnlarge }: Props) {
     sceneBus.pulse(card.left + card.width / 2, card.top + card.height / 2, 1.6)
   }
 
+  if (isGone(file.error) && !artwork.is_mine) return null
   if (file.error) {
     return (
       <div className="dream-card dream-card-error">

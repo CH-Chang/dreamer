@@ -1,4 +1,4 @@
-import { save, type Change, type EntityName, type Repository, type Store } from '@dreamer/core'
+import { save, type Change, type EntityName, type Replacement, type Repository, type Store } from '@dreamer/core'
 import { createCollections } from '../memory'
 import { assertUnique } from '../unique'
 import type { GoogleRequest } from './client'
@@ -142,13 +142,17 @@ export function createSheetsStore(request: GoogleRequest, spreadsheetId: string,
     return known
   }
 
-  const write = async (changes: Change[], before?: Entity) => {
+  const write = async (changes: Change[], replacements: readonly Replacement[] = []) => {
     const titles = sheetTitles.filter((title) => changes.some((change) => isStoredIn(title, change)))
     tabs ??= prepareSpreadsheet(request, spreadsheetId)
     try {
       const prepared = await tabs
       const values = await readTabs(request, spreadsheetId, titles)
-      if (before && !isStored(titles[0], values[0], before)) {
+      const isUnchanged = replacements.every(({ collection, before }) => {
+        const index = titles.findIndex((title) => isStoredIn(title, save(collection, before)))
+        return isStored(titles[index], values[index], before as unknown as Entity)
+      })
+      if (!isUnchanged) {
         snapshot = null
         return false
       }
@@ -173,8 +177,8 @@ export function createSheetsStore(request: GoogleRequest, spreadsheetId: string,
     }
   }
 
-  const enqueue = (changes: Change[], before?: Entity) => {
-    const run = writes.then(() => write(changes, before))
+  const enqueue = (changes: Change[], replacements?: readonly Replacement[]) => {
+    const run = writes.then(() => write(changes, replacements))
     writes = run.catch(() => {})
     return run
   }
@@ -186,6 +190,7 @@ export function createSheetsStore(request: GoogleRequest, spreadsheetId: string,
       const latest = new Map(changes.map((change) => [`${change.collection} ${keyOfChange(change)}`, change]))
       await enqueue([...latest.values()])
     },
-    replace: (collection, before, after) => enqueue([save(collection, after)], before as unknown as Entity),
+    replace: (replacements, added = []) =>
+      enqueue([...replacements.map(({ collection, after }) => save(collection, after)), ...added], replacements),
   }
 }

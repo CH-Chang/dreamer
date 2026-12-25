@@ -6,6 +6,7 @@ import { useCapabilities, useConnection } from '../../stores/connection'
 import { useSession } from '../../stores/session'
 import { BackToMe } from '../me/BackToMe'
 import { MicrophoneSetting } from '../microphone/MicrophoneSetting'
+import { StoragePlace } from '../storage-place/StoragePlace'
 import { AccountDeletion, DataDownload, DriveDeletion, SignedInDevices, SignInMethods } from './AccountPanel'
 import { AiSettings } from './AiSettings'
 import { ConnectionTest } from './ConnectionTest'
@@ -34,6 +35,7 @@ export default function SettingsPage() {
           <ModelSettings withKey={withKey} />
         </Suspense>
       )}
+      <StoragePlace />
       <SignInMethods />
       {mode === 'server' && <SignedInDevices />}
       {mode === 'server' && <ConnectionTest />}

@@ -45,6 +45,8 @@ it('shows no email or user id of another person in any answer', async () => {
     ['dreams/update', [open.id, { title: 'x' }]],
     ['comments/update', [commentId, 'x']],
     ['artworks/finish', [artwork.id, 'drive://x']],
+    ['artworks/restore', [artwork.id]],
+    ['artworks/delete', [artwork.id]],
     ['users/update', [{ handle: 'alice' }]],
     ['users/deleteAccount', ['alice']],
   )

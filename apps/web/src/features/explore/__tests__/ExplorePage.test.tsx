@@ -1,3 +1,4 @@
+import { DomainError } from '@dreamer/core'
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { Route, Routes, useNavigate } from 'react-router-dom'
@@ -11,7 +12,8 @@ function Back() {
   return <button onClick={() => navigate(-1)}>返回</button>
 }
 
-vi.mock('../../../app/server-gateway', () => ({ fetchServer: async () => new Response('picture') }))
+const fetchServer = vi.hoisted(() => vi.fn())
+vi.mock('../../../app/server-gateway', () => ({ fetchServer }))
 
 const openExplore = () =>
   renderAt(
@@ -24,6 +26,7 @@ const openExplore = () =>
 
 describe('explore', () => {
   beforeEach(async () => {
+    fetchServer.mockReset().mockImplementation(async () => new Response('picture'))
     const app = createLocalApp()
     await app.signIn('ann')
     const drawn = await app.dream('ann', { title: '有漫畫' })
@@ -78,6 +81,14 @@ describe('explore', () => {
     openExplore()
     const tile = await screen.findByRole('link', { name: '有漫畫 漫畫' })
     await waitFor(() => expect(tile).toHaveTextContent('海底的月亮'))
+  })
+
+  it('lets a dream whose picture is gone leave without a word', async () => {
+    fetchServer.mockRejectedValue(new DomainError('not-found', '找不到媒體', 'gone'))
+    openExplore()
+    expect(await screen.findByRole('link', { name: /只有字/ })).toBeInTheDocument()
+    await waitFor(() => expect(screen.queryByRole('link', { name: /有漫畫/ })).not.toBeInTheDocument())
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 
   it('leads to the people who dreamt', async () => {

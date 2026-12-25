@@ -7,10 +7,9 @@ import { ErrorText } from '../../shared/ui/Notice'
 import { ArtworkCard } from './ArtworkCard'
 import { MediaFrame } from './MediaFrame'
 import { useArtworkFile } from './use-artwork-file'
+import { kindNames } from './use-artworks'
 
 const STRIP_RATIO = 2.2
-
-const kindNames = { comic: '漫畫', video: '影片' }
 
 export function ArtworkViewer({ artworks, title }: { artworks: ArtworkView[]; title: string }) {
   const [index, setIndex] = useState(0)

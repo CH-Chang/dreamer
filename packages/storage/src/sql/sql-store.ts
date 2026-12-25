@@ -1,4 +1,4 @@
-import type { Change, Entities, EntityName, Filter, GroupKey, Query, Repository, Store } from '@dreamer/core'
+import type { Change, Entities, EntityName, Filter, GroupKey, Query, Replacement, Repository, Store } from '@dreamer/core'
 import { uniqueRules } from '../unique'
 import type { SqlDriver, SqlRow, SqlStatement, SqlValue } from './driver'
 import { columnsOf, type ColumnType } from './schema'
@@ -137,7 +137,7 @@ class SqlRepository<K extends EntityName> implements Repository<Entities[K]> {
   }
 }
 
-function toStatement({ type, collection }: Change, values: string[]): SqlStatement {
+function toStatement({ type, collection }: Change, values: string[], condition: string): SqlStatement {
   const table = quote(collection)
   const params = [`[${values.join(',')}]`]
   if (type === 'remove') return { sql: `DELETE FROM ${table} WHERE "id" IN (SELECT value FROM json_each(?))`, params }
@@ -145,13 +145,13 @@ function toStatement({ type, collection }: Change, values: string[]): SqlStateme
   const cells = names.map((_, index) => `value ->> ${index}`)
   const updates = names.filter((name) => name !== '"id"').map((name) => `${name} = excluded.${name}`)
   return {
-    sql: `INSERT INTO ${table} (${names.join(', ')}) SELECT ${cells.join(', ')} FROM json_each(?) WHERE true ON CONFLICT ("id") DO UPDATE SET ${updates.join(', ')}`,
+    sql: `INSERT INTO ${table} (${names.join(', ')}) SELECT ${cells.join(', ')} FROM json_each(?) WHERE ${condition} ON CONFLICT ("id") DO UPDATE SET ${updates.join(', ')}`,
     params,
   }
 }
 
 // D1 limits the queries of one request and the size of one parameter.
-function toStatements(changes: readonly Change[]): SqlStatement[] {
+function toStatements(changes: readonly Change[], condition = 'true'): SqlStatement[] {
   const groups: { change: Change; values: string[]; length: number }[] = []
   for (const change of changes) {
     const value = JSON.stringify(
@@ -169,7 +169,35 @@ function toStatements(changes: readonly Change[]): SqlStatement[] {
       groups.push({ change, values: [value], length: value.length })
     }
   }
-  return groups.map(({ change, values }) => toStatement(change, values))
+  return groups.map(({ change, values }) => toStatement(change, values, condition))
+}
+
+// Holds while the statement before it, in the same batch, changed a row.
+const FOLLOWS = 'changes() > 0'
+
+const isStored = (collection: EntityName) =>
+  Object.keys(columnsOf(collection)).map((column) => `${quote(column)} IS ?`).join(' AND ')
+
+const valuesOf = (collection: EntityName, entity: object) => Object.values(toSqlRow(collection, entity))
+
+// The first statement checks every row, and each later one follows the one before.
+const toUpdate = ({ collection, before, after }: Replacement, index: number, all: readonly Replacement[]): SqlStatement => {
+  const columns = Object.keys(columnsOf(collection)).map((column) => `${quote(column)} = ?`)
+  const update = `UPDATE ${quote(collection)} SET ${columns.join(', ')} WHERE`
+  if (index) return { sql: `${update} "id" = ? AND ${FOLLOWS}`, params: [...valuesOf(collection, after), before.id] }
+  const others = all.slice(1)
+  const conditions = [
+    isStored(collection),
+    ...others.map((other) => `EXISTS (SELECT 1 FROM ${quote(other.collection)} WHERE ${isStored(other.collection)})`),
+  ]
+  return {
+    sql: `${update} ${conditions.join(' AND ')} RETURNING "id"`,
+    params: [
+      ...valuesOf(collection, after),
+      ...valuesOf(collection, before),
+      ...others.flatMap((other) => valuesOf(other.collection, other.before)),
+    ],
+  }
 }
 
 export const createSqlStore = (driver: SqlDriver): Store => ({
@@ -193,12 +221,8 @@ export const createSqlStore = (driver: SqlDriver): Store => ({
       throw rule ? rule.taken() : error
     }
   },
-  async replace(collection, before, after) {
-    const columns = Object.keys(columnsOf(collection)).map(quote)
-    const sql = `UPDATE ${quote(collection)} SET ${columns.map((column) => `${column} = ?`).join(', ')} WHERE ${columns
-      .map((column) => `${column} IS ?`)
-      .join(' AND ')} RETURNING "id"`
-    const params = [after, before].flatMap((entity) => Object.values(toSqlRow(collection, entity)))
-    return (await driver.all({ sql, params })).length > 0
+  async replace(replacements, added = []) {
+    const [replaced] = await driver.batch([...replacements.map(toUpdate), ...toStatements(added, FOLLOWS)])
+    return replaced.length > 0
   },
 })

@@ -63,6 +63,13 @@ export function requireDate(value: unknown): string {
   return value as string
 }
 
+// One day ahead covers every time zone.
+export function requirePastDate(value: unknown, now: Date): string {
+  const date = requireDate(value)
+  if (Date.parse(date) > now.getTime() + 86_400_000) throw invalid('日期不可晚於今天')
+  return date
+}
+
 export function requireCount(value: unknown, label: string): number {
   if (!Number.isInteger(value) || (value as number) < 0) throw invalid(`${label}必須是不小於 0 的整數`)
   return value as number

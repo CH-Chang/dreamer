@@ -26,8 +26,14 @@ const headersFor = (type: string, maxAge: number): Record<string, string> => ({
 
 const notFound = () => new ApiError(404, '找不到媒體')
 
+// The same answer for a file that is gone and one that is not for this viewer.
+export class MissingMediaError extends ApiError {
+  constructor() {
+    super(404, '找不到媒體', { reason: 'gone' })
+  }
+}
+
 function driveError(status: number) {
-  if (status === 404) return notFound()
   if (status === 416) return new ApiError(416, '媒體範圍不正確')
   console.error(`Drive responded with ${status}`)
   return new ApiError(502, '無法讀取媒體，請稍後再試')
@@ -49,6 +55,17 @@ export function createMediaClient({ getAccessToken }: ServiceAccount, fetcher: t
       headers: { ...headers, ...(await authorization()) },
     })
 
+  async function exists(id: string): Promise<boolean> {
+    const response = await askDrive(id, 'fields=id')
+    await response.body?.cancel()
+    if (!response.ok && response.status !== 404) throw driveError(response.status)
+    return response.ok
+  }
+
+  // One stray 404 must not count as a lost file, so Drive is asked again.
+  const failure = async (id: string, status: number) =>
+    status === 404 && !(await exists(id)) ? new MissingMediaError() : driveError(status)
+
   async function read(id: string, range = ''): Promise<MediaStream> {
     const response = await askDrive(id, 'alt=media', rangePattern.test(range) ? { Range: range } : {})
     const { status, body } = response
@@ -66,14 +83,14 @@ export function createMediaClient({ getAccessToken }: ServiceAccount, fetcher: t
     }
 
     await body?.cancel()
-    throw response.ok ? new ApiError(415, '不支援的媒體格式') : driveError(status)
+    throw response.ok ? new ApiError(415, '不支援的媒體格式') : await failure(id, status)
   }
 
   async function readThumbnail(id: string): Promise<MediaStream> {
     const response = await askDrive(id, 'fields=mimeType,thumbnailLink')
     if (!response.ok) {
       await response.body?.cancel()
-      throw driveError(response.status)
+      throw await failure(id, response.status)
     }
     const { mimeType, thumbnailLink } = (await response.json()) as { mimeType?: string; thumbnailLink?: string }
     const url = thumbnailUrl(thumbnailLink)
@@ -101,5 +118,5 @@ export function createMediaClient({ getAccessToken }: ServiceAccount, fetcher: t
     return isMediaType(mimeType) && mimeType.startsWith('image/') && properties?.dreamerAvatar === userId
   }
 
-  return { read, readThumbnail, isAvatarOf }
+  return { read, readThumbnail, exists, isAvatarOf }
 }

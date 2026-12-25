@@ -12,7 +12,8 @@ E2E 檔案在 `apps/web/e2e`，省略 `.e2e.ts`。單元測試在各套件的 `t
 | 類別與標籤 | `ui/journal`、`ui/composing`、`ui/dreams` | 別人只看得到公開夢境的類別 |
 | 搜尋 | `ui/search`、`ui/composing` | 無法辨識的日期 |
 | 漫畫 | `ui/admin`、`harness/artworks`、`harness/media` | 失敗後重試、重新儲存、放大檢視 |
-| 影片，離開後繼續與下載 | `ui/journal`、`harness/artworks` | 30 分鐘逾時 |
+| 影片，離開後繼續、完成通知與下載 | `ui/journal`、`harness/artworks` | 30 分鐘與 24 小時逾時、過期的結果 |
+| 從 Drive 消失的作品 | `ui/lost-works`、`harness/media` | 各種錯誤都不標記、恢復作品、Google Drive 模式 |
 | 自己的金鑰與 GCP 專案、引導 | `standalone/models` | 在伺服器模式切換 AI 模式 |
 | 額度與全站上限 | `ui/admin`、`harness/artworks` | 同時送出的請求、重新註冊、台北時間的日與月、「我的」的剩餘次數 |
 | 探索的影片與文字篩選、載入更多、返回原位 | `ui/browsing`、`ui/visitor` | 讀不到的圖片 |
@@ -31,4 +32,4 @@ E2E 檔案在 `apps/web/e2e`，省略 `.e2e.ts`。單元測試在各套件的 `t
 | 選擇連線方式、Google Drive 模式 | `standalone/connection`、`standalone/models` | 試算表的讀寫 |
 | App 的返回、離開確認、原生登入 | | `platform/native`，實機操作需人工確認 |
 
-沒有自動測試的有：未來日期不能選取、漫畫篩選、命名 10 秒逾時、大頭照縮小、探索圖磚的滑鼠預覽、App 的系統分享選單。
+沒有自動測試的有：月曆的未來日期不能選取、漫畫篩選、命名 10 秒逾時、大頭照縮小、探索圖磚的滑鼠預覽、App 的系統分享選單。

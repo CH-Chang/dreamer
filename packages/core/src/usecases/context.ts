@@ -1,4 +1,4 @@
-import type { Dream, User } from '../domain/entities'
+import type { Artwork, Dream, User } from '../domain/entities'
 import { DomainError } from '../domain/errors'
 import { isHandle, normalizeHandle } from '../domain/handles'
 import type { Counters } from '../ports/counters'
@@ -13,6 +13,8 @@ export interface Dependencies {
   now: () => Date
   // Tells whether this person uploaded the file to be the own picture.
   isOwnAvatar?: (userId: string, driveUrl: string) => Promise<boolean>
+  // Asks the Drive that holds the works.
+  hasFile?: (driveUrl: string) => Promise<boolean>
   // The store belongs to one person, so nobody has to be an admin.
   isPersonal?: boolean
 }
@@ -60,6 +62,8 @@ export async function requireAdmin(store: Store, viewer: Viewer): Promise<void> 
 }
 
 export const canViewDream = (viewer: Viewer, dream: Dream) => dream.visibility === 'public' || dream.user_id === viewer
+
+export const canViewArtwork = (viewer: Viewer, { status, user_id }: Artwork) => status !== 'lost' || user_id === viewer
 
 export async function requireViewableDream(store: Store, viewer: Viewer, id: string, label = '夢境'): Promise<Dream> {
   const dream = await store.dreams.get(id)

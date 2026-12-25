@@ -82,6 +82,107 @@ describe('media', () => {
   })
 })
 
+describe('a file that left Drive', () => {
+  const missing = () => new Response('', { status: 404 })
+
+  async function withOldFile(visibility: Dream['visibility'] = 'public') {
+    const harness = await withFile(visibility)
+    const [artwork] = await harness.store.artworks.find()
+    const old = { ...artwork, updated_at: new Date(Date.now() - 11 * 60_000).toISOString() }
+    await harness.saveArtwork(old)
+    const state = async () => [
+      (await harness.store.artworks.get(artwork.id))!.status,
+      (await harness.store.dreams.get(artwork.dream_id))!.visibility,
+    ]
+    return { ...harness, artwork: old, state }
+  }
+
+  it('makes its dream private and is not asked for again', async () => {
+    for (const path of ['media/file-1', 'media/file-1?size=thumb']) {
+      const { get, call, upstream, calls, alice, artwork, state } = await withOldFile()
+      upstream.respond = missing
+      const response = await get(path)
+      expect(response.status).toBe(404)
+      expect(await response.json()).toMatchObject({ reason: 'gone' })
+      expect(await state()).toEqual(['lost', 'private'])
+      expect(calls).toHaveLength(2)
+
+      for (const viewer of [undefined, alice]) expect((await get(path, viewer)).status).toBe(404)
+      expect(calls).toHaveLength(2)
+      expect(await call('dreams/history', [artwork.dream_id], alice)).toMatchObject([{ changes: { lost: { from: 'comic' } } }])
+    }
+  })
+
+  it('is never assumed after another error', async () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const { get, upstream, state } = await withOldFile()
+    const answers = [
+      ...[400, 401, 403, 416, 429, 500, 502, 503].map((status) => () => new Response('', { status })),
+      () => new Response('', { headers: { 'Content-Type': 'text/html' } }),
+      () => {
+        throw new TypeError('fetch failed')
+      },
+    ]
+    for (const answer of answers) {
+      upstream.respond = answer
+      for (const path of ['media/file-1', 'media/file-1?size=thumb']) await get(path)
+      expect(await state()).toEqual(['done', 'public'])
+    }
+    log.mockRestore()
+  })
+
+  it('needs a second answer that says the same', async () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const { get, upstream, calls, state } = await withOldFile()
+    for (const status of [200, 401, 403, 429, 500]) {
+      calls.length = 0
+      upstream.respond = () => (calls.length === 1 ? missing() : new Response('{}', { status }))
+      expect((await get('media/file-1')).status).toBe(502)
+      expect(calls).toHaveLength(2)
+      expect(await state()).toEqual(['done', 'public'])
+    }
+    log.mockRestore()
+  })
+
+  it('is not assumed with a service account that cannot sign in', async () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const { store, state } = await withOldFile()
+    const broken = createHarness({
+      store,
+      serviceAccount: { email: '', getAccessToken: () => Promise.reject(new Error('invalid_grant')) },
+    })
+    expect((await broken.get('media/file-1')).status).toBe(500)
+    expect(await state()).toEqual(['done', 'public'])
+    log.mockRestore()
+  })
+
+  it('is left alone just after the work was finished', async () => {
+    const { get, upstream, store } = await withFile('public')
+    upstream.respond = missing
+    expect((await get('media/file-1')).status).toBe(404)
+    expect(await store.artworks.find()).toMatchObject([{ status: 'done' }])
+  })
+
+  it('is not a video that only lacks a preview', async () => {
+    const { get, upstream, state } = await withOldFile()
+    upstream.respond = () => Response.json({ mimeType: 'video/mp4' })
+    const response = await get('media/file-1?size=thumb')
+    expect(response.status).toBe(404)
+    expect(await response.json()).not.toHaveProperty('reason')
+    expect(await state()).toEqual(['done', 'public'])
+  })
+
+  it('comes back when the author checks again and Drive answers', async () => {
+    const { get, post, upstream, alice, artwork, state } = await withOldFile()
+    upstream.respond = missing
+    await get('media/file-1')
+    expect((await post('artworks/restore', [artwork.id], alice)).status).toBe(409)
+    upstream.respond = () => new Response('', { status: 200 })
+    expect((await post('artworks/restore', [artwork.id], alice)).status).toBe(200)
+    expect(await state()).toEqual(['done', 'private'])
+  })
+})
+
 describe('profile pictures', () => {
   async function choose(answer: () => Response) {
     const harness = createHarness()

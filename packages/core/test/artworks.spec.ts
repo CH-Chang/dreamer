@@ -133,6 +133,125 @@ describe('run', () => {
   })
 })
 
+it('waits a day for a video that Google is making, but not for an unclaimed one', async () => {
+  const { app, open, clock, begin } = fixture
+  const { id } = await begin({ kind: 'video' })
+  await app.artworks.claim(OWNER, id)
+  await app.artworks.setSystemOperation(OWNER, id, 'operations/1')
+  const claimed = await begin({ kind: 'video' })
+  await app.artworks.claim(OWNER, claimed.id)
+  await begin({ kind: 'video' })
+  const statuses = async () => {
+    const works = await app.artworks.list(OWNER, open.id)
+    return ['operations/1', 'claimed', ''].map((operation) => works.find((work) => work.operation === operation)!.status)
+  }
+  const start = Date.parse(clock.now)
+  clock.now = new Date(start + 30 * 60_000).toISOString()
+  expect(await statuses()).toEqual(['generating', 'failed', 'failed'])
+  clock.now = new Date(start + 24 * 3_600_000 - 1).toISOString()
+  expect(await app.artworks.getOperation(OWNER, id)).toMatchObject({ operation: 'operations/1' })
+  clock.now = new Date(start + 24 * 3_600_000).toISOString()
+  expect(await statuses()).toEqual(['failed', 'failed', 'failed'])
+  await rejects(app.artworks.getOperation(OWNER, id), 'conflict')
+})
+
+describe('a lost work', () => {
+  const before = '2026-08-10T03:50:00.000Z'
+  const lost = (fields = {}) => fixture.addArtwork({ url: 'drive://a', updated_at: before, ...fields })
+
+  it('makes its dream private with the reason in the history, once', async () => {
+    const { app, store, open } = fixture
+    const { id } = await lost()
+    await Promise.all([app.artworks.markLost('drive://a'), app.artworks.markLost('drive://a')])
+    expect(await store.artworks.get(id)).toMatchObject({ status: 'lost', url: 'drive://a' })
+    expect(await store.dreams.get(open.id)).toMatchObject({ visibility: 'private', description: 'public dream' })
+    expect(await app.dreams.history(OWNER, open.id)).toMatchObject([
+      { changes: { lost: { from: 'comic', to: '' }, visibility: { from: 'public', to: 'private' } } },
+    ])
+
+    await app.dreams.update(OWNER, open.id, { visibility: 'public' })
+    await app.artworks.markLost('drive://a')
+    expect((await store.dreams.get(open.id))!.visibility).toBe('public')
+    expect(await store.editLogs.count()).toBe(2)
+  })
+
+  it('leaves the dream public while another work remains', async () => {
+    const { app, store, open } = fixture
+    await lost()
+    await lost({ kind: 'video', url: 'drive://b' })
+    await lost({ url: '', status: 'failed' })
+    await app.artworks.markLost('drive://a')
+    expect((await store.dreams.get(open.id))!.visibility).toBe('public')
+    await app.artworks.markLost('drive://b')
+    expect((await store.dreams.get(open.id))!.visibility).toBe('private')
+  })
+
+  it('makes the dream private when its last two works go at once', async () => {
+    const { app, store, open } = fixture
+    await lost()
+    await lost({ kind: 'video', url: 'drive://b' })
+    await Promise.all([app.artworks.markLost('drive://a'), app.artworks.markLost('drive://b')])
+    expect((await store.artworks.find()).map(({ status }) => status)).toEqual(['lost', 'lost'])
+    expect((await store.dreams.get(open.id))!.visibility).toBe('private')
+  })
+
+  it('is shown to its owner only', async () => {
+    const { app, open } = fixture
+    const { id } = await lost()
+    await app.artworks.markLost('drive://a')
+    await app.dreams.update(OWNER, open.id, { visibility: 'public' })
+    expect(await app.artworks.list(OWNER, open.id)).toMatchObject([{ id, status: 'lost' }])
+    for (const viewer of [null, OTHER]) expect(await app.artworks.list(viewer, open.id)).toEqual([])
+    expect((await app.dreams.feed(OWNER)).items).toMatchObject([{ artworks: [] }])
+    expect(await app.artworks.canView(OWNER, 'drive://a')).toBe(false)
+    const comment = { target_type: 'comic', target_id: id, content: '好看' } as const
+    await rejects(app.comments.create(OTHER, comment), 'not-found')
+  })
+
+  it('needs ten minutes to have passed since it was finished', async () => {
+    const { app, store, clock } = fixture
+    await lost({ updated_at: '2026-08-10T03:50:00.001Z' })
+    await app.artworks.markLost('drive://a')
+    expect(await store.artworks.find()).toMatchObject([{ status: 'done' }])
+    clock.now = '2026-08-10T04:00:00.001Z'
+    await app.artworks.markLost('drive://a')
+    expect(await store.artworks.find()).toMatchObject([{ status: 'lost' }])
+  })
+
+  it('ignores unfinished works and files it does not know', async () => {
+    const { app, store } = fixture
+    await lost({ status: 'failed' })
+    await app.artworks.markLost('drive://a')
+    await app.artworks.markLost('drive://unknown')
+    expect(await store.artworks.find()).toMatchObject([{ status: 'failed' }])
+    expect(await store.editLogs.count()).toBe(0)
+  })
+
+  it('returns when Drive has the file again, without publishing the dream', async () => {
+    const { app, store, files, open } = fixture
+    const { id } = await lost()
+    await rejects(app.artworks.restore(OWNER, id), 'conflict')
+    await app.artworks.markLost('drive://a')
+    await rejects(app.artworks.restore(OWNER, id), 'conflict')
+    files.add('drive://a')
+    await rejects(app.artworks.restore(null, id), 'unauthenticated')
+    await rejects(app.artworks.restore(OTHER, id), 'not-found')
+    expect(await app.artworks.restore(OWNER, id)).toMatchObject({ status: 'done', url: 'drive://a' })
+    expect((await store.dreams.get(open.id))!.visibility).toBe('private')
+  })
+
+  it('can be removed by its owner, unlike a finished one', async () => {
+    const { app, store } = fixture
+    const { id } = await lost()
+    await app.comments.create(OTHER, { target_type: 'comic', target_id: id, content: '好看' })
+    await rejects(app.artworks.delete(OWNER, id), 'conflict')
+    await app.artworks.markLost('drive://a')
+    await rejects(app.artworks.delete(OTHER, id), 'not-found')
+    await app.artworks.delete(OWNER, id)
+    expect([await store.artworks.count(), await store.comments.count()]).toEqual([0, 0])
+  })
+})
+
 describe('custom mode', () => {
   it('needs a project, is not counted and never gets a system run', async () => {
     const { app, begin } = fixture

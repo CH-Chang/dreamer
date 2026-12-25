@@ -1,9 +1,9 @@
-import { save, type ArtworkKind, type DreamView } from '@dreamer/core'
+import { save, VIDEO_EXPIRED, type ArtworkKind, type DreamView } from '@dreamer/core'
 import { act, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AccessRequiredError, NoticeError, RequestError } from '../../../shared/errors'
 import { useAiKey } from '../../../stores/ai-key'
-import { hasWorkAtRisk, useGenerations } from '../../../stores/generations'
+import { hasWorkAtRisk, useFinishedVideo, useGenerations } from '../../../stores/generations'
 import { gateway, useSession } from '../../../stores/session'
 import { createLocalApp } from '../../../test/local-app'
 import { abandonArtwork, continueGeneration, generateArtwork, resumeVideo } from '../generation'
@@ -148,6 +148,42 @@ describe('artwork generation', () => {
     await phase(undefined)
     expect(fetchServer).toHaveBeenCalledTimes(4)
     expect(await list()).toMatchObject([{ kind: 'video', status: 'done' }])
+    expect(useFinishedVideo.getState().artwork).toMatchObject({ kind: 'video', status: 'done' })
+  })
+
+  it('goes on past the usual half hour, but less often', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    fetchServer.mockImplementation(async (path: string) =>
+      Response.json(path.endsWith('/check') ? { done: false } : { started: true }),
+    )
+    await start('video')
+    await vi.advanceTimersByTimeAsync(31 * 60_000)
+    expect(only().phase).toBe('working')
+    const checks = fetchServer.mock.calls.length
+    await vi.advanceTimersByTimeAsync(10 * 60_000)
+    expect(fetchServer.mock.calls.length - checks).toBeLessThanOrEqual(11)
+    fetchServer.mockImplementation(async () => clip())
+    await vi.advanceTimersByTimeAsync(61_000)
+    await phase(undefined)
+    expect(await list()).toMatchObject([{ status: 'done' }])
+  })
+
+  it('explains a video whose result expired', async () => {
+    const begin = async (mode: 'system' | 'custom') => {
+      const input = { dreamId: dream.id, kind: 'video', mode, withCharacter: false, withKey: true } as const
+      return { ...(await gateway().artworks.begin(input)), operation: 'operations/1' }
+    }
+    fetchServer.mockRejectedValue(new RequestError(410, VIDEO_EXPIRED))
+    resumeVideo(await begin('system'))
+    await phase('failed')
+    expect(only().message).toBe(VIDEO_EXPIRED)
+    useGenerations.setState({}, true)
+
+    useAiKey.setState({ key: 'k' })
+    callAi.mockRejectedValue(new RequestError(404, '這把金鑰不能使用目前的模型'))
+    resumeVideo(await begin('custom'))
+    await phase('failed')
+    expect(only().message).toBe(VIDEO_EXPIRED)
   })
 
   it('uses the own project and checks a video with the model it began with', async () => {

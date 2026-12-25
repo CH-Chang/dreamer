@@ -13,6 +13,7 @@ import {
   titlePrompt,
   videoCall,
   videoCheckCall,
+  VIDEO_EXPIRED,
   type DomainErrorCode,
   type Gateway,
   type Counters,
@@ -30,7 +31,7 @@ import { z } from 'zod'
 import { createSessions, createSignInNonces, sessionLifetime, type Session, type VerifyIdentity } from './auth'
 import { ApiError } from './errors'
 import { createLimits, isWrite, type CheckRate } from './limits'
-import { createMediaClient, mediaIdPattern, rangeHeaders } from './media'
+import { createMediaClient, mediaIdPattern, MissingMediaError, rangeHeaders } from './media'
 import { findProcedure, handle, language } from './procedures'
 import { checkSignature, type SignatureResult } from './request-signature'
 import type { ServiceAccount } from './service-account'
@@ -126,6 +127,7 @@ export function createApp({
     counters,
     createId: () => crypto.randomUUID(),
     now,
+    hasFile: (driveUrl) => media.exists(driveUrl.replace('drive://', '')),
     isOwnAvatar: (userId, driveUrl) => media.isAvatarOf(driveUrl.replace('drive://', ''), userId),
   })
   const cookieName = secureCookies ? '__Host-session' : 'session'
@@ -262,12 +264,13 @@ export function createApp({
     const id = c.req.param('id')
     if (!mediaIdPattern.test(id)) throw new ApiError(400, '媒體代碼不正確')
     const { session } = await authenticate(c)
-    if (!(await usecases.artworks.canView(session?.userId ?? null, `drive://${id}`))) {
-      throw new ApiError(404, '找不到媒體')
-    }
-    const { body, status, headers } = await (c.req.query('size') === 'thumb'
-      ? media.readThumbnail(id)
-      : media.read(id, c.req.header('Range')))
+    const driveUrl = `drive://${id}`
+    if (!(await usecases.artworks.canView(session?.userId ?? null, driveUrl))) throw new MissingMediaError()
+    const reading = c.req.query('size') === 'thumb' ? media.readThumbnail(id) : media.read(id, c.req.header('Range'))
+    const { body, status, headers } = await reading.catch(async (error) => {
+      if (error instanceof MissingMediaError) await usecases.artworks.markLost(driveUrl)
+      throw error
+    })
     for (const [name, value] of Object.entries(headers)) c.header(name, value)
     return c.body(body, status)
   })
@@ -308,7 +311,8 @@ export function createApp({
   app.post('/ai/artworks/:id/check', async (c) => {
     const { user } = await requireSession(c)
     const { model, operation } = await usecases.artworks.getOperation(user.id, c.req.param('id'))
-    return streamJson(c, await callVertex(videoCheckCall(gcpProject, model, operation), user))
+    const expired = new ApiError(410, VIDEO_EXPIRED)
+    return streamJson(c, await callVertex(videoCheckCall(gcpProject, model, operation), user, expired))
   })
 
   app.post('/:group/:method', async (c) => {

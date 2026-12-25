@@ -9,7 +9,7 @@ const adminReasons: Record<number, (model: string) => string> = {
 
 export const createVertexClient =
   ({ getAccessToken }: ServiceAccount, fetcher: typeof fetch) =>
-  async ({ model, url, body }: VertexCall, { role }: User): Promise<Response> => {
+  async ({ model, url, body }: VertexCall, { role }: User, missing?: ApiError): Promise<Response> => {
     let reason: string | undefined
     try {
       const response = await fetcher(url, {
@@ -20,8 +20,10 @@ export const createVertexClient =
       if (response.ok) return response
       await response.body?.cancel()
       console.error(`Vertex responded with ${response.status} for ${model}`)
+      if (response.status === 404 && missing) throw missing
       if (role === 'admin') reason = adminReasons[response.status]?.(model)
     } catch (error) {
+      if (error === missing) throw error
       console.error('Vertex request failed', error)
     }
     throw new ApiError(502, reason ?? 'AI 服務暫時無法使用，請稍後再試')

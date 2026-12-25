@@ -1,3 +1,4 @@
+import { DomainError, type Usecases } from '@dreamer/core'
 import { isNative } from '../platform/native'
 import { AccessRequiredError, asksForConsent, NoticeError, RequestError } from '../shared/errors'
 import { refreshResources } from '../shared/resource'
@@ -11,6 +12,7 @@ const FILES = 'https://www.googleapis.com/drive/v3/files'
 const THUMBNAIL_SIZE = 640
 
 let renewing: Promise<void> | null = null
+let markLost: Usecases['artworks']['markLost'] | null = null
 
 async function renew() {
   // Google opens a window even for a silent renewal, and browsers allow that only right after a click.
@@ -35,7 +37,8 @@ export async function getDriveToken(rejected?: string): Promise<string> {
 }
 
 async function openSession(options?: OpenDriveOptions) {
-  const { user, gateway } = await openDrive(getDriveToken, options)
+  const { user, gateway, markLost: mark } = await openDrive(getDriveToken, { ...options, hasFile })
+  markLost = mark
   await restoreAiKey(user.id)
   const hasAi = Boolean(useAiKey.getState().key || user.custom_gcp_project_id)
   useConnection.setState(({ aiOffered }) => ({ driveOpened: true, driveProblem: null, aiOffered: aiOffered || hasAi }))
@@ -64,31 +67,43 @@ export async function restoreDriveSession() {
   }
 }
 
-async function readFile(url: string): Promise<Response> {
+async function askDrive(url: string): Promise<Response> {
   const send = (token: string) =>
     fetch(url, { headers: { Authorization: `Bearer ${token}` } }).catch(() => {
       throw new RequestError(0, '無法連線到 Google Drive，請檢查網路後重試')
     })
   const token = await getDriveToken()
-  let response = await send(token)
-  if (response.status === 401) response = await send(await getDriveToken(token))
-  if (response.ok) return response
-  throw new RequestError(
-    response.status,
-    response.status === 404 ? '在你的 Google Drive 找不到這個檔案' : 'Google Drive 暫時無法使用，請稍後再試',
-  )
+  const response = await send(token)
+  return response.status === 401 ? send(await getDriveToken(token)) : response
 }
 
-export async function readDriveMedia(driveUrl: string): Promise<Response> {
-  const [id, size] = driveUrl.replace('drive://', '').split('?')
-  const file = `${FILES}/${id}`
+const unavailable = (status: number) => new RequestError(status, 'Google Drive 暫時無法使用，請稍後再試')
+
+const addressOf = (driveUrl: string) => `${FILES}/${driveUrl.replace('drive://', '')}`
+
+async function hasFile(driveUrl: string): Promise<boolean> {
+  const { ok, status } = await askDrive(`${addressOf(driveUrl)}?fields=id`)
+  if (!ok && status !== 404) throw unavailable(status)
+  return ok
+}
+
+async function readFile(driveUrl: string, query: string): Promise<Response> {
+  const response = await askDrive(`${addressOf(driveUrl)}?${query}`)
+  if (response.ok) return response
+  if (response.status !== 404 || (await hasFile(driveUrl))) throw unavailable(response.status)
+  await markLost?.(driveUrl)
+  throw new DomainError('not-found', '在你的 Google Drive 找不到這個檔案', 'gone')
+}
+
+export async function readDriveMedia(url: string): Promise<Response> {
+  const [driveUrl, size] = url.split('?')
   if (size) {
-    const answer = await readFile(`${file}?fields=mimeType,thumbnailLink`)
+    const answer = await readFile(driveUrl, 'fields=mimeType,thumbnailLink')
     const { mimeType, thumbnailLink }: { mimeType: string; thumbnailLink?: string } = await answer.json()
     const address = thumbnailLink?.replace(/=s\d+$/, `=s${THUMBNAIL_SIZE}`)
     const thumbnail = address ? await fetch(address).catch(() => null) : null
     if (thumbnail?.ok) return thumbnail
     if (mimeType.startsWith('video/')) throw new NoticeError('這部影片還沒有預覽圖')
   }
-  return readFile(`${file}?alt=media`)
+  return readFile(driveUrl, 'alt=media')
 }

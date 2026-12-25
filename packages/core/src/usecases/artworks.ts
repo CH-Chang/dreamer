@@ -1,11 +1,12 @@
-import { withEffectiveStatus } from '../domain/artworks'
-import type { AiMode, Artwork, ArtworkKind } from '../domain/entities'
+import { CLAIMED, withEffectiveStatus } from '../domain/artworks'
+import type { AiMode, Artwork, ArtworkKind, EditLog } from '../domain/entities'
 import { DomainError } from '../domain/errors'
 import { fitChoice } from '../domain/models'
 import { artworkPrompt } from '../domain/prompts'
 import { isAiMode, isArtworkKind, isDriveUrl, isGcpProject, requireText, requireValid } from '../domain/validation'
-import { save } from '../ports/store'
+import { remove, save, swap } from '../ports/store'
 import {
+  canViewArtwork,
   canViewDream,
   forbidden,
   notFound,
@@ -31,8 +32,10 @@ export interface ArtworkView extends Omit<Artwork, 'user_id'> {
   is_mine: boolean
 }
 
-const CLAIMED = 'claimed'
 const MAX_PER_DREAM = 30
+// A file shared a moment ago may not be readable everywhere yet.
+const SETTLING_MS = 10 * 60_000
+const LOSING_ATTEMPTS = 3
 
 export function toArtworkView(artwork: Artwork, viewer: Viewer, time: Date): ArtworkView {
   const { user_id, ...rest } = withEffectiveStatus(artwork, time)
@@ -48,13 +51,13 @@ export interface ClaimedRun {
 }
 
 export function createArtworkUsecases(dependencies: Dependencies) {
-  const { store, createId, now } = dependencies
+  const { store, createId, now, hasFile } = dependencies
   const quotas = createQuotas(dependencies)
 
   const requireOwn = async (viewer: Viewer, id: string): Promise<Artwork> => {
     const userId = requireViewer(viewer)
     const artwork = await store.artworks.get(id)
-    if (!artwork?.dream_id) throw notFound('作品')
+    if (!artwork?.dream_id || !canViewArtwork(userId, artwork)) throw notFound('作品')
     if (artwork.user_id !== userId) {
       await requireViewableDream(store, userId, artwork.dream_id, '作品')
       throw forbidden()
@@ -71,7 +74,7 @@ export function createArtworkUsecases(dependencies: Dependencies) {
 
   const change = async (artwork: Artwork, fields: Partial<Artwork>): Promise<Artwork> => {
     const updated = { ...artwork, ...fields, updated_at: now().toISOString() }
-    if (!(await store.replace('artworks', artwork, updated))) {
+    if (!(await store.replace([swap('artworks', artwork, updated)]))) {
       throw new DomainError('conflict', '此作品的狀態剛剛改變，請重新整理')
     }
     return updated
@@ -86,7 +89,9 @@ export function createArtworkUsecases(dependencies: Dependencies) {
   const find = async (viewer: Viewer, where: { dream_id: string } | { user_id: string }): Promise<ArtworkView[]> => {
     const artworks = await store.artworks.find({ where, orderBy: { field: 'created_at', direction: 'desc' } })
     const time = now()
-    return artworks.filter((artwork) => artwork.dream_id).map((artwork) => toArtworkView(artwork, viewer, time))
+    return artworks
+      .filter((artwork) => artwork.dream_id && canViewArtwork(viewer, artwork))
+      .map((artwork) => toArtworkView(artwork, viewer, time))
   }
 
   const isUsedByOthers = async (url: string, viewer: Viewer) => {
@@ -95,6 +100,35 @@ export function createArtworkUsecases(dependencies: Dependencies) {
       store.users.keys({ where: { avatar_url: url } }),
     ])
     return artworks.some(({ user_id }) => user_id !== viewer) || users.some((id) => id !== viewer)
+  }
+
+  const requireLost = async (viewer: Viewer, id: string): Promise<Artwork> => {
+    const artwork = await requireOwn(viewer, id)
+    if (artwork.status !== 'lost') throw new DomainError('conflict', '此作品沒有遺失，請重新整理')
+    return artwork
+  }
+
+  // Resolves to false when the work, its dream or the work that keeps the dream public changed meanwhile.
+  const lose = async (id: string, driveUrl: string): Promise<boolean> => {
+    const artwork = await store.artworks.get(id)
+    if (artwork?.status !== 'done' || artwork.url !== driveUrl) return true
+    const [dream, done] = await Promise.all([
+      store.dreams.get(artwork.dream_id),
+      store.artworks.find({ where: { dream_id: artwork.dream_id, status: 'done' } }),
+    ])
+    if (!dream) return true
+    const time = now().toISOString()
+    const replacements = [swap('artworks', artwork, { ...artwork, status: 'lost', updated_at: time })]
+    const changes: EditLog['changes'] = { lost: { from: artwork.kind, to: '' } }
+    const remaining = done.find((other) => other.id !== id)
+    if (remaining) replacements.push(swap('artworks', remaining, remaining))
+    else if (dream.visibility === 'public') {
+      replacements.push(swap('dreams', dream, { ...dream, visibility: 'private', updated_at: time }))
+      changes.visibility = { from: 'public', to: 'private' }
+    }
+    return store.replace(replacements, [
+      save('editLogs', { id: createId(), dream_id: dream.id, changes, created_at: time }),
+    ])
   }
 
   return {
@@ -148,6 +182,28 @@ export function createArtworkUsecases(dependencies: Dependencies) {
 
     fail: (viewer: Viewer, id: string): Promise<ArtworkView> => end(viewer, id, { status: 'failed' }),
 
+    // Only for a file that Drive itself reported missing, twice.
+    async markLost(driveUrl: string): Promise<void> {
+      const settledBefore = now().getTime() - SETTLING_MS
+      const artworks = await store.artworks.find({ where: { url: driveUrl, status: 'done' } })
+      for (const { id, updated_at } of artworks) {
+        if (Date.parse(updated_at) > settledBefore) continue
+        for (let attempt = 0; attempt < LOSING_ATTEMPTS && !(await lose(id, driveUrl)); attempt++);
+      }
+    },
+
+    async restore(viewer: Viewer, id: string): Promise<ArtworkView> {
+      const artwork = await requireLost(viewer, id)
+      if (!(await hasFile?.(artwork.url))) throw new DomainError('conflict', '雲端硬碟裡還是找不到這個檔案')
+      return toArtworkView(await change(artwork, { status: 'done' }), viewer, now())
+    },
+
+    async delete(viewer: Viewer, id: string): Promise<void> {
+      const { dream_id } = await requireLost(viewer, id)
+      const comments = await store.comments.keys({ where: { dream_id, target_id: id } })
+      await store.commit([remove('artworks', id), ...comments.map((key) => remove('comments', key))])
+    },
+
     usage: async (viewer: Viewer, kind: ArtworkKind): Promise<Usage> =>
       quotas.usage(requireViewer(viewer), requireValid(kind, isArtworkKind, '作品類型')),
 
@@ -197,7 +253,11 @@ export function createArtworkUsecases(dependencies: Dependencies) {
       const ids = [...new Set(artworks.map((artwork) => artwork.dream_id))]
       const dreams = await store.dreams.find({ where: { id: ids } })
       // Every link must be viewable, or linking a private file from a public dream would expose it.
-      return dreams.length === ids.length && dreams.every((dream) => canViewDream(viewer, dream))
+      return (
+        artworks.some(({ status }) => status !== 'lost') &&
+        dreams.length === ids.length &&
+        dreams.every((dream) => canViewDream(viewer, dream))
+      )
     },
   }
 }

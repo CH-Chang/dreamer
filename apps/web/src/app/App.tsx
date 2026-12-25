@@ -10,6 +10,7 @@ import { PageTransition } from '../shared/ui/motion'
 import { useAiGuide } from '../stores/ai-guide'
 import { useCapabilities, useConnection } from '../stores/connection'
 import { useSession } from '../stores/session'
+import { useStoragePlace } from '../stores/storage-place'
 import { Decor } from './Decor'
 import { ErrorBoundary } from './ErrorBoundary'
 import { MainLayout } from './MainLayout'
@@ -32,6 +33,8 @@ const MePage = lazy(() => import('../features/me/MePage'))
 const AdminPage = lazy(() => import('../features/admin/AdminPage'))
 const EditProfilePage = lazy(() => import('../features/me/EditProfilePage'))
 const DriveNotice = lazy(() => import('../features/connection/DriveNotice'))
+const StoragePlaceStep = lazy(() => import('../features/storage-place/StoragePlaceStep'))
+const VideoNews = lazy(() => import('../features/artworks/VideoNews'))
 const AiGuideDialog = lazy(() => import('../features/ai-access/AiGuideDialog'))
 
 function moodFor(pathname: string): SceneMood {
@@ -63,6 +66,9 @@ export function App() {
   const { pathname } = useLocation()
   const { community, admin } = useCapabilities()
   const mode = useConnection((state) => state.mode)
+  const userId = useSession((state) => state.user?.id)
+  const isAiStepDone = useConnection(({ mode, aiOffered }) => mode !== 'drive' || aiOffered)
+  const hasDrive = useStoragePlace((state) => state.isGranted)
   const isGuideOpen = useAiGuide((state) => state.isOpen)
 
   useEffect(() => sceneBus.setMood(moodFor(pathname)), [pathname])
@@ -113,9 +119,19 @@ export function App() {
         </SessionGate>
       </ErrorBoundary>
       <SessionNotice />
+      {userId && (
+        <Suspense>
+          <VideoNews key={userId} />
+        </Suspense>
+      )}
       {isGuideOpen && (
         <Suspense>
           <AiGuideDialog />
+        </Suspense>
+      )}
+      {userId && hasDrive && isAiStepDone && (
+        <Suspense>
+          <StoragePlaceStep key={userId} />
         </Suspense>
       )}
       {mode === 'drive' && (

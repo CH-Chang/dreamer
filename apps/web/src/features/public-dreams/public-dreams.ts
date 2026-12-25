@@ -1,5 +1,6 @@
 import type { ArtworkView, DreamView, FeedItem } from '@dreamer/core'
 import { create } from 'zustand'
+import { onMediaGone } from '../../shared/media/media-cache'
 import { gateway, onAccountChange } from '../../stores/session'
 import { isShown } from '../artworks/use-artworks'
 
@@ -76,6 +77,18 @@ onAccountChange(() => {
 
 export const coverOf = ({ artworks }: FeedItem, kind?: MediaKind): ArtworkView | undefined =>
   artworks.find((artwork) => isShown(artwork) && (!kind || artwork.kind === kind))
+
+// A dream leaves with its last work, because the server made it private.
+onMediaGone((url) =>
+  changeItems((items) =>
+    items.flatMap((item) => {
+      const artworks = item.artworks.filter((artwork) => artwork.url !== url)
+      if (artworks.length === item.artworks.length) return item
+      const rest = { ...item, artworks }
+      return coverOf(rest) ? rest : []
+    }),
+  ),
+)
 
 export const isOfKind = (item: FeedItem, kind: MediaKind | undefined) =>
   !kind || (kind === 'text' ? !coverOf(item) : coverOf(item, kind) !== undefined)

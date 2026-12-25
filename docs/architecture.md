@@ -37,7 +37,7 @@ Drive 模式：瀏覽器 → usecases → Store → 使用者自己的 Google Sh
 | `POST /api/ai/titles` | `{description}` → `{titles}` |
 | `POST /api/ai/polish` | `{text}` → `{text}` |
 | `POST /api/ai/artworks/<作品 ID>` | 漫畫回傳 Vertex 原始內容；影片開始生成並回傳 `{started: true}` |
-| `POST /api/ai/artworks/<作品 ID>/check` | 影片進度的 Vertex 原始內容 |
+| `POST /api/ai/artworks/<作品 ID>/check` | 影片進度的 Vertex 原始內容；Google 已不保留結果時為 410 |
 
 錯誤格式為 `{message, reason?}`，例如 ID 重複時為 409 與 `handle_taken`。所有 `POST` 都必須是 JSON，內容上限 256 KB。
 
@@ -85,6 +85,8 @@ POST
 ## 圖片與影片
 
 檔案存放在使用者自己的 Google Drive，由瀏覽器上傳。伺服器模式只分享給服務帳戶，Drive 模式不分享，由瀏覽器直接讀取。API 先確認作品可見，再把 Drive 的內容直接串流給瀏覽器。Vertex 的漫畫與影片也直接串流，伺服器不解析、不暫存，以符合 Cloudflare 免費方案每次請求 10 毫秒 CPU 的限制。
+
+讀取媒體時 Drive 回答 404，伺服器會再問一次檔案資訊，兩次都是 404 才以 `Store.replace` 一次寫入作品的 `lost` 狀態、夢的私人設定與編輯紀錄。資料在這之間改變時不寫入。找不到與不能看的媒體都回傳 404 與 `gone`，瀏覽器收到後會更新畫面。
 
 自訂模式由瀏覽器直接呼叫 Vertex 或 Gemini API，使用者的 Google token 與金鑰不會送到伺服器。金鑰存在裝置的 IndexedDB，以 `x-goog-api-key` 標頭傳送。
 

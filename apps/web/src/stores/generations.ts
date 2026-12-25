@@ -13,6 +13,9 @@ export interface Generation {
 
 export const useGenerations = create<Record<string, Generation>>()(() => ({}))
 
+// The video that was saved last, until the person has seen the news.
+export const useFinishedVideo = create<{ artwork: ArtworkView | null }>()(() => ({ artwork: null }))
+
 export const hasWorkAtRisk = () => Object.values(useGenerations.getState()).some(({ atRisk }) => atRisk)
 
 const warnBeforeLeaving = (event: BeforeUnloadEvent) => event.preventDefault()

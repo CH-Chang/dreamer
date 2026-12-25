@@ -74,6 +74,8 @@ const procedures: Schemas = {
     begin: z.tuple([z.object({ dreamId: id, kind, mode, withCharacter: z.boolean(), withKey: z.boolean().optional() })]),
     finish: z.tuple([id, id]),
     fail: z.tuple([id]),
+    restore: z.tuple([id]),
+    delete: z.tuple([id]),
     usage: z.tuple([kind]),
     setOperation: z.tuple([id, z.string().min(1).max(2000)]),
   },

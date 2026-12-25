@@ -77,7 +77,7 @@ export function AccountDeletion({ handle }: { handle: string }) {
 export const DriveDeletion = () => (
   <SettingsSection title="刪除資料">
     <p className="text-sm text-fore-dim">
-      要全部刪除，請到你的 Google 雲端硬碟，刪除試算表「夢貘日記」和「夢貘」資料夾。
+      要全部刪除，請到你的 Google 雲端硬碟，刪除試算表「夢貘日記」和存放作品的資料夾。
     </p>
   </SettingsSection>
 )

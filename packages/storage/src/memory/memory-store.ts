@@ -74,10 +74,13 @@ export function createMemoryStore(): Store {
       assertUnique(changes, (collection) => repositories[collection].rows.values())
       apply(changes)
     },
-    async replace(collection, before, after) {
-      if (JSON.stringify(repositories[collection].rows.get(before.id)) !== JSON.stringify(before)) return false
-      apply([save(collection, after)])
-      return true
+    async replace(replacements, added = []) {
+      const isStored = replacements.every(
+        ({ collection, before }) =>
+          JSON.stringify(repositories[collection].rows.get(before.id)) === JSON.stringify(before),
+      )
+      if (isStored) apply([...replacements.map(({ collection, after }) => save(collection, after)), ...added])
+      return isStored
     },
   }
 }

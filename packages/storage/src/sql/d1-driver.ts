@@ -7,15 +7,14 @@ interface D1Statement {
 
 export interface D1Client<S extends D1Statement = D1Statement> {
   prepare(sql: string): S
-  batch(statements: S[]): Promise<unknown>
+  batch(statements: S[]): Promise<{ results: unknown[] }[]>
 }
 
 export function createD1Driver(database: D1Client): SqlDriver {
   const prepare = ({ sql, params }: SqlStatement) => database.prepare(sql).bind(...params)
   return {
     all: async (statement) => (await prepare(statement).all()).results as SqlRow[],
-    batch: async (statements) => {
-      await database.batch(statements.map(prepare))
-    },
+    batch: async (statements) =>
+      (await database.batch(statements.map(prepare))).map(({ results }) => results as SqlRow[]),
   }
 }

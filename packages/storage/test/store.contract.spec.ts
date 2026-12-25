@@ -1,4 +1,4 @@
-import { remove, save, type Change, type Dream, type Repository, type Store } from '@dreamer/core'
+import { remove, save, swap, type Change, type Dream, type Repository, type Store } from '@dreamer/core'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { at, artwork, category, comment, dream, editLog, identity, rateLimit, setting, user } from './entities'
 import { storeFactories } from './stores'
@@ -57,13 +57,35 @@ describe.each(storeFactories)('%s store', (_, create) => {
     await store.commit([save('artworks', before)])
     const after = (status: 'done' | 'failed') => ({ ...before, status })
     const replaced = await Promise.all([
-      store.replace('artworks', before, after('done')),
-      store.replace('artworks', before, after('failed')),
+      store.replace([swap('artworks', before, after('done'))]),
+      store.replace([swap('artworks', before, after('failed'))]),
     ])
     expect(replaced).toEqual([true, false])
     expect(await store.artworks.get('v1')).toEqual(after('done'))
-    expect(await store.replace('artworks', artwork('missing'), artwork('missing'))).toBe(false)
+    expect(await store.replace([swap('artworks', artwork('missing'), artwork('missing'))])).toBe(false)
     expect(await store.artworks.count()).toBe(1)
+  })
+
+  it('replaces several entities and adds others together, or changes nothing', async () => {
+    const work = artwork('v1', { status: 'done' })
+    const night = dream('d1')
+    await store.commit([save('artworks', work), save('dreams', night)])
+    const lose = (log: string, before = night) =>
+      store.replace(
+        [
+          swap('artworks', work, { ...work, status: 'lost' }),
+          swap('dreams', before, { ...before, visibility: 'private' }),
+        ],
+        [save('editLogs', editLog(log))],
+      )
+    expect(await lose('l0', { ...night, title: '改過的標題' })).toBe(false)
+    expect([await store.artworks.get('v1'), await store.dreams.get('d1')]).toEqual([work, night])
+    expect(await store.editLogs.count()).toBe(0)
+
+    expect(await Promise.all([lose('l1'), lose('l2')])).toEqual([true, false])
+    expect(await store.artworks.get('v1')).toEqual({ ...work, status: 'lost' })
+    expect(await store.dreams.get('d1')).toEqual({ ...night, visibility: 'private' })
+    expect(ids(await store.editLogs.find())).toEqual(['l1'])
   })
 
   it('applies the last of several changes to one key', async () => {

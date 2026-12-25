@@ -2,6 +2,7 @@ import { AccessRequiredError, NoticeError } from '../shared/errors'
 import { isNative } from '../platform/native'
 import { useConnection } from '../stores/connection'
 import { useSession } from '../stores/session'
+import { useStoragePlace } from '../stores/storage-place'
 import { fetchConfig } from './server-gateway'
 
 interface TokenResponse {
@@ -95,7 +96,9 @@ export async function requestAccess(scopes: string[], prompt: '' | 'none') {
     const { authorizeGoogle } = await import('../platform/native/google')
     grants.push(await authorizeGoogle(missing))
   } else await requestWebAccess(missing, prompt)
-  if (missing.includes(driveScope)) useConnection.setState({ driveProblem: null })
+  if (!missing.includes(driveScope)) return
+  useConnection.setState({ driveProblem: null })
+  useStoragePlace.setState({ isGranted: true })
 }
 
 async function requestWebAccess(missing: string[], prompt: '' | 'none') {
@@ -129,13 +132,18 @@ async function requestWebAccess(missing: string[], prompt: '' | 'none') {
   })
 }
 
+function dropGrants() {
+  grants = []
+  useStoragePlace.setState({ isGranted: false, replacedBy: null })
+}
+
 // Google Drive is connected before its session opens, so only leaving an account drops the tokens.
 useSession.subscribe(({ user }, { user: previous }) => {
-  if (previous && user?.id !== previous.id) grants = []
+  if (previous && user?.id !== previous.id) dropGrants()
 })
 
 useConnection.subscribe(({ mode, serverUrl }, previous) => {
   if (mode === previous.mode && serverUrl === previous.serverUrl) return
-  grants = []
+  dropGrants()
   preparing = undefined
 })

@@ -19,14 +19,27 @@ export function useFeedPager({ ids, startId, paused, onShow }: Pager) {
   const [container, setContainer] = useState<HTMLElement | null>(null)
   const [index, setIndex] = useState(0)
   const placed = useRef(false)
+  const shownId = useRef('')
 
   useLayoutEffect(() => {
     if (!container || placed.current || !ids.length) return
     placed.current = true
     const start = Math.max(0, ids.indexOf(startId ?? ''))
     container.scrollTop = start * container.clientHeight
+    shownId.current = ids[start]
     setIndex(start)
   }, [container, ids, startId])
+
+  // A dream that leaves the list must not move the one on screen.
+  useLayoutEffect(() => {
+    if (!container || !placed.current || !ids.length) return
+    const kept = ids.indexOf(shownId.current)
+    const position = kept === -1 ? Math.min(index, ids.length - 1) : kept
+    shownId.current = ids[position]
+    if (position === index) return
+    container.scrollTop = position * container.clientHeight
+    setIndex(position)
+  }, [container, ids, index])
 
   const show = (next: number) => {
     if (next === index || !ids[next]) return
@@ -34,6 +47,7 @@ export function useFeedPager({ ids, startId, paused, onShow }: Pager) {
     if (slides[index]?.contains(document.activeElement)) {
       (slides[next] as HTMLElement).focus({ preventScroll: true })
     }
+    shownId.current = ids[next]
     setIndex(next)
     onShow(ids[next])
   }

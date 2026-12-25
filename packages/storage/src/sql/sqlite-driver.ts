@@ -4,7 +4,6 @@ export interface SqliteClient {
   exec(sql: string): void
   prepare(sql: string): {
     all(...params: SqlValue[]): unknown[]
-    run(...params: SqlValue[]): unknown
   }
 }
 
@@ -13,8 +12,9 @@ export const createSqliteDriver = (database: SqliteClient): SqlDriver => ({
   batch: async (statements) => {
     database.exec('BEGIN IMMEDIATE')
     try {
-      for (const { sql, params } of statements) database.prepare(sql).run(...params)
+      const answers = statements.map(({ sql, params }) => database.prepare(sql).all(...params) as SqlRow[])
       database.exec('COMMIT')
+      return answers
     } catch (error) {
       database.exec('ROLLBACK')
       throw error

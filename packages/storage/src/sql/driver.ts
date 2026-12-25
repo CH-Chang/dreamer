@@ -8,5 +8,5 @@ export interface SqlStatement {
 
 export interface SqlDriver {
   all(statement: SqlStatement): Promise<SqlRow[]>
-  batch(statements: readonly SqlStatement[]): Promise<void>
+  batch(statements: readonly SqlStatement[]): Promise<SqlRow[][]>
 }

@@ -29,6 +29,7 @@ type ServerOnly =
   | 'setSystemOperation'
   | 'getOperation'
   | 'canView'
+  | 'markLost'
 
 type Bound<T> = {
   [M in Exclude<keyof T, ServerOnly>]: T[M] extends (viewer: Viewer, ...args: infer A) => infer R

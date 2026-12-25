@@ -74,6 +74,21 @@ test('leaves while a video is made, then saves and downloads it', { tag: '@deskt
   expect((await download).suggestedFilename()).toBe('沉睡的燈塔.webm')
 })
 
+test('tells on another page that a video is done', { tag: '@desktop' }, async ({ signedInPage: page, member: { gateway }, phrase, vertex }) => {
+  const { id } = await gateway.dreams.create({ date: today, title: '燈塔', description: phrase, visibility: 'private' })
+  await page.goto(`/dream/${id}`)
+  await vertex('success', 'slow')
+  await page.getByRole('button', { name: '生成', exact: true }).click()
+  await page.getByRole('button', { name: '生成影片' }).click()
+  await expect(page.getByText('影片製作中')).toBeVisible()
+  await expect.poll(async () => (await gateway.artworks.list(id))[0].operation).toContain(phrase)
+  await page.getByRole('link', { name: '返回日曆' }).click()
+  await vertex('success')
+  await expect(page.getByText('影片完成了')).toBeVisible({ timeout: 25_000 })
+  await page.getByRole('link', { name: '去看看' }).click()
+  await expect(page.getByLabel('燈塔的影片')).toBeVisible()
+})
+
 test('renames and deletes a category that a dream carries', { tag: '@desktop' }, async ({ signedInPage: page, member: { gateway }, phrase }) => {
   const { id } = await gateway.categories.create({ name: '海洋' })
   await gateway.dreams.create({ date: today, description: phrase, tags: [id], visibility: 'private' })

@@ -1,5 +1,6 @@
 import { MODELS } from '@dreamer/core'
 import { createFakeDrive } from '../../../packages/storage/test/fake-drive'
+import { newcomer } from './names'
 
 export type Outcome = 'success' | 'refusal' | 'slow' | 'quota'
 
@@ -34,7 +35,16 @@ const parts = (...list: object[]) => Response.json({ candidates: [{ content: { p
 export function createGoogleApi() {
   const scripts = new Map<string, Script>()
   const files = new Map<string, DriveFile>()
-  const diaries = createFakeDrive((token) => token.replace(/^drive-token-/, '') || null)
+  const ownerOf = (token: string) => token.replace(/^drive-token-/, '')
+  const marked = createFakeDrive((token) => ownerOf(token) || null)
+  const settled = new Set<string>()
+
+  // Everyone but a newcomer has already chosen a folder, so only the spec about that step meets it.
+  const settle = (owner: string) => {
+    if (settled.has(owner) || owner.startsWith(newcomer)) return
+    settled.add(owner)
+    marked.add(owner, { name: '夢貘', appProperties: { dreamer: 'media', chosen: '2026-01-01T00:00:00.000Z' } })
+  }
 
   const scriptFor = (request: string) => [...scripts].find(([key]) => request.includes(key))?.[1]
 
@@ -171,9 +181,10 @@ export function createGoogleApi() {
         return callGemini(url.pathname, new Headers(init.headers), body)
       }
       if (url.hostname === thumbnailHost) return sendPicture()
-      const isDiary = `${url.searchParams.get('q')} ${body}`.includes('appProperties')
-      if (url.hostname === 'sheets.googleapis.com' || url.pathname === '/drive/v3/about' || isDiary) {
-        return diaries.fetcher(String(url), { headers: init.headers, body: body || undefined })
+      const isMarked = `${url.search} ${body}`.includes('appProperties')
+      if (url.hostname === 'sheets.googleapis.com' || url.pathname === '/drive/v3/about' || isMarked) {
+        settle(ownerOf(new Headers(init.headers).get('Authorization')?.replace('Bearer ', '') ?? ''))
+        return marked.fetcher(String(url), { method: init.method, headers: init.headers, body: body || undefined })
       }
       if (/^(\/upload)?\/drive\/v3\/files/.test(url.pathname)) {
         return callDrive(init.method ?? 'GET', url, new Headers(init.headers), body)
