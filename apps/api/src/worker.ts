@@ -8,6 +8,7 @@ import { addressKey, createCounterRates, type CheckRate, type Rate } from './lim
 
 interface Env extends Environment {
   DB: D1Client
+  ASSETS: { fetch(request: Request): Promise<Response> }
 }
 
 type RateBindings = { [K in `RATE_${Uppercase<Rate>}`]?: { limit(options: { key: string }): Promise<{ success: boolean }> } }
@@ -48,8 +49,16 @@ function createAppOpener(env: Env & RateBindings): OpenApp {
 
 let openApp: OpenApp | undefined
 
+// A missing script must not be answered with the page, which browsers would keep for a year.
+const servePage = (request: Request, { ASSETS }: Env, { pathname }: URL) =>
+  pathname.startsWith('/assets/')
+    ? new Response('Not found', { status: 404, headers: { 'Cache-Control': 'no-store' } })
+    : ASSETS.fetch(new Request(new URL('/', request.url), request))
+
 export default {
   async fetch(request: Request, env: Env) {
+    const url = new URL(request.url)
+    if (!url.pathname.startsWith('/api/')) return servePage(request, env, url)
     openApp ??= createAppOpener(env)
     return (await openApp()).fetch(request)
   },

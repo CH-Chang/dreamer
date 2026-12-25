@@ -7,6 +7,15 @@ import { useSession } from './stores/session'
 // The fonts load as a print style, so they never hold back the first paint.
 document.querySelector<HTMLLinkElement>('link[media="print"]')!.media = 'all'
 
+// After a release, an open page still asks for scripts that are gone. Drafts survive the reload.
+window.addEventListener('vite:preloadError', (event) => {
+  const last = Number(sessionStorage.getItem('dreamer_reloaded_at'))
+  if (Date.now() - last < 60_000) return
+  event.preventDefault()
+  sessionStorage.setItem('dreamer_reloaded_at', String(Date.now()))
+  location.reload()
+})
+
 // Earlier versions kept a Google access token here.
 localStorage.removeItem('dreamer_auth')
 useSession.setState({ gateway: serverGateway })
