@@ -78,8 +78,12 @@ it('downloads with progress and launches installer when allowed', async () => {
   expect(await screen.findByRole('alertdialog', { name: '發現新版本 v1.0.5' })).toBeInTheDocument()
   fireEvent.click(screen.getByRole('button', { name: '立即更新' }))
   await waitFor(() => expect(mocks.download).toHaveBeenCalledWith({ url: release.url }))
+  const fill = screen.getByRole('progressbar').firstElementChild
+  expect(screen.getByText('正在準備下載…')).toBeInTheDocument()
+  expect(fill).toHaveStyle({ width: '0%' })
   act(() => mocks.progress?.({ progress: 42 }))
   expect(screen.getByText('正在下載更新… 42%')).toBeInTheDocument()
+  expect(fill).toHaveStyle({ width: '42%' })
   await act(async () => resolveDownload())
   await waitFor(() => expect(mocks.install).toHaveBeenCalledOnce())
   expect(screen.getByRole('button', { name: '立即安裝' })).toBeInTheDocument()

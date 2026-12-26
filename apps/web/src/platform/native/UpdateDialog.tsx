@@ -93,7 +93,7 @@ export function UpdateDialog() {
       {phase === 'downloading' && (
         <div className="space-y-3 pt-1 pb-6">
           <p className="text-fore-dim">
-            {progress === null ? '正在下載更新…' : `正在下載更新… ${progress}%`}
+            {progress === null ? '正在準備下載…' : `正在下載更新… ${progress}%`}
           </p>
           <div
             role="progressbar"
@@ -101,11 +101,11 @@ export function UpdateDialog() {
             aria-valuemin={0}
             aria-valuemax={100}
             aria-valuenow={progress ?? undefined}
-            className="h-2 w-full overflow-hidden rounded-full bg-ground-700"
+            className={`h-2 w-full overflow-hidden rounded-full bg-ground-700 ${progress === null ? 'animate-pulse' : ''}`}
           >
             <div
-              className={`h-full rounded-full bg-accent transition-[width] duration-150 ${progress === null ? 'w-1/3 animate-pulse' : ''}`}
-              style={progress === null ? undefined : { width: `${progress}%` }}
+              className="h-full rounded-full bg-accent transition-[width] duration-150"
+              style={{ width: `${progress ?? 0}%` }}
             />
           </div>
         </div>
