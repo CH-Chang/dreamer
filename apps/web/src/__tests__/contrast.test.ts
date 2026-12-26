@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest'
 import page from '../../index.html?raw'
 import { colors } from '../features/categories/use-category-form'
 import css from '../index.css?raw'
-import { DAY } from '../shared/scene/shaders'
 
 type Color = number[]
 
@@ -43,15 +42,12 @@ const surfaces = [
   ...['950', '900', '800', '700'].map((step) => `--color-ground-${step}`),
   '--panel', '--day-panel', '--sheet', '--sheet-foot', '--card', '--scrap', '--bubble', '--bubble-mine',
 ]
-const dimmest = DAY.least * 0.985 * (1 - DAY.edge / 2)
-const inkedPaper = DAY.paper.map((part, i) => part * 255 * (i === 2 ? dimmest * (1 - 0.08 / DAY.least) : dimmest))
 
-describe.each(Object.entries(themes))('%s', (theme, tokens) => {
+describe.each(Object.entries(themes))('%s', (_, tokens) => {
   const [ground] = colorsIn(tokens['--color-ground-950'])
   const groundsOf = (names: string[]) =>
     names.flatMap((name) => colorsIn(tokens[name]).map((color) => [name, over(color, ground)] as const))
   const grounds = groundsOf(surfaces)
-  if (theme === 'light') grounds.push(['ink on the paper of the scene', inkedPaper])
 
   const expectContrast = (name: string, on: readonly (readonly [string, Color])[], least: number) => {
     for (const [place, color] of on) {
@@ -83,14 +79,14 @@ it('shows the outline of controls on light grounds', () => {
 })
 
 it('shows the category colours on light grounds', () => {
+  const [paper] = colorsIn(themes.light['--color-ground-950'])
   const share = Number(css.match(/var\(--hue\) (\d+)%, #000/)![1]) / 100
   for (const { name, value } of colors) {
     const shade = colorsIn(value)[0].map((part) => part * share)
-    expect(contrast(shade, inkedPaper), name).toBeGreaterThanOrEqual(3)
+    expect(contrast(shade, paper), name).toBeGreaterThanOrEqual(3)
   }
 })
 
 it('paints the page in its ground before the styles arrive', () => {
   for (const tokens of Object.values(themes)) expect(page).toContain(`background: ${tokens['--color-ground-950']}`)
-  expect(DAY.paper.map((part) => part * 255)).toEqual(colorsIn(themes.light['--color-ground-950'])[0])
 })

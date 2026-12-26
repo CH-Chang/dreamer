@@ -36,15 +36,15 @@ export function StrangerCard({ stranger, index, count, onChat }: Props) {
       <Omen seed={seed} className="stranger-seal" />
       <div className="grid min-w-0 content-start gap-1">
         <div className="flex items-baseline justify-between gap-3">
-          <h3 className="text-xl wrap-anywhere">{alias}</h3>
+          <h3 className="text-head wrap-anywhere">{alias}</h3>
           {count > 1 && (
-            <p className="flex-none text-label text-fore-dim tabular-nums">
+            <p className="flex-none text-small text-fore-dim tabular-nums">
               {index + 1} / {count}
             </p>
           )}
         </div>
         <p className="text-accent">{likenessNames[likeness]}</p>
-        <p className="text-sm text-fore-dim stranger-facts">
+        <p className="text-small text-fore-dim stranger-facts">
           <Facts stranger={stranger} />
         </p>
       </div>
@@ -58,6 +58,7 @@ export function StrangerCard({ stranger, index, count, onChat }: Props) {
           <div className="flex gap-2 max-sm:*:flex-1">
             <DreamButton
               type="button"
+              variant="ghost"
               loading={yes.busy}
               disabled={isBusy}
               aria-label={`${yesLabel} ${alias}`}
@@ -67,7 +68,7 @@ export function StrangerCard({ stranger, index, count, onChat }: Props) {
             </DreamButton>
             <DreamButton
               type="button"
-              variant="ghost"
+              variant="quiet"
               loading={no.busy}
               disabled={isBusy}
               aria-label={`${noLabel} ${alias}`}

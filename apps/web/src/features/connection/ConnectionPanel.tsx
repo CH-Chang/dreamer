@@ -5,7 +5,7 @@ import { DreamButton } from '../../shared/ui/motion'
 import { useAction } from '../../shared/use-action'
 import { useConnection } from '../../stores/connection'
 import { hasWorkAtRisk } from '../../stores/generations'
-import { SettingsSection } from '../settings/SettingsSection'
+import { SheetRow } from '../settings/SheetRow'
 
 export default function ConnectionPanel() {
   const { mode, serverUrl } = useConnection()
@@ -13,15 +13,12 @@ export default function ConnectionPanel() {
   const { run, busy } = useAction(changeConnection)
 
   return (
-    <SettingsSection title="連線方式">
-      <p className="text-[0.9375rem] wrap-anywhere">{mode === 'drive' ? 'Google Drive' : serverUrl}</p>
-      <p className="text-sm text-fore-dim">更換時會先登出。原本的夢和草稿會留在原處，不會搬到新的地方。</p>
+    <SheetRow icon="link" label="連線方式" hint={mode === 'drive' ? 'Google Drive' : serverUrl}>
+      <p>更換時會先登出。原本的夢和草稿會留在原處，不會搬到新的地方。</p>
       <DreamButton
         type="button"
-        variant="ghost"
         loading={busy}
         onClick={() => (hasWorkAtRisk() ? setConfirming(true) : run())}
-        className="md:justify-self-start"
       >
         登出並更換連線方式
       </DreamButton>
@@ -33,6 +30,6 @@ export default function ConnectionPanel() {
         onConfirm={run}
         onCancel={() => setConfirming(false)}
       />
-    </SettingsSection>
+    </SheetRow>
   )
 }

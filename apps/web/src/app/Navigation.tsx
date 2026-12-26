@@ -1,7 +1,7 @@
 import { NavLink, useLocation } from 'react-router-dom'
 import { rememberReturnTo } from '../features/auth/return-to'
+import { BakuMark } from '../shared/engraving'
 import { Icon, type IconName } from '../shared/motifs'
-import { BakuMark } from '../shared/scene'
 import { useCapabilities, type Capabilities } from '../stores/connection'
 import { useMessages } from '../stores/messages'
 import { useSession } from '../stores/session'

@@ -1,13 +1,7 @@
 import './motifs.css'
 
-export { Astrolabe } from './Astrolabe'
-export { Eye } from './Eye'
 export { Icon, type IconName } from './Icon'
-export { Letter } from './Letter'
 export { Moon } from './Moon'
-export { MoonWheel } from './MoonWheel'
 export { Omen } from './Omen'
 export { OmenAvatar } from './OmenAvatar'
-export { PhaseRow } from './PhaseRow'
 export { Sigil } from './Sigil'
-export { TarotCard } from './TarotCard'

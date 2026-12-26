@@ -28,7 +28,7 @@ function ConsentForm({ busy, error, onAccept, onDecline }: Omit<Props, 'open'>) 
         onAccept()
       }}
     >
-      <p className="text-[0.9375rem] text-fore-dim">只需要確認這一次，確認的時間會和你的個人檔案一起保存。</p>
+      <p className="text-body text-fore-dim">只需要確認這一次，確認的時間會和你的個人檔案一起保存。</p>
       <ConsentCheckbox checked={agreed} onChange={setAgreed} />
       <ErrorText>{error}</ErrorText>
       <div className="actions">

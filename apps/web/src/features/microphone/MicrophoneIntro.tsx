@@ -1,5 +1,6 @@
 import { useBackLayer } from '../../platform/native'
 import { finishIntroduction, requestMicrophone, useMicrophone } from '../../platform/native/microphone'
+import { Plate } from '../../shared/engraving'
 import { DreamButton } from '../../shared/ui/motion'
 import { Phrases } from '../../shared/ui/Phrases'
 import { useAction } from '../../shared/use-action'
@@ -22,16 +23,17 @@ export default function MicrophoneIntro() {
 
   return (
     <main className="connection">
+      <Plate picture={{ kind: 'sky' }} />
       <header className="grid gap-2">
         <h1 className="text-title">用說的記夢</h1>
-        <p className="text-sm text-fore-dim">
+        <p className="text-small text-fore-dim">
           <Phrases>半夢半醒時不想打字，按下麥克風就能把夢說出來。</Phrases>
         </p>
       </header>
       <div className="grid content-start gap-[inherit]">
-        <ul className="grid max-w-[34rem] gap-3 text-sm">
+        <ul className="rows">
           {(social ? [...points, recordingPoint] : points).map((point) => (
-            <li key={point} className="border-l border-line pl-4">
+            <li key={point} className="py-4">
               <Phrases>{point}</Phrases>
             </li>
           ))}

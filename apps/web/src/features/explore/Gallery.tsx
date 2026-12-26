@@ -26,7 +26,7 @@ export function Gallery({ author = '', filters, empty }: Props) {
   }, [])
 
   return (
-    <div className="space-y-5">
+    <div className="grid gap-4">
       <div className="flex flex-wrap gap-2">
         <FilterChips value={kind} options={kinds} onChange={setKind} />
         {filters}

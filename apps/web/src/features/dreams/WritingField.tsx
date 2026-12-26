@@ -1,8 +1,8 @@
 import { MAX_TEXT_LENGTH } from '@dreamer/core'
 import { useId, type ComponentProps } from 'react'
-import { Moon } from '../../shared/motifs'
-import { sceneBus } from '../../shared/scene'
-import { fullness, phaseName } from '../calendar/moon-phase'
+import { sceneBus } from '../../shared/engraving'
+import { fullness, writtenPhase } from '../calendar/moon-phase'
+import { PhaseMoon } from '../calendar/PhaseMoon'
 
 type Props = Omit<ComponentProps<'textarea'>, 'value' | 'onChange'> & {
   value: string
@@ -37,8 +37,8 @@ export function TextPhase({ text }: { text: string }) {
   const fill = fullness(text)
   return (
     <p className="text-phase">
-      <Moon fill={fill} size={26} />
-      {phaseName(fill)}
+      <PhaseMoon phase={fill / 2} />
+      {writtenPhase(fill)}
     </p>
   )
 }

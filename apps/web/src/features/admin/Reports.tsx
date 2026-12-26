@@ -18,10 +18,10 @@ export function Reports() {
 
   return (
     <section aria-labelledby="reports-heading" className="grid gap-3">
-      <h2 id="reports-heading" ref={headingRef} tabIndex={-1} className="text-xl">
+      <h2 id="reports-heading" ref={headingRef} tabIndex={-1} className="text-head">
         檢舉
       </h2>
-      <p className="text-sm text-fore-dim">只會附上被檢舉的那一則訊息或留言。匿名聊天的雙方不知道彼此是誰，處理時請不要透露。</p>
+      <p className="text-small text-fore-dim">只會附上被檢舉的那一則訊息或留言。匿名聊天的雙方不知道彼此是誰，處理時請不要透露。</p>
       <ErrorText>{resolution.error}</ErrorText>
       <PagedList
         label="檢舉"
@@ -53,11 +53,11 @@ function ReportRow({ report, onResolve }: { report: ReportView; onResolve: () =>
         <h3 className="font-sans font-medium">
           {typeNames[type]}，{reasonLabel(reason)}
         </h3>
-        <time dateTime={created_at} className="text-label text-fore-dim">
+        <time dateTime={created_at} className="text-small text-fore-dim">
           {localTime(created_at)}
         </time>
       </div>
-      <dl className="flex flex-wrap gap-x-6 text-[0.9375rem]">
+      <dl className="flex flex-wrap gap-x-6 text-body">
         <Person label="被檢舉" person={reported} />
         <Person label="檢舉人" person={reporter} />
       </dl>
@@ -65,7 +65,7 @@ function ReportRow({ report, onResolve }: { report: ReportView; onResolve: () =>
         <blockquote className="border-l border-accent/40 pl-4 whitespace-pre-wrap wrap-anywhere">
           {message.text}
           {message.attachment && (
-            <p className="text-label text-fore-dim">
+            <p className="text-small text-fore-dim">
               附件：{message.attachment.once ? '只能看一次的照片' : `${attachmentNames[message.attachment.kind]} ${message.attachment.name}`}
             </p>
           )}
@@ -79,7 +79,7 @@ function ReportRow({ report, onResolve }: { report: ReportView; onResolve: () =>
           </DreamLink>
         </>
       )}
-      {note && <p className="text-[0.9375rem] whitespace-pre-wrap wrap-anywhere">補充說明：{note}</p>}
+      {note && <p className="text-body whitespace-pre-wrap wrap-anywhere">補充說明：{note}</p>}
       <DreamButton
         type="button"
         variant="ghost"
@@ -96,7 +96,7 @@ function ReportRow({ report, onResolve }: { report: ReportView; onResolve: () =>
 
 const Person = ({ label, person }: { label: string; person: PublicAuthor | null }) => (
   <div className="flex min-w-0 items-center gap-2">
-    <dt className="flex-none text-label text-fore-dim">{label}</dt>
+    <dt className="flex-none text-small text-fore-dim">{label}</dt>
     <dd className="min-w-0 wrap-anywhere">
       {person ? (
         <Link

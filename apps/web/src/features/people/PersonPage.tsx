@@ -1,5 +1,6 @@
 import type { Author } from '@dreamer/core'
 import { useState } from 'react'
+import { Blank } from '../../shared/engraving'
 import { Icon, OmenAvatar } from '../../shared/motifs'
 import { DreamLink, IconButton } from '../../shared/ui/motion'
 import { LoadError } from '../../shared/ui/Notice'
@@ -22,20 +23,20 @@ export default function PersonPage({ handle }: { handle: string }) {
   if (person === null) return <NobodyFound />
 
   return (
-    <div className="space-y-6">
-      <header className="space-y-3">
+    <div className="page">
+      <header className="grid justify-items-start gap-4">
         <BackButton />
         {person ? (
           <>
             <div className="flex items-center gap-5">
-              <OmenAvatar seed={person.handle} src={person.avatar_url} size={68} name={person.name} />
+              <OmenAvatar seed={person.handle} src={person.avatar_url} size={72} name={person.name} />
               <div className="min-w-0">
                 <h1 className="text-title wrap-anywhere">{person.name}</h1>
-                <p className="text-label text-accent">@{person.handle}</p>
+                <p className="text-small text-accent">@{person.handle}</p>
                 {person.bio && (
-                  <p className="max-w-[28em] whitespace-pre-wrap text-[0.9375rem] wrap-anywhere">{person.bio}</p>
+                  <p className="max-w-[28em] whitespace-pre-wrap wrap-anywhere">{person.bio}</p>
                 )}
-                {!isBlocked && <p className="text-label text-fore-dim">{person.public_dreams} 個公開的夢</p>}
+                {!isBlocked && <p className="text-small text-fore-dim">{person.public_dreams} 個公開的夢</p>}
               </div>
             </div>
             {social && !isBlocked && <FollowCounts handle={person.handle} counts={person} />}
@@ -64,7 +65,7 @@ function PersonActions({ person }: { person: Author }) {
     <div className="flex flex-wrap items-center gap-2.5">
       <RelationButton person={person} relation={relation} />
       {!relation?.blocked && (
-        <DreamLink to={messagesAddress(handle)} variant="ghost" icon={<Icon name="comment" />}>
+        <DreamLink to={messagesAddress(handle)} variant="quiet" icon={<Icon name="comment" />}>
           傳訊息
         </DreamLink>
       )}
@@ -80,6 +81,7 @@ function PersonActions({ person }: { person: Author }) {
 
 const NobodyFound = () => (
   <div className="flex min-h-[50dvh] flex-col items-center justify-center gap-4 text-center">
+    <Blank />
     <h1 className="text-title">找不到這位作夢的人</h1>
     <DreamLink to="/explore" variant="ghost">
       回到探索

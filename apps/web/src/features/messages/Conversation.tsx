@@ -87,7 +87,7 @@ export function Conversation({ handle, listAddress, onLeave }: Props) {
         }}
       />
       <div className="mail-foot">
-        <p role="status" className="text-label text-fore-dim">
+        <p role="status" className="text-small text-fore-dim">
           {notice}
         </p>
         {state === 'request' && (

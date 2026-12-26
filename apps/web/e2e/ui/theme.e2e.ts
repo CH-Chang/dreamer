@@ -14,7 +14,7 @@ test('keeps the chosen theme on every page', { tag: '@desktop' }, async ({ signe
   await page.route('**/assets/*.js', (route) => route.abort())
   await page.goto('/calendar', { waitUntil: 'commit' })
   await expect(root).toHaveAttribute('data-theme', 'light')
-  await expect(root).toHaveCSS('background-color', 'rgb(245, 238, 224)')
+  await expect(root).toHaveCSS('background-color', 'rgb(243, 236, 221)')
   await page.unroute('**/assets/*.js')
 
   await page.goto('/feed')
@@ -25,7 +25,6 @@ test('keeps the chosen theme on every page', { tag: '@desktop' }, async ({ signe
   await expect(root).toHaveAttribute('data-theme', 'dark')
   await page.emulateMedia({ colorScheme: 'light' })
   await expect(root).toHaveAttribute('data-theme', 'light')
-  await expect(page.locator('canvas[data-ready]')).toBeVisible({ timeout: 15_000 })
 })
 
 async function expectReadable(page: Page, paths: string[]) {

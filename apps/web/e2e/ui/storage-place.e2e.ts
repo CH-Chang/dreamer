@@ -1,5 +1,6 @@
 import { expect, test } from '../fixtures'
 import { newcomer, uniqueName } from '../names'
+import { openRow } from './steps'
 import { expectAccessible, expectNoHorizontalOverflow, expectTouchTargets } from '../page-checks'
 
 test.use({ account: async ({}, provide) => provide({ name: uniqueName(newcomer) }) })
@@ -31,14 +32,16 @@ test('asks once where works go while a comic is drawn, and changes it in setting
   await expect(step).toBeHidden()
 
   await page.goto('/settings')
-  await page.getByRole('button', { name: '連接 Google Drive' }).click()
-  await expect(page.getByText('夢的作品')).toBeVisible()
+  await openRow(page, '儲存位置')
+  const place = page.getByRole('dialog', { name: '儲存位置' })
+  await place.getByRole('button', { name: '連接 Google Drive' }).click()
+  await expect(place.getByText('夢的作品')).toBeVisible()
   await expect(page.getByRole('radio', { name: '分開放' })).toBeChecked()
   await expect(step).toBeHidden()
 
   await page.getByRole('button', { name: '更換資料夾' }).click()
   await page.getByRole('textbox', { name: '新資料夾的名稱' }).fill('新的地方')
   await page.getByRole('button', { name: '建立並使用' }).click()
-  await expect(page.getByText('新的地方')).toBeVisible()
+  await expect(place.getByText('新的地方')).toBeVisible()
   await expect(page.getByRole('link', { name: '在雲端硬碟開啟' })).toHaveAttribute('href', /drive\.google\.com/)
 })

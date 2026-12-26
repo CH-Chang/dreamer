@@ -8,7 +8,7 @@ interface Props {
 }
 
 export const ConsentCheckbox = ({ checked, onChange }: Props) => (
-  <label className="option text-[0.9375rem]">
+  <label className="option text-body">
     <input
       type="checkbox"
       required

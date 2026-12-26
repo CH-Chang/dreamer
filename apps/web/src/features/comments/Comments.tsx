@@ -40,7 +40,7 @@ export function Comments({ dream }: { dream: AuthoredDream }) {
   })
 
   return (
-    <div className="space-y-6">
+    <div className="grid gap-4">
       {!threads && (error ? <LoadError error={error} onRetry={reload} /> : <CommentListSkeleton />)}
       {threads?.length === 0 && <p className="text-fore-dim">還沒有留言</p>}
       <ul className="notes">
@@ -50,7 +50,7 @@ export function Comments({ dream }: { dream: AuthoredDream }) {
             {(replies.length > 0 || replyTo === root.id) && (
               <div className="note-replies">
                 {replies.length > 0 && (
-                  <ul className="space-y-4">
+                  <ul className="grid gap-2">
                     {replies.map((reply) => (
                       <li key={reply.id}>
                         <CommentItem {...item(reply)} />
@@ -79,7 +79,7 @@ export function Comments({ dream }: { dream: AuthoredDream }) {
       {isSignedIn ? (
         <CommentForm label="留言" place={dream.id} participants={participants} onSubmit={(content) => pin(content, null)} />
       ) : (
-        <DreamLink to="/" variant="ghost" size="sm" onClick={() => rememberReturnTo(pathname + search)}>
+        <DreamLink to="/" variant="quiet" className="-ml-2.5 justify-self-start" onClick={() => rememberReturnTo(pathname + search)}>
           登入後留言
         </DreamLink>
       )}

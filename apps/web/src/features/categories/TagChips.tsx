@@ -10,7 +10,7 @@ export function TagChips({ tags, owner }: { tags: string[]; owner?: string }) {
   return (
     <span className="flex flex-wrap gap-x-4 gap-y-1">
       {shown.map(({ id, name, icon, color }) => (
-        <span key={id} className="inline-flex items-center gap-1.5 text-label text-fore-dim">
+        <span key={id} className="inline-flex items-center gap-1.5 text-small text-fore-dim">
           <span className={color && 'hued'} style={{ '--hue': color } as CSSProperties}>
             <CategoryIcon icon={icon} name={name} />
           </span>

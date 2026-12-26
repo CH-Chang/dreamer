@@ -30,7 +30,7 @@ export default function DriveSignIn() {
 
   return (
     <div className="grid justify-items-start gap-3">
-      <p className="text-sm text-fore-dim">
+      <p className="text-small text-fore-dim">
         <Phrases>夢會存進你的試算表「夢貘日記」，只有你看得到。夢貘只能存取自己建立的檔案。</Phrases>
       </p>
       <DreamButton type="button" loading={busy} onClick={() => run({})}>

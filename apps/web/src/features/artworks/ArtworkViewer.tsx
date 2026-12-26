@@ -23,7 +23,7 @@ export function ArtworkViewer({ artworks, title }: { artworks: ArtworkView[]; ti
       <IconButton label="上一個作品" disabled={index === 0} onClick={() => setIndex(index - 1)}>
         <Icon name="prev" />
       </IconButton>
-      <span className="text-label text-fore-dim tabular-nums">
+      <span className="text-small text-fore-dim tabular-nums">
         {index + 1} / {artworks.length}
       </span>
       <IconButton label="下一個作品" disabled={index === artworks.length - 1} onClick={() => setIndex(index + 1)}>
@@ -33,7 +33,7 @@ export function ArtworkViewer({ artworks, title }: { artworks: ArtworkView[]; ti
   )
 
   return (
-    <div className="grid w-full gap-3">
+    <div className="grid gap-2">
       <ArtworkCard
         key={artwork.id}
         artwork={artwork}
@@ -42,10 +42,10 @@ export function ArtworkViewer({ artworks, title }: { artworks: ArtworkView[]; ti
         onEnlarge={() => setEnlarged(true)}
       />
       {navigation}
-      <p className="text-center text-label text-fore-dim">
-        {kindNames[artwork.kind]} · {localDate(artwork.created_at)}
-      </p>
-      <div className="flex flex-wrap justify-center">
+      <div className="flex flex-wrap items-center">
+        <p className="mr-auto text-small text-fore-dim">
+          {kindNames[artwork.kind]} · {localDate(artwork.created_at)}
+        </p>
         <DreamButton type="button" variant="quiet" size="sm" onClick={() => setEnlarged(true)}>
           放大檢視
         </DreamButton>

@@ -16,7 +16,7 @@ export function StorageFacts() {
   const isServer = useConnection((state) => state.mode === 'server')
 
   return (
-    <ul className="grid list-disc gap-1.5 pl-5 text-sm text-fore-dim">
+    <ul className="grid list-disc gap-1.5 pl-5 text-small text-fore-dim">
       {(isServer ? [...facts, ...serverFacts] : facts).map((fact) => (
         <li key={fact}>{fact}</li>
       ))}

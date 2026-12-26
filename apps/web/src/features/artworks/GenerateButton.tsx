@@ -1,6 +1,7 @@
 import type { ArtworkKind, DreamView, Usage } from '@dreamer/core'
 import { useState } from 'react'
 import { messageOf } from '../../shared/errors'
+import { Icon } from '../../shared/motifs'
 import { Dialog, DreamButton } from '../../shared/ui/motion'
 import { ErrorText } from '../../shared/ui/Notice'
 import { needsAiGuide } from '../../stores/ai-guide'
@@ -31,7 +32,7 @@ export function GenerateButton({ dream }: { dream: DreamView }) {
 
   return (
     <>
-      <DreamButton type="button" onClick={() => setOpen(true)}>
+      <DreamButton type="button" icon={<Icon name="comic" />} className="w-full" onClick={() => setOpen(true)}>
         生成
       </DreamButton>
       <Dialog open={open} onClose={() => setOpen(false)} title="把夢變成作品">
@@ -52,7 +53,7 @@ export function GenerateButton({ dream }: { dream: DreamView }) {
               ) : (
                 <QuotaButton kind={kind} label={label} variant={variant} busy={generate.busy} onStart={start} />
               )}
-              <p className="text-label text-fore-faint">{hint}</p>
+              <p className="text-small text-fore-dim">{hint}</p>
             </li>
           ))}
         </ul>
@@ -92,7 +93,7 @@ function QuotaButton({ kind, label, variant, busy, onStart }: QuotaButtonProps) 
       >
         {label}
       </DreamButton>
-      <p className="text-label text-fore-dim">
+      <p className="text-small text-fore-dim">
         {usage ? quotaText(usage) : error ? messageOf(error) : '正在查詢剩餘次數'}
       </p>
     </>

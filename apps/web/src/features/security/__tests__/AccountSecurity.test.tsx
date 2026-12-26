@@ -26,7 +26,7 @@ vi.mock('../../auth/sign-in-providers', () => ({
 
 const codes = Array.from({ length: 10 }, (_, index) => `abcd-efgh-jkm${index}`)
 const passkey = { id: 'p1', name: 'Windows', created_at: '2026-12-26T00:00:00.000Z', used_at: '' }
-const press = async (name: string) => userEvent.click(await screen.findByRole('button', { name }))
+const press = async (name: string | RegExp) => userEvent.click(await screen.findByRole('button', { name }))
 
 describe('account security', () => {
   let view: SecurityView
@@ -84,7 +84,7 @@ describe('account security', () => {
       throw new DomainError('unauthenticated', '數字不對', 'wrong_code')
     }
     renderAt('/', <AccountSecurity />)
-    await press('設定驗證器 App')
+    await press(/^驗證器 App/)
     await press('使用 Google 登入')
     const setup = await screen.findByRole('dialog', { name: '設定驗證器 App' })
     const field = within(setup).getByRole('textbox')
@@ -96,16 +96,18 @@ describe('account security', () => {
 
   it('changes nothing when the confirmation is closed', async () => {
     renderAt('/', <AccountSecurity />)
+    await press(/^通行密鑰/)
     await press('新增通行密鑰')
     await screen.findByRole('dialog', { name: '確認是你' })
     await userEvent.keyboard('{Escape}')
-    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: '確認是你' })).not.toBeInTheDocument())
     expect(called('passkeys/begin')).toEqual([])
     expect(screen.getByRole('button', { name: '新增通行密鑰' })).not.toHaveAttribute('aria-busy')
   })
 
   it('adds a passkey, and stays quiet when its prompt is closed', async () => {
     renderAt('/', <AccountSecurity />)
+    await press(/^通行密鑰/)
     createPasskey.mockResolvedValueOnce(null).mockResolvedValueOnce({ id: 'p1' })
     await press('新增通行密鑰')
     await press('使用 Google 登入')
@@ -113,7 +115,7 @@ describe('account security', () => {
     expect(called('passkeys/finish')).toEqual([])
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
 
-    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: '確認是你' })).not.toBeInTheDocument())
     await press('新增通行密鑰')
     expect(await screen.findByRole('list', { name: '通行密鑰' })).toHaveTextContent('Windows')
     expect(called('confirm')).toHaveLength(1)
@@ -123,7 +125,7 @@ describe('account security', () => {
     view = { twoStep: true, totp: true, recoveryCodesLeft: 2, passkeys: [] }
     renderAt('/', <AccountSecurity />)
     expect(await screen.findByText(/快用完了/)).toBeInTheDocument()
-    await press('關閉兩步驟驗證')
+    await press(/^兩步驟驗證/)
     await press('確定關閉')
     const confirming = await screen.findByRole('dialog', { name: '確認是你' })
     expect(within(confirming).queryByRole('button', { name: '使用 Google 登入' })).not.toBeInTheDocument()
@@ -131,7 +133,7 @@ describe('account security', () => {
     await userEvent.type(within(confirming).getByRole('textbox', { name: '備用碼' }), 'abcd-efgh-jkmn{Enter}')
     await waitFor(() => expect(called('two-step')).toEqual([['security/two-step', { on: false, confirmation: 'sure' }]]))
     expect(called('confirm')).toEqual([['security/confirm', { method: 'recovery', code: 'abcd-efgh-jkmn' }]])
-    expect(await screen.findByText('未開啟')).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: '開啟兩步驟驗證' })).toBeInTheDocument()
   })
 
   it('leads to new codes when the answer to switching on is lost', async () => {
@@ -146,7 +148,7 @@ describe('account security', () => {
       return { security: view, recoveryCodes: codes }
     }
     renderAt('/', <AccountSecurity />)
-    await press('設定驗證器 App')
+    await press(/^驗證器 App/)
     await press('使用 Google 登入')
     await userEvent.type(await screen.findByRole('textbox'), '123456')
     await screen.findByRole('alertdialog', { name: '備用碼還沒存好' })
@@ -163,6 +165,7 @@ describe('account security', () => {
 
   it('offers the methods that count once the server refuses Google', async () => {
     renderAt('/', <AccountSecurity />)
+    await press(/^通行密鑰/)
     await press('新增通行密鑰')
     const confirming = await screen.findByRole('dialog', { name: '確認是你' })
     answers['security/confirm'] = () => {
@@ -176,6 +179,7 @@ describe('account security', () => {
   it('warns that the last method takes two steps with it', async () => {
     view = { twoStep: true, totp: false, recoveryCodesLeft: 10, passkeys: [passkey] }
     renderAt('/', <AccountSecurity />)
+    await press(/^通行密鑰/)
     await press('移除 Windows')
     expect(await screen.findByText(/兩步驟驗證會一起關閉/)).toBeInTheDocument()
   })

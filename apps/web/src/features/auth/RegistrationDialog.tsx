@@ -38,7 +38,7 @@ function RegistrationForm({ busy, error, onAccept, onCancel }: Omit<Props, 'open
         onAccept({ handle: handleField.handle, language })
       }}
     >
-      <p className="text-[0.9375rem] text-fore-dim">
+      <p className="text-body text-fore-dim">
         夢貘會保存你的登入資料、夢境、留言和設定。公開的夢任何人都看得到，私人的夢只有你能看。
       </p>
       <HandleField field={handleField} />

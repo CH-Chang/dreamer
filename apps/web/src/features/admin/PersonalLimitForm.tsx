@@ -61,7 +61,7 @@ export function PersonalLimitForm({ limit, onSaved }: { limit: ArtworkLimit | nu
           </div>
         ))}
       </div>
-      <p className="text-label text-fore-dim">0 代表不能生成</p>
+      <p className="text-small text-fore-dim">0 代表不能生成</p>
       <ErrorText>{form.error}</ErrorText>
       <DreamButton loading={form.busy} disabled={!form.canSave} className="md:justify-self-start">
         儲存

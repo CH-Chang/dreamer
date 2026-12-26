@@ -1,5 +1,5 @@
 import { Component, type ReactNode } from 'react'
-import { Astrolabe, Eye } from '../shared/motifs'
+import { Blank } from '../shared/engraving'
 import { DreamButton } from '../shared/ui/motion'
 
 interface Props {
@@ -30,10 +30,8 @@ export class ErrorBoundary extends Component<Props, State> {
 
     return (
       <div role="alert" className="safe-x mx-auto flex min-h-[60dvh] max-w-md flex-col items-center justify-center gap-4 text-center">
-        <Astrolabe>
-          <Eye className="w-20" />
-        </Astrolabe>
-        <h1 className="text-heading">這個夢散開了</h1>
+        <Blank />
+        <h1 className="text-head">這個夢散開了</h1>
         <p className="text-fore-dim">畫面暫時無法顯示，再試一次通常就會回來。</p>
         <DreamButton type="button" onClick={() => (this.state.needsReload ? location.reload() : this.setState({ failed: false }))}>
           再試一次

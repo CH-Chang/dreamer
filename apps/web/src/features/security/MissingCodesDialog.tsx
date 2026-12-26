@@ -20,7 +20,7 @@ export function MissingCodesDialog({ open }: { open: boolean }) {
         <p className="text-fore-dim">
           兩步驟驗證已經開啟，但你還沒看到新的備用碼。現在產生並存好，手機遺失時才登入得了。
         </p>
-        <p className="text-label text-fore-dim">用驗證器 App 確認時，請等它換下一組數字。</p>
+        <p className="text-small text-fore-dim">用驗證器 App 確認時，請等它換下一組數字。</p>
         <ErrorText>{error}</ErrorText>
         <div className="actions">
           <DreamButton type="button" variant="quiet" onClick={forgetCodes}>

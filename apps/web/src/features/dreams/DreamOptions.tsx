@@ -10,7 +10,7 @@ export function DreamOptions({ options, onChange }: { options: Options; onChange
   const { visibility: canPublish } = useCapabilities()
 
   return (
-    <div className="grid gap-4">
+    <div className="grid gap-6">
       {canPublish ? (
         <ChoiceGroup
           label="誰看得到"
@@ -19,7 +19,7 @@ export function DreamOptions({ options, onChange }: { options: Options; onChange
           onChange={(visibility) => onChange({ visibility })}
         />
       ) : (
-        <p className="text-sm text-fore-dim">這個夢存在你的 Google 雲端硬碟，只有你看得到。</p>
+        <p className="text-small text-fore-dim">這個夢存在你的 Google 雲端硬碟，只有你看得到。</p>
       )}
       <ChoiceGroup label="什麼時候夢見的" value={options.kind} choices={kindChoices} onChange={(kind) => onChange({ kind })} />
       <div>

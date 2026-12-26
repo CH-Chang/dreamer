@@ -1,9 +1,8 @@
 import { useState } from 'react'
 import { checkServer } from '../../app/server-gateway'
 import { useAction } from '../../shared/use-action'
-import { DreamButton } from '../../shared/ui/motion'
-import { ErrorText } from '../../shared/ui/Notice'
-import { SettingsSection } from './SettingsSection'
+import { Row } from '../../shared/ui/Row'
+import { RowNote } from './RowNote'
 
 export function ConnectionTest() {
   const [connected, setConnected] = useState(false)
@@ -14,14 +13,9 @@ export function ConnectionTest() {
   })
 
   return (
-    <SettingsSection title="連線狀態">
-      <DreamButton type="button" variant="ghost" loading={busy} onClick={run} className="md:justify-self-start">
-        檢查連線
-      </DreamButton>
-      <p role="status" className="text-label text-fore-dim">
-        {connected && '伺服器連線正常'}
-      </p>
-      <ErrorText>{error}</ErrorText>
-    </SettingsSection>
+    <>
+      <Row icon="globe" label="檢查連線" busy={busy} onClick={run} />
+      <RowNote warn={error !== null}>{connected ? '伺服器連線正常' : error}</RowNote>
+    </>
   )
 }

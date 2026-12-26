@@ -1,0 +1,14 @@
+@layer components {
+  .phase-moon {
+    overflow: visible;
+  }
+
+  .phase-rim {
+    fill: none;
+    stroke: var(--color-edge);
+  }
+
+  .phase-lit {
+    fill: var(--color-leaf);
+  }
+}

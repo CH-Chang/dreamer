@@ -23,7 +23,7 @@ export function CopyButton({ text, label }: { text: string; label: string }) {
       >
         {result === 'copied' ? results.copied : label}
       </DreamButton>
-      <span role="status" className={result === 'refused' ? 'w-full text-label text-warn' : 'sr-only'}>
+      <span role="status" className={result === 'refused' ? 'w-full text-small text-warn' : 'sr-only'}>
         {result && results[result]}
       </span>
     </>

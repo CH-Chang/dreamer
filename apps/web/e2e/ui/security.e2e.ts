@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test'
 import { expect, signIn, test } from '../fixtures'
 import { createAuthenticator } from '../totp'
-import { logOut } from './steps'
+import { logOut, openRow } from './steps'
 
 const confirmation = (page: Page) => page.getByRole('dialog', { name: '確認是你', exact: true })
 const secondStep = (page: Page) => page.getByRole('dialog', { name: '再確認一次是你' })
@@ -91,15 +91,17 @@ test('adds a passkey, signs in with it and removes it @desktop', async ({ signed
   })
 
   await page.goto('/settings')
+  await openRow(page, '通行密鑰')
   await page.getByRole('button', { name: '新增通行密鑰' }).click()
   await confirmation(page).getByRole('button', { name: '使用 Google 登入' }).click()
   const passkeys = page.getByRole('list', { name: '通行密鑰' })
   await expect(passkeys.getByRole('listitem')).toHaveCount(1)
   await passkeys.getByRole('button', { name: /^重新命名/ }).click()
   await page.getByRole('textbox', { name: '名稱', exact: true }).fill('書房的電腦')
-  await page.getByRole('button', { name: '儲存' }).click()
+  await page.getByRole('button', { name: '儲存', exact: true }).click()
   await expect(passkeys).toContainText('書房的電腦')
 
+  await page.getByRole('dialog', { name: '通行密鑰' }).getByRole('button', { name: '關閉' }).click()
   await page.getByRole('button', { name: '開啟兩步驟驗證' }).click()
   await saveCodes(page)
 
@@ -113,6 +115,7 @@ test('adds a passkey, signs in with it and removes it @desktop', async ({ signed
   await expect(page).toHaveURL(/\/calendar$/)
 
   await page.goto('/settings')
+  await openRow(page, '通行密鑰')
   await passkeys.getByRole('button', { name: '移除 書房的電腦' }).click()
   await page.getByRole('dialog', { name: '移除通行密鑰' }).getByRole('button', { name: '移除' }).click()
   await confirmation(page).getByRole('button', { name: '使用通行密鑰' }).click()

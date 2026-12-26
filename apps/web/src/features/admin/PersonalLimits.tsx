@@ -16,10 +16,10 @@ export function PersonalLimits({ personal, remove }: Props) {
 
   return (
     <section aria-labelledby="personal-heading" className="grid gap-3">
-      <h2 id="personal-heading" className="text-xl">
+      <h2 id="personal-heading" className="text-head">
         個人上限
       </h2>
-      <p className="text-sm text-fore-dim">設了以後，會取代那個人的系統預設。</p>
+      <p className="text-small text-fore-dim">設了以後，會取代那個人的系統預設。</p>
       {personal.length ? (
         <ul aria-label="個人上限" className="limit-rows">
           {personal.map((limit) => (

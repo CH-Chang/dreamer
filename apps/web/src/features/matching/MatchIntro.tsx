@@ -13,7 +13,7 @@ const steps = [
 export const MatchIntro = () => (
   <div className="grid gap-8">
     <header className="grid gap-4">
-      <h2 className="text-heading">夢友</h2>
+      <h2 className="text-head">夢友</h2>
       <Constellation seed="夢友" stage={3} className="max-w-sm" />
       <p>有人和你作著相像的夢。</p>
       <ol className="match-steps">
@@ -21,7 +21,7 @@ export const MatchIntro = () => (
           <li key={step}>{step}</li>
         ))}
       </ol>
-      <p className="text-sm text-fore-dim">
+      <p className="text-small text-fore-dim">
         只用你公開的夢來比對，夢的文字會交給 Cloudflare 的 AI 計算相像程度。私人的夢不會用到。隨時可以離開，下面的資料會立刻刪除。詳情寫在
         <Link to="/privacy" className={textLink}>
           隱私權聲明

@@ -18,7 +18,7 @@ export function CommentItem({ comment, isNew, onReply, onDelete, onMore }: Props
   const { author, content, mentions, created_at } = comment
 
   // Its author has left, and it stays only to hold the replies.
-  if (!author) return <p className="py-2 text-[0.9375rem] text-fore-faint">這則留言已刪除</p>
+  if (!author) return <p className="py-2 text-fore-dim">這則留言已刪除</p>
 
   return (
     <div className="note" data-new={isNew || undefined}>

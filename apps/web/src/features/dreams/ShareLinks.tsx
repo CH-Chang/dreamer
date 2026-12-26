@@ -1,10 +1,10 @@
 import type { DreamView } from '@dreamer/core'
 import { useState } from 'react'
 import { isNative } from '../../platform/native'
-import { useAction } from '../../shared/use-action'
 import { Icon } from '../../shared/motifs'
-import { DreamButton } from '../../shared/ui/motion'
 import { ErrorText } from '../../shared/ui/Notice'
+import { Row, Rows } from '../../shared/ui/Row'
+import { useAction } from '../../shared/use-action'
 import { dreamAddress, shareTargets, shareText } from './share'
 
 export const ShareLinks = ({ dream }: { dream: DreamView }) =>
@@ -18,9 +18,9 @@ function NativeShare({ dream }: { dream: DreamView }) {
 
   return (
     <div>
-      <DreamButton type="button" variant="quiet" size="sm" icon={<Icon name="share" />} loading={busy} onClick={run}>
-        分享
-      </DreamButton>
+      <Rows>
+        <Row icon="share" label="分享" busy={busy} onClick={run} />
+      </Rows>
       <ErrorText>{error}</ErrorText>
     </div>
   )
@@ -36,18 +36,21 @@ function WebShare({ dream }: { dream: DreamView }) {
     )
 
   return (
-    <div className="-ml-2.5 flex flex-wrap items-center">
-      <DreamButton type="button" variant="quiet" size="sm" icon={<Icon name="share" />} onClick={copy}>
-        複製連結
-      </DreamButton>
-      {shareTargets(dream).map(({ name, href }) => (
-        <DreamButton key={name} as="a" href={href} target="_blank" rel="noopener noreferrer" variant="quiet" size="sm">
-          分享到 {name}
-        </DreamButton>
-      ))}
-      <span role="status" className="text-label text-fore-dim">
+    <div>
+      <Rows>
+        <Row icon="copy" label="複製連結" onClick={copy} />
+        {shareTargets(dream).map(({ name, href }) => (
+          <li key={name}>
+            <a href={href} target="_blank" rel="noopener noreferrer" className="row">
+              <Icon name="share" />
+              <span className="row-text">分享到 {name}</span>
+            </a>
+          </li>
+        ))}
+      </Rows>
+      <p role="status" className="mt-2 text-small text-fore-dim">
         {message}
-      </span>
+      </p>
     </div>
   )
 }

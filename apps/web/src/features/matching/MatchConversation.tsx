@@ -1,7 +1,7 @@
 import type { MatchChat, MessageView } from '@dreamer/core'
 import { useEffect, useRef, useState } from 'react'
 import { Icon, OmenAvatar } from '../../shared/motifs'
-import { sceneBus } from '../../shared/scene'
+import { sceneBus } from '../../shared/engraving'
 import { DreamLink, IconButton } from '../../shared/ui/motion'
 import { LoadError } from '../../shared/ui/Notice'
 import { Skeleton } from '../../shared/ui/Skeleton'
@@ -87,8 +87,8 @@ function AnonymousChat({ chat, thread, onLeave }: { chat: MatchChat; thread: Thr
         <BackToMatches />
         <OmenAvatar seed={stranger.seed} name={stranger.alias} size={36} />
         <div className="min-w-0 flex-1 leading-normal">
-          <h2 className="truncate text-[1.0625rem]">{stranger.alias}</h2>
-          <p className="truncate text-label text-fore-dim stranger-facts">
+          <h2 className="truncate text-head">{stranger.alias}</h2>
+          <p className="truncate text-small text-fore-dim stranger-facts">
             <Facts stranger={stranger} />
           </p>
         </div>
@@ -123,7 +123,7 @@ function AnonymousChat({ chat, thread, onLeave }: { chat: MatchChat; thread: Thr
         }}
       />
       <div className="mail-foot">
-        <p role="status" className="text-label text-fore-dim">
+        <p role="status" className="text-small text-fore-dim">
           {notice}
         </p>
         <p role="status" className="sr-only">

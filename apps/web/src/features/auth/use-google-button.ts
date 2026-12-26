@@ -7,6 +7,8 @@ import type { SignInIdentity } from './sign-in-providers'
 
 // A nonce lasts 30 minutes, and Google may take a while to answer.
 const RENEW_MS = 15 * 60_000
+const LEAST_WIDTH = 200
+const MOST_WIDTH = 400
 
 export function useGoogleButton(onIdentity: (identity: SignInIdentity) => void) {
   const [host, setHost] = useState<HTMLElement | null>(null)
@@ -36,12 +38,12 @@ export function useGoogleButton(onIdentity: (identity: SignInIdentity) => void) 
         })
         google!.id.renderButton(element, {
           type: 'standard',
-          theme: theme === 'light' ? 'outline' : 'filled_black',
+          theme: theme === 'light' ? 'filled_black' : 'outline',
           size: 'large',
           shape: 'rectangular',
           text: 'signin_with',
           locale: 'zh_TW',
-          width: '280',
+          width: String(Math.min(element.clientWidth || LEAST_WIDTH, MOST_WIDTH)),
         })
         setState({ ready: true, error: null })
         timer = setTimeout(show, RENEW_MS, element)

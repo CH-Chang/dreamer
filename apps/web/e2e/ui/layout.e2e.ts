@@ -54,7 +54,7 @@ test.describe('on a small window', () => {
   test('holds the scene still for reduced motion only', { tag: '@desktop' }, async ({ page }) => {
     await chooseFullMotion(page)
     await page.goto('/')
-    await expect(page.locator('canvas[data-ready]')).toBeVisible({ timeout: 15_000 })
+    await expect(page.locator('.plate-sheet[data-ready] > canvas').first()).toBeVisible({ timeout: 15_000 })
     await expectCanvasStill(page)
     await page.emulateMedia({ reducedMotion: 'no-preference' })
     await expectCanvasMoves(page)
@@ -64,7 +64,7 @@ test.describe('on a small window', () => {
     await page.emulateMedia({ reducedMotion: 'no-preference' })
     await page.goto('/')
     await expect(page.locator('html')).toHaveAttribute('data-still')
-    await expect(page.locator('canvas[data-ready]')).toBeVisible({ timeout: 15_000 })
+    await expect(page.locator('.plate-sheet[data-ready]')).toBeVisible({ timeout: 15_000 })
     await expectCanvasStill(page)
   })
 })

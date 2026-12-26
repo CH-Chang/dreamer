@@ -1,90 +1,50 @@
 @layer components {
   .dream-art {
     display: grid;
-    gap: 1.25rem;
-    justify-items: center;
+    gap: 16px;
     align-content: start;
     min-width: 0;
   }
 
-  .dream-card {
+  .art-print {
     position: relative;
-    display: grid;
-    width: 100%;
-  }
-
-  .dream-card-error {
-    place-items: center;
-    aspect-ratio: 600 / 1000;
-    max-width: 21rem;
-    margin-inline: auto;
-    padding: 1rem;
-    border: 1px solid rgb(var(--gold) / 0.35);
-    border-radius: 12px;
-  }
-
-  .dream-card-note {
-    position: absolute;
-    inset: auto 0 9%;
-    text-align: center;
-  }
-
-  .dream-card[data-busy] {
-    animation: card-tremble 0.23s linear infinite alternate;
-  }
-
-  .dream-card[data-busy] .omen :is(path, circle) {
-    stroke-dasharray: 1;
-    animation: card-scribe 2.3s ease-in-out infinite;
-  }
-
-  .dream-front {
-    display: grid;
-    grid-template-rows: minmax(0, 1fr) minmax(0, auto) minmax(0, 1fr);
-    align-items: center;
-    justify-items: center;
-    width: 100%;
-    height: 100%;
-    padding: 12px 14px;
-  }
-
-  .dream-front :is(img, video) {
-    display: block;
-    width: 100%;
-    max-height: 100%;
-    object-fit: contain;
-  }
-
-  .dream-front img {
-    cursor: zoom-in;
-  }
-
-  .dream-front .phase-row::after {
-    display: none;
-  }
-
-  .dream-front > p {
-    display: -webkit-box;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
     overflow: hidden;
-    color: var(--color-accent);
-    font: 400 0.9375rem/1.5 var(--font-sans);
-    text-align: center;
-    overflow-wrap: anywhere;
+    border-radius: 2px;
+
+    > :is(img, video) {
+      display: block;
+      width: 100%;
+      max-height: 80svh;
+      object-fit: contain;
+      clip-path: inset(0);
+      transition: clip-path 1.2s var(--ease-tide);
+    }
+
+    > img {
+      cursor: zoom-in;
+    }
+
+    &[data-blank] {
+      aspect-ratio: 3 / 4;
+      background: var(--color-ground-800);
+
+      > :is(img, video) {
+        clip-path: inset(0 0 100%);
+      }
+    }
   }
 
-  .dream-front[data-whole] {
-    grid-template-rows: minmax(0, 1fr);
-    padding: 0;
+  .art-print-note {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
   }
 
-  .dream-front[data-whole] > :is(.phase-row, p) {
-    display: none;
-  }
-
-  .dream-front[data-whole] > :is(img, video) {
-    height: 100%;
+  .art-making {
+    aspect-ratio: 4 / 3;
+    mask: linear-gradient(115deg, #000 40%, rgb(0 0 0 / 0.25) 50%, #000 60%) 0 0 / 300% 100%;
+    animation: art-engrave 4s linear infinite;
   }
 
   .art-stage {
@@ -116,13 +76,15 @@
   }
 }
 
-@keyframes card-tremble {
-  from { rotate: -0.35deg; }
-  to { rotate: 0.35deg; }
+:root[data-still] .art-making {
+  animation: none;
 }
 
-@keyframes card-scribe {
-  from { stroke-dashoffset: 1; }
-  55%, 72% { stroke-dashoffset: 0; }
-  to { stroke-dashoffset: -1; }
+@keyframes art-engrave {
+  from {
+    mask-position: 100% 0;
+  }
+  to {
+    mask-position: 0 0;
+  }
 }

@@ -9,9 +9,3 @@ export const seeded = (seed: number) => () => {
 
 export const pointAt = (angle: number, reach: number) =>
   `${(Math.cos(angle) * reach).toFixed(1)} ${(Math.sin(angle) * reach).toFixed(1)}`
-
-export const ruler = (count: number, inner: number, length: number) =>
-  Array.from({ length: count }, (_, i) => {
-    const angle = (i / count) * Math.PI * 2
-    return `M${pointAt(angle, inner)}L${pointAt(angle, inner + (i % 5 ? length / 2 : length))}`
-  }).join('')

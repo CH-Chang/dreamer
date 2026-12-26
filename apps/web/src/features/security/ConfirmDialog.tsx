@@ -23,7 +23,7 @@ export function ConfirmDialog() {
 
   return (
     <Dialog open={question !== null} onClose={() => question?.answer(null)} title="確認是你" className="sm:max-w-sm">
-      <p className="mb-5 text-sm text-fore-dim">接下來 10 分鐘更改帳號安全時，不會再問一次。</p>
+      <p className="mb-5 text-small text-fore-dim">接下來 10 分鐘更改帳號安全時，不會再問一次。</p>
       {!security && (error ? <LoadError error={error} onRetry={reload} /> : <Spinner />)}
       {security?.twoStep && (
         <SecondStep methods={methodsOf(security)} requestPasskey={fetchConfirmationRequest} onAnswer={confirm} />

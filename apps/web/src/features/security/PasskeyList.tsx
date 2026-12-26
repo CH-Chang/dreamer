@@ -19,12 +19,12 @@ export function PasskeyList({ passkeys, endsTwoStep }: Props) {
 
   return (
     <>
-      <ul aria-label="通行密鑰" className="grid gap-2">
+      <ul aria-label="通行密鑰" className="rows">
         {passkeys.map((passkey) => (
-          <li key={passkey.id} className="flex items-center gap-1">
+          <li key={passkey.id} className="flex min-h-14 items-center gap-1 py-2">
             <span className="min-w-0 flex-1">
-              <span className="block text-[0.9375rem] wrap-anywhere">{passkey.name}</span>
-              <span className="block text-label text-fore-dim">
+              <span className="block wrap-anywhere">{passkey.name}</span>
+              <span className="block text-small text-fore-dim">
                 {passkey.used_at ? `上次使用 ${localDate(passkey.used_at)}` : `新增於 ${localDate(passkey.created_at)}`}
               </span>
             </span>

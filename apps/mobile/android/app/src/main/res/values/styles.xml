@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="ground">#f5eee0</color>
-    <color name="ink">#041219</color>
+    <color name="ground">#f3ecdd</color>
+    <color name="ink">#080b12</color>
 
     <style name="AppTheme" parent="Theme.AppCompat.DayNight.NoActionBar">
         <item name="android:windowBackground">@color/ground</item>

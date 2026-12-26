@@ -31,37 +31,38 @@ export function Preferences({ user }: { user: User }) {
 
   return (
     <SettingsSection title="偏好">
-      <ChoiceGroup label="外觀" value={theme} choices={themeChoices} onChange={chooseTheme} />
-      <div>
-        <ChoiceGroup label="動畫" value={motion.choice} choices={motionChoices} onChange={chooseMotion} />
-        {motion.choice === 'auto' && motion.isSlow && (
-          <p className="mt-1.5 text-label text-fore-dim">這台裝置畫動畫比較吃力，已經自動減少。</p>
+      <div className="mt-2 grid gap-6">
+        <ChoiceGroup label="外觀" value={theme} choices={themeChoices} onChange={chooseTheme} />
+        <div>
+          <ChoiceGroup label="動畫" value={motion.choice} choices={motionChoices} onChange={chooseMotion} />
+          {motion.choice === 'auto' && motion.isSlow && (
+            <p className="mt-1 text-small text-fore-dim">這台裝置畫動畫比較吃力，已經自動減少。</p>
+          )}
+        </div>
+        {visibility && (
+          <ChoiceGroup
+            label="新的夢，預設誰看得到"
+            value={user.default_visibility}
+            choices={visibilityChoices}
+            disabled={busy}
+            onChange={(default_visibility) => run({ default_visibility })}
+          />
         )}
+        <div>
+          <label htmlFor="language" className="field-label">
+            偏好語言
+          </label>
+          <CustomSelect<Language>
+            id="language"
+            value={user.language}
+            onChange={(language) => run({ language })}
+            options={languageOptions}
+            disabled={busy}
+          />
+          <p className="mt-1 text-small text-fore-dim">影響 AI 漫畫與影片的風格。</p>
+        </div>
+        <ErrorText>{error}</ErrorText>
       </div>
-      {visibility && (
-        <ChoiceGroup
-          label="新的夢，預設誰看得到"
-          value={user.default_visibility}
-          choices={visibilityChoices}
-          disabled={busy}
-          onChange={(default_visibility) => run({ default_visibility })}
-        />
-      )}
-      <div>
-        <label htmlFor="language" className="field-label">
-          偏好語言
-        </label>
-        <CustomSelect<Language>
-          id="language"
-          value={user.language}
-          onChange={(language) => run({ language })}
-          options={languageOptions}
-          disabled={busy}
-          className="md:max-w-48"
-        />
-        <p className="mt-1.5 text-label text-fore-dim">影響 AI 漫畫與影片的風格。</p>
-      </div>
-      <ErrorText>{error}</ErrorText>
     </SettingsSection>
   )
 }

@@ -1,5 +1,6 @@
 import type { ConversationView, MessageBox } from '@dreamer/core'
 import { useEffect } from 'react'
+import { Blank } from '../../shared/engraving'
 import { OmenAvatar } from '../../shared/motifs'
 import { DreamButton, DreamLink } from '../../shared/ui/motion'
 import { LoadError } from '../../shared/ui/Notice'
@@ -83,6 +84,7 @@ const NoConversations = ({ box }: { box: MessageBox }) =>
     <p className="py-6 text-fore-dim">沒有訊息請求</p>
   ) : (
     <div className="grid justify-items-start gap-4 py-6">
+      <Blank className="-ml-3.5" />
       <p className="text-fore-dim">還沒有對話。到對方的頁面按「傳訊息」，就能開始說話。</p>
       <DreamLink to="/explore" variant="ghost">
         到探索看看

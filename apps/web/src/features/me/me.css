@@ -1,0 +1,41 @@
+@layer components {
+  .me-head {
+    display: grid;
+    gap: 24px;
+    align-items: center;
+
+    > .beast {
+      width: min(100%, 320px);
+      justify-self: center;
+    }
+  }
+
+  .quota {
+    display: grid;
+    grid-template-columns: 44px 1fr 1fr;
+    align-items: center;
+    gap: 8px;
+    min-height: 56px;
+    border-bottom: 1px solid var(--color-line);
+    font: 400 13px/20px var(--font-sans);
+    font-variant-numeric: tabular-nums;
+    color: var(--color-fore-dim);
+
+    .phase-moon {
+      flex: none;
+      width: 24px;
+      height: 24px;
+    }
+  }
+
+  @media (width >= 48rem) {
+    .me-head {
+      grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+      gap: 48px;
+
+      > .beast {
+        width: min(100%, 440px);
+      }
+    }
+  }
+}

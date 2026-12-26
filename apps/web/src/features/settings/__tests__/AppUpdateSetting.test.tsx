@@ -21,11 +21,13 @@ beforeEach(() => {
   mocks.cleanup.mockResolvedValue(undefined)
 })
 
+const pressCheck = () => fireEvent.click(screen.getByRole('button', { name: /^檢查更新/ }))
+
 it('shows current version and reports when up to date', async () => {
   mocks.checkForUpdate.mockResolvedValue({ status: 'up-to-date' })
   render(<AppUpdateSetting />)
   expect(await screen.findByText('目前版本 v1.0.4')).toBeInTheDocument()
-  fireEvent.click(screen.getByRole('button', { name: '檢查更新' }))
+  pressCheck()
   expect(await screen.findByText('目前已經是最新版本')).toBeInTheDocument()
 })
 
@@ -37,9 +39,9 @@ it('reports failure on manual check error and opens update state when newer', as
       update: { version: 'v1.0.5', url: 'https://github.com/CH-Chang/dreamer/releases/download/v1.0.5/dreamer-v1.0.5.apk' },
     })
   render(<AppUpdateSetting />)
-  fireEvent.click(screen.getByRole('button', { name: '檢查更新' }))
+  pressCheck()
   expect(await screen.findByText('無法檢查更新，請確認網路連線後再試一次。')).toBeInTheDocument()
-  fireEvent.click(screen.getByRole('button', { name: '檢查更新' }))
+  pressCheck()
   await waitFor(() => expect(useAppUpdate.getState().phase).toBe('available'))
   expect(useAppUpdate.getState().update?.version).toBe('v1.0.5')
 })

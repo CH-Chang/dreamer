@@ -39,10 +39,10 @@ export function ModelSettings({ withKey = false }) {
       }}
     >
       <div className="grid gap-3">
-        <h2 id="models-heading" className="text-xl">
+        <h2 id="models-heading" className="text-head">
           AI 模型
         </h2>
-        <p className="text-sm text-fore-dim">變更只影響之後的生成，費用依模型與選項而不同。</p>
+        <p className="text-small text-fore-dim">變更只影響之後的生成，費用依模型與選項而不同。</p>
       </div>
       {!choices && (loadError ? <LoadError error={loadError} onRetry={reload} /> : <Spinner />)}
       {choices && (
@@ -97,7 +97,7 @@ function ModelFields({ kind, label, choice, withKey, onChange }: ModelFieldsProp
           onChange={(model) => onChange(fitChoice(kind, { ...choice, model }))}
           className="md:max-w-sm"
         />
-        <p className="mt-1.5 text-label text-fore-dim">{description}</p>
+        <p className="mt-1.5 text-small text-fore-dim">{description}</p>
       </div>
       {shown.length > 0 && (
         <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,20rem),1fr))] gap-4">

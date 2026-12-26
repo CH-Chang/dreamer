@@ -60,7 +60,7 @@ const Identity = ({ person: { handle, name, avatar_url }, note }: { person: Pers
     <OmenAvatar seed={handle} src={avatar_url} size={44} name={name} />
     <span className="grid min-w-0 leading-normal">
       <span className="wrap-anywhere">{name}</span>
-      <span className="text-label text-fore-dim wrap-anywhere">{note}</span>
+      <span className="text-small text-fore-dim wrap-anywhere">{note}</span>
     </span>
   </>
 )

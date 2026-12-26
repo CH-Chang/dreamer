@@ -4,11 +4,10 @@ import { Icon } from '../../shared/motifs'
 import { isComposing } from '../../shared/ui/isComposing'
 
 interface Props {
-  className?: string
   initialQuery?: string
 }
 
-export function SearchBox({ className = '', initialQuery = '' }: Props) {
+export function SearchBox({ initialQuery = '' }: Props) {
   const navigate = useNavigate()
   const [value, setValue] = useState(initialQuery)
 
@@ -19,7 +18,7 @@ export function SearchBox({ className = '', initialQuery = '' }: Props) {
   }
 
   return (
-    <div className={`group relative ${className}`}>
+    <div className="group relative">
       <span className="pointer-events-none absolute top-1/2 left-0 -translate-y-1/2 text-fore-dim transition-colors group-focus-within:text-accent">
         <Icon name="search" />
       </span>

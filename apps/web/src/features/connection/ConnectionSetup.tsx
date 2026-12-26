@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Plate } from '../../shared/engraving'
 import { DreamButton } from '../../shared/ui/motion'
 import { ErrorText } from '../../shared/ui/Notice'
 import { Phrases } from '../../shared/ui/Phrases'
@@ -20,9 +21,10 @@ export default function ConnectionSetup() {
 
   return (
     <main className="connection">
+      <Plate picture={{ kind: 'sky' }} />
       <header className="grid gap-2">
         <h1 className="text-title whitespace-nowrap">夢要收在哪裡</h1>
-        <p className="text-sm text-fore-dim">之後可以在設定裡更換。</p>
+        <p className="text-small text-fore-dim">之後可以在設定裡更換。</p>
       </header>
       <form
         className="grid content-start gap-[inherit]"
@@ -36,7 +38,7 @@ export default function ConnectionSetup() {
           <legend className="sr-only">連線方式</legend>
           <div className="connection-choices">
             {modes.map(({ value, name, hint }) => (
-              <label key={value} className="panel ink connection-choice">
+              <label key={value} className="connection-choice">
                 <input
                   type="radio"
                   name="connection"
@@ -56,7 +58,7 @@ export default function ConnectionSetup() {
         <div>
           <div className="connection-next">
             {mode === 'server' && (
-              <div className="panel connection-address">
+              <div className="connection-address">
                 <label htmlFor="server-address" className="field-label">
                   伺服器網址
                 </label>

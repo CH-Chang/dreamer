@@ -1,7 +1,7 @@
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { sceneBus } from '../../shared/scene'
+import { sceneBus } from '../../shared/engraving'
 import { useConnection } from '../../stores/connection'
 import { useSession } from '../../stores/session'
 import { createLocalApp, renderAt } from '../../test/local-app'

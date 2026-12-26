@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="ground">#041219</color>
+    <color name="ground">#080b12</color>
 
     <style name="AppTheme.Launch" parent="Theme.SplashScreen">
         <item name="windowSplashScreenBackground">@color/ground</item>

@@ -13,8 +13,8 @@ export function TitleChoices({ dream }: { dream: DreamView }) {
   return (
     <div>
       {candidates.length ? (
-        <div role="group" aria-label="快速選標題" className="grid gap-2 md:flex md:flex-wrap">
-          <span className="text-label md:w-full text-fore-dim">替這個夢取個名字</span>
+        <div role="group" aria-label="快速選標題" className="title-choices">
+          <span className="text-small text-fore-dim">替這個夢取個名字</span>
           {candidates.map((candidate) => (
             <button
               key={candidate}
@@ -22,14 +22,14 @@ export function TitleChoices({ dream }: { dream: DreamView }) {
               aria-pressed={candidate === title}
               disabled={update.busy}
               onClick={() => update.run({ title: candidate, title_candidates: [] })}
-              className="chip chip-outline"
+              className="row"
             >
-              {candidate}
+              <span className="row-text">{candidate}</span>
             </button>
           ))}
         </div>
       ) : (
-        <DreamButton type="button" variant="quiet" loading={naming.busy} onClick={naming.run}>
+        <DreamButton type="button" variant="quiet" className="-ml-2.5" loading={naming.busy} onClick={naming.run}>
           請 AI 命名
         </DreamButton>
       )}

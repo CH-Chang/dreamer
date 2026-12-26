@@ -8,7 +8,7 @@ import { ErrorText, LoadError } from '../../shared/ui/Notice'
 import { Spinner } from '../../shared/ui/Spinner'
 import { useAction } from '../../shared/use-action'
 import { useStoragePlace } from '../../stores/storage-place'
-import { SettingsSection } from '../settings/SettingsSection'
+import { SheetRow } from '../settings/SheetRow'
 import { FolderForm } from './FolderForm'
 import { LayoutChoice } from './LayoutChoice'
 import { StorageFacts } from './StorageFacts'
@@ -27,16 +27,18 @@ export function StoragePlace() {
   }, [])
 
   return (
-    <SettingsSection title="儲存位置">
+    <SheetRow
+      icon="folder"
+      label="儲存位置"
+      value={folders?.[0] && !folders[0].trashed ? folders[0].name : 'Google 雲端硬碟'}
+    >
       {!isGranted || error instanceof AccessRequiredError ? (
         <>
-          <p className="text-sm text-fore-dim">連接 Google Drive 後，可以查看和更改存放作品的資料夾。</p>
+          <p>連接 Google Drive 後，可以查看和更改存放作品的資料夾。</p>
           <DreamButton
             type="button"
-            variant="ghost"
             loading={connection.busy}
             onClick={connection.run}
-            className="md:justify-self-start"
           >
             連接 Google Drive
           </DreamButton>
@@ -50,7 +52,7 @@ export function StoragePlace() {
         <Spinner />
       )}
       <StorageFacts />
-    </SettingsSection>
+    </SheetRow>
   )
 }
 
@@ -125,7 +127,7 @@ function CurrentFolder({ folders }: { folders: MediaFolder[] }) {
       </Dialog>
       <Dialog open={open === 'change'} onClose={() => setOpen(null)} title="更換資料夾">
         <div className="grid gap-4 pb-5">
-          <p className="text-sm text-fore-dim">新的作品會存到這裡。舊作品留在原本的資料夾，照樣看得到。</p>
+          <p className="text-small text-fore-dim">新的作品會存到這裡。舊作品留在原本的資料夾，照樣看得到。</p>
           <ul className="grid gap-2 empty:hidden">
             {folders
               .filter((folder) => folder !== newest && !folder.trashed)

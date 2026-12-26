@@ -6,13 +6,12 @@ import { SessionGate } from '../features/auth/SessionGate'
 import { VisitorOnly } from '../features/auth/VisitorOnly'
 import { isFollowList } from '../features/social/follow-lists'
 import { NativeApp } from '../platform/native'
-import { DreamScene, sceneBus, type SceneMood } from '../shared/scene'
+import { sceneBus, type SceneMood } from '../shared/engraving'
 import { PageTransition } from '../shared/ui/motion'
 import { useAiGuide } from '../stores/ai-guide'
 import { useCapabilities, useConnection } from '../stores/connection'
 import { useSession } from '../stores/session'
 import { useStoragePlace } from '../stores/storage-place'
-import { Decor } from './Decor'
 import { ErrorBoundary } from './ErrorBoundary'
 import { MainLayout } from './MainLayout'
 import { PageLoading } from './PageLoading'
@@ -91,8 +90,6 @@ export function App() {
 
   return (
     <MotionConfig reducedMotion="user">
-      <DreamScene />
-      <Decor />
       <ErrorBoundary resetKey={pathname}>
         <SessionGate>
           <Routes>

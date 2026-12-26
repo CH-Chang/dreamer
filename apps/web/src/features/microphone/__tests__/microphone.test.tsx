@@ -120,11 +120,11 @@ describe('microphone in the app', () => {
 
   it('shows the state in settings', async () => {
     render(<MicrophoneSetting />)
-    await press('允許使用麥克風')
+    await userEvent.click(screen.getByRole('button', { name: /允許$/ }))
     expect(await screen.findByText(/已允許/)).toBeInTheDocument()
     act(() => useMicrophone.setState({ permission: 'denied' }))
-    expect(screen.getByText('麥克風權限已關閉。')).toBeInTheDocument()
-    await press('開啟系統設定')
+    expect(screen.getByText('麥克風權限已關閉')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: /系統設定$/ }))
     await waitFor(() => expect(speech.openSettings).toHaveBeenCalledOnce())
   })
 })

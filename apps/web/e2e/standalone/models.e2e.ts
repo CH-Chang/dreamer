@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test'
 import { expect, test } from '../fixtures'
 import { geminiKey } from '../google-api'
 import { expectAccessible, expectNoHorizontalOverflow, expectTouchTargets } from '../page-checks'
-import { connectDrive, dayDreams, openPublishStep, publishStep, startDriveDiary, todayCell } from '../ui/steps'
+import { connectDrive, dayDreams, openPublishStep, openRow, publishStep, startDriveDiary, todayCell } from '../ui/steps'
 
 function recordCalls(page: Page, host: string) {
   const calls: string[] = []
@@ -95,10 +95,12 @@ test('films a dream with the chosen model of the own project', async ({ page, ph
 
   await page.getByRole('link', { name: '我的' }).click()
   await page.getByRole('link', { name: '設定' }).click()
+  await openRow(page, 'AI 模型')
   await page.getByRole('combobox', { name: '影片模型' }).click()
   await page.getByRole('option', { name: /Omni/ }).click()
   await page.getByRole('button', { name: '儲存模型' }).click()
   await expect(page.getByRole('button', { name: '儲存模型' })).toBeDisabled()
+  await page.getByRole('button', { name: '關閉' }).click()
 
   await writeAndOpen(page, phrase)
   await page.getByRole('button', { name: '生成', exact: true }).click()

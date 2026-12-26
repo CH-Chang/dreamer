@@ -1,6 +1,6 @@
 import type { ComponentPropsWithRef, ElementType, MouseEvent, ReactNode, Ref } from 'react'
 import { Link, type LinkProps } from 'react-router-dom'
-import { sceneBus } from '../../scene/sceneBus'
+import { sceneBus } from '../../engraving/sceneBus'
 import { Spinner } from '../Spinner'
 
 interface ButtonLook {

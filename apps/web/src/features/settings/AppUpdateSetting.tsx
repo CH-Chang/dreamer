@@ -1,7 +1,12 @@
 import { useEffect } from 'react'
 import { useAppUpdate } from '../../platform/native/app-update-store'
-import { DreamButton } from '../../shared/ui/motion'
-import { SettingsSection } from './SettingsSection'
+import { Row } from '../../shared/ui/Row'
+import { RowNote } from './RowNote'
+
+const notes: Record<string, string> = {
+  'up-to-date': '目前已經是最新版本',
+  failed: '無法檢查更新，請確認網路連線後再試一次。',
+}
 
 export function AppUpdateSetting() {
   const currentVersion = useAppUpdate((state) => state.currentVersion)
@@ -15,22 +20,16 @@ export function AppUpdateSetting() {
   }, [loadVersion])
 
   return (
-    <SettingsSection title="版本更新">
-      {currentVersion && <p className="text-sm text-fore-dim">目前版本 {currentVersion}</p>}
-      <DreamButton
-        type="button"
-        variant="ghost"
-        loading={phase === 'checking'}
+    <>
+      <Row
+        icon="refresh"
+        label="檢查更新"
+        hint={currentVersion ? `目前版本 ${currentVersion}` : undefined}
+        busy={phase === 'checking'}
         disabled={phase === 'downloading'}
         onClick={() => void check({ manual: true })}
-        className="md:justify-self-start"
-      >
-        檢查更新
-      </DreamButton>
-      <p role="status" className={`text-label ${result === 'failed' ? 'text-warn' : 'text-fore-dim'}`}>
-        {result === 'up-to-date' && '目前已經是最新版本'}
-        {result === 'failed' && '無法檢查更新，請確認網路連線後再試一次。'}
-      </p>
-    </SettingsSection>
+      />
+      <RowNote warn={result === 'failed'}>{result && notes[result]}</RowNote>
+    </>
   )
 }

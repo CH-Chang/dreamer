@@ -148,7 +148,7 @@ iOS 需要另寫 Swift 版的 `SpeechPlugin`，並在 `Info.plist` 加入 `NSMic
 2. 建立 iOS 用戶端 ID，填入 `VITE_GOOGLE_IOS_CLIENT_ID`，並加到 API `GOOGLE_CLIENT_IDS` 的後面。
 3. 在 `Info.plist` 的 `CFBundleURLSchemes` 加入反向的 iOS 用戶端 ID，並把 `UIViewControllerBasedStatusBarAppearance` 設為 `YES`。
 4. 為 `GoogleAccessPlugin` 撰寫 iOS 版本，否則無法授權 Drive。
-5. 以 `apps/web/public/favicon.svg` 製作圖示，啟動畫面背景設為 `#041219`。
+5. 以 `apps/web/public/favicon.svg` 製作圖示，啟動畫面背景設為 `#080b12`。
 6. 使用網站連結時，加入 Associated Domains 與 `apple-app-site-association`。
 
 App Store 要求提供第三方登入的 App 同時提供符合隱私條件的登入方式，上架前需先確認。

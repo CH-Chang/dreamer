@@ -1,6 +1,5 @@
 import { useEffect, useRef, type KeyboardEvent, type PointerEvent } from 'react'
 import { daysInMonth, firstWeekday, isoDate, monthKey, type Month } from '../../shared/dates'
-import { MoonWheel } from '../../shared/motifs'
 import { DayCell } from './DayCell'
 import type { CalendarDays } from './use-calendar'
 
@@ -61,8 +60,6 @@ export function MonthGrid({ month, days, today, selectedDate, loading, onSelect,
 
   return (
     <div
-      data-circle="0.66"
-      data-calm="0.1"
       className="month-grid"
       onPointerDown={startSwipe}
       onPointerUp={endSwipe}
@@ -70,7 +67,6 @@ export function MonthGrid({ month, days, today, selectedDate, loading, onSelect,
         swipe.current = null
       }}
     >
-      <MoonWheel className="calendar-wheel" />
       <div aria-hidden="true" className="weekdays">
         {weekdays.map((weekday) => (
           <span key={weekday}>{weekday}</span>

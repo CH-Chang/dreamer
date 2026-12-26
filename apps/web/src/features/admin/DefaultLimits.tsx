@@ -18,10 +18,10 @@ export function DefaultLimits({ defaults }: { defaults: RateLimitInput[] }) {
         void save()
       }}
     >
-      <h2 id="defaults-heading" className="text-xl">
+      <h2 id="defaults-heading" className="text-head">
         系統預設
       </h2>
-      <p className="text-sm text-fore-dim">沒有個人上限的人都照這裡計算，0 代表不能生成。</p>
+      <p className="text-small text-fore-dim">沒有個人上限的人都照這裡計算，0 代表不能生成。</p>
       <div className="limit-rows">
         {rows.map(({ limit: { type }, amounts }) => (
           <div key={type} className="limit-row limit-row-default">

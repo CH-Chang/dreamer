@@ -11,7 +11,6 @@ export default defineConfig({
   testMatch: '**/*.e2e.ts',
   outputDir: './e2e/.results',
   fullyParallel: true,
-  // The scene draws with software WebGL, so every browser needs cores of its own.
   workers: ci ? 2 : 3,
   forbidOnly: ci,
   timeout: ci ? 120_000 : 60_000,
@@ -23,7 +22,7 @@ export default defineConfig({
     colorScheme: 'dark',
     timezoneId: 'Asia/Taipei',
     serviceWorkers: 'block',
-    // The scene then stands still, which software WebGL can afford. Specs about motion turn it back on.
+    // The plate then stands still. Specs about motion turn it back on.
     contextOptions: { reducedMotion: 'reduce' },
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',

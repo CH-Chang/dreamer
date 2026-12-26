@@ -44,6 +44,9 @@ export async function startDriveDiary(page: Page) {
   await expect(page).toHaveURL(/\/calendar$/)
 }
 
+export const openRow = (page: Page, label: string) =>
+  page.getByRole('main').getByRole('button', { name: label }).click()
+
 export async function logOut(page: Page) {
   await page.goto('/me')
   await page.getByRole('button', { name: '登出' }).click()

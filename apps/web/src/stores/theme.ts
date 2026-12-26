@@ -1,6 +1,5 @@
 import { create } from 'zustand'
 import { tryStorage } from '../shared/storage'
-import { sceneBus } from '../shared/scene/sceneBus'
 import { prefersReducedMotion } from '../shared/ui/motion/useReducedMotionSafe'
 
 export type Theme = 'light' | 'dark'
@@ -36,7 +35,6 @@ function show() {
   const theme = wantedTheme()
   root.dataset.theme = theme
   document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')?.setAttribute('content', getComputedStyle(root).backgroundColor)
-  sceneBus.changeTheme()
   useTheme.setState({ theme })
 }
 

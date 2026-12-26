@@ -45,7 +45,7 @@ export function AiAccess({ user: { custom_gcp_project_id: project } }: { user: U
         </>
       ) : (
         <>
-          <p className="text-sm text-fore-dim">還沒設定。費用由 Google 直接向你的帳號收取。</p>
+          <p className="text-small text-fore-dim">還沒設定。費用由 Google 直接向你的帳號收取。</p>
           <DreamButton type="button" variant="ghost" onClick={() => open()} className="md:justify-self-start">
             開始設定
           </DreamButton>

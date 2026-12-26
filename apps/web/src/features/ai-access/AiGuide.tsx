@@ -46,14 +46,14 @@ export function AiGuide({ doneLabel, onDone, onSkip }: Props) {
     <GuideView label="選擇方式">
       <p>AI 可以替夢命名、潤飾文字，也能畫成漫畫、做成影片。費用由 Google 直接向你的帳號收取。</p>
       <div className="ai-choices">
-        <button type="button" className="panel ink ai-choice" onClick={() => go('key')}>
+        <button type="button" className="ai-choice" onClick={() => go('key')}>
           <span>
             Gemini API 金鑰
             <span className="ai-badge">推薦</span>
           </span>
           <span className="ai-note">步驟較少。命名和潤飾有免費額度，漫畫和影片要付費。</span>
         </button>
-        <button type="button" className="panel ink ai-choice" onClick={() => go('project')}>
+        <button type="button" className="ai-choice" onClick={() => go('project')}>
           <span>我的 GCP 專案</span>
           <span className="ai-note">適合用過 Google Cloud 的人。費用依 Google Cloud 的價格計算。</span>
         </button>

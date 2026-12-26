@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
 import { Screenshots } from '../../platform/native/screenshots-plugin'
-import { ErrorText } from '../../shared/ui/Notice'
+import { Row } from '../../shared/ui/Row'
 import { useAction } from '../../shared/use-action'
-import { SecurityRow } from './SecurityRow'
+import { RowNote } from '../settings/RowNote'
 
 export default function ScreenshotSetting() {
   const [blocked, setBlocked] = useState<boolean | null>(null)
@@ -20,23 +20,33 @@ export default function ScreenshotSetting() {
   if (blocked === null) return null
 
   return (
-    <SecurityRow icon="capture" title="螢幕截圖" state={blocked ? '已防止' : '未防止'} active={blocked}>
-      <label className="option">
-        <input
-          type="checkbox"
-          role="switch"
-          checked={blocked}
-          disabled={busy}
-          onChange={(event) => run(event.target.checked)}
-          aria-describedby="screenshot-hint"
-          className="tick"
-        />
-        防止螢幕截圖
-      </label>
-      <p id="screenshot-hint" className="text-sm text-fore-dim">
-        這支手機上的夢貘不能被截圖、錄影或分享畫面，最近使用的 App 裡也看不到內容。別的裝置不受影響。
-      </p>
-      <ErrorText>{error}</ErrorText>
-    </SecurityRow>
+    <>
+      <Row
+        icon="capture"
+        label={
+          <label htmlFor="screenshot" className="cursor-pointer after:absolute after:inset-0">
+            防止螢幕截圖
+          </label>
+        }
+        hint={
+          <span id="screenshot-hint">
+            這支手機上的夢貘不能被截圖、錄影或分享畫面，最近使用的 App 裡也看不到內容。別的裝置不受影響。
+          </span>
+        }
+        end={
+          <input
+            type="checkbox"
+            role="switch"
+            id="screenshot"
+            aria-describedby="screenshot-hint"
+            checked={blocked}
+            disabled={busy}
+            onChange={(event) => run(event.target.checked)}
+            className="switch"
+          />
+        }
+      />
+      <RowNote warn>{error}</RowNote>
+    </>
   )
 }

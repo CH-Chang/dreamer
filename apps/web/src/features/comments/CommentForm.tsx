@@ -70,7 +70,7 @@ export function CommentForm({ label, place, participants, autoFocus, onSubmit, o
                   size={24}
                 />
                 {participant.name}
-                <span className="text-label text-fore-dim">@{participant.handle}</span>
+                <span className="text-small text-fore-dim">@{participant.handle}</span>
               </li>
             ))}
           </ul>
@@ -83,7 +83,7 @@ export function CommentForm({ label, place, participants, autoFocus, onSubmit, o
             取消
           </DreamButton>
         )}
-        <DreamButton variant="ghost" size="sm" loading={form.submitting} disabled={!form.text.trim()}>
+        <DreamButton variant="quiet" size="sm" loading={form.submitting} disabled={!form.text.trim()}>
           送出
         </DreamButton>
       </div>

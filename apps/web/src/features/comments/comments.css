@@ -1,60 +1,25 @@
 @layer components {
   .notes {
     display: grid;
-    gap: 1.25rem;
-    align-items: start;
-  }
+    border-top: 1px solid var(--color-line);
 
-  .notes:empty {
-    display: none;
-  }
+    &:empty {
+      display: none;
+    }
 
-  .notes > li {
-    min-width: 0;
+    > li {
+      min-width: 0;
+      padding-block: 12px;
+      border-bottom: 1px solid var(--color-line);
+    }
   }
 
   .note {
-    position: relative;
-    padding: 1.125rem 1rem 0.75rem;
-    clip-path: polygon(0 3px, 32% 0, 70% 2px, 100% 0, 99.4% 48%, 100% calc(100% - 3px), 61% 100%, 24% calc(100% - 3px), 0.6% 100%);
-    background: #e8dfc9;
-    color: var(--color-on-paper);
-    font: 400 0.9375rem/1.75 var(--font-sans);
     overflow-wrap: anywhere;
-    rotate: -0.7deg;
-    transform-origin: 50% 0;
-    animation: note-sway 6.7s ease-in-out infinite alternate;
-  }
 
-  .notes > li:nth-child(2n) > .note {
-    rotate: 0.6deg;
-    animation-duration: 8.9s;
-  }
-
-  .note::before {
-    content: "";
-    position: absolute;
-    top: 7px;
-    left: 44%;
-    width: 30px;
-    height: 2px;
-    border-radius: 3px;
-    background: linear-gradient(90deg, #fff, #9da3ad 30%, #dfe3e8 60%, #6d737d);
-    box-shadow: 0 4px 4px -1px rgb(0 0 0 / 0.5);
-    rotate: 24deg;
-  }
-
-  .note[data-new] {
-    animation: note-pin 0.38s ease-in;
-  }
-
-  .note:focus-within, .note:hover {
-    animation-play-state: paused;
-  }
-
-  .note :focus-visible {
-    outline-color: var(--color-on-paper);
-    outline-offset: -2px;
+    &[data-new] {
+      animation: note-settle 0.7s var(--ease-tide);
+    }
   }
 
   .note-by {
@@ -62,79 +27,48 @@
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    column-gap: 0.75rem;
-    color: #5c4511;
-    font: 500 0.8125rem/1.5 var(--font-sans);
-  }
+    column-gap: 12px;
+    font: 400 13px/20px var(--font-sans);
+    color: var(--color-fore-dim);
 
-  .note-by a {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.5rem;
-    min-width: 0;
-    min-height: 2.75rem;
-  }
-
-  .note-by time {
-    font-weight: 400;
+    a {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+      min-height: var(--touch);
+      color: var(--color-fore);
+    }
   }
 
   .note-mention {
-    color: #5c4511;
-    font-weight: 500;
-    text-decoration: underline 1px rgb(92 69 17 / 0.4);
-    text-underline-offset: 4px;
+    color: var(--color-accent);
   }
 
   .note-actions {
     display: flex;
-    margin-left: -0.625rem;
+    margin-left: -10px;
   }
 
   .note-replies {
     display: grid;
-    gap: 1rem;
-    margin: 0.875rem 0 0 0.75rem;
-    padding-left: 0.875rem;
-    border-left: 1px solid rgb(var(--gold) / 0.3);
-  }
-
-  .note-replies .note {
-    background: #dcd2ba;
-    rotate: none;
-    animation: none;
-  }
-
-  .note-replies .note::before {
-    display: none;
-  }
-
-  .note-replies .note[data-new] {
-    animation: note-pin 0.38s ease-in;
-  }
-
-  .note-by ~ .note-actions .btn {
-    color: #5c4511;
+    gap: 8px;
+    margin-top: 8px;
+    padding-left: 16px;
+    border-left: 1px solid var(--color-line);
   }
 
   @media (hover: hover) {
-    .note-by ~ .note-actions .btn:hover {
-      color: var(--color-on-paper);
-    }
-
-    .note-by a:hover, .note-mention:hover {
-      color: #2f2306;
-      text-decoration: underline 1px;
+    .note-by a:hover,
+    .note-mention:hover {
+      color: var(--color-accent-bright);
     }
   }
 }
 
-@keyframes note-sway {
-  from { transform: rotate(-0.5deg); }
-  to { transform: rotate(0.6deg); }
-}
-
-@keyframes note-pin {
-  from { opacity: 0; transform: translateY(-40px) scale(1.15); }
-  70% { opacity: 1; transform: translateY(3px) scale(0.98); }
+@keyframes note-settle {
+  from {
+    opacity: 0;
+    translate: 0 12px;
+  }
 }

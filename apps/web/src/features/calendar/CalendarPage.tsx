@@ -1,9 +1,10 @@
 import type { DreamView } from '@dreamer/core'
 import { useRef, useState } from 'react'
 import { monthOf, monthKey } from '../../shared/dates'
-import { sceneBus } from '../../shared/scene'
+import { Plate, sceneBus } from '../../shared/engraving'
 import { LoadError } from '../../shared/ui/Notice'
 import { useReducedMotionSafe } from '../../shared/ui/motion'
+import { dreamCover } from '../dreams/dream-cover'
 import { SearchBox } from '../search/SearchBox'
 import './calendar.css'
 import { DayDreams } from './DayDreams'
@@ -14,6 +15,7 @@ import { useCalendar } from './use-calendar'
 export default function CalendarPage() {
   const calendar = useCalendar()
   const { month, today, selectedDate, days, selectedDreams, loaded, error, reload, select } = calendar
+  const [firstDream] = selectedDreams
   const behavior = useReducedMotionSafe() ? 'auto' : 'smooth'
   const boardRef = useRef<HTMLDivElement>(null)
   const panelRef = useRef<HTMLDivElement>(null)
@@ -37,35 +39,45 @@ export default function CalendarPage() {
   }
 
   return (
-    <div className="calendar">
-      <MonthNavigation month={month} onPrevious={calendar.previousMonth} onNext={nextMonth} />
-      <section ref={boardRef} aria-label="月曆" className="calendar-board">
-        <MonthGrid
-          month={month}
-          days={held?.month === month ? held.days : days}
-          today={today}
-          selectedDate={selectedDate}
-          loading={!loaded && !error}
-          onSelect={selectDay}
-          onPrevious={calendar.previousMonth}
-          onNext={nextMonth}
-        />
-      </section>
-      <div ref={panelRef} className="day-panel">
-        {error ? (
-          <LoadError error={error} onRetry={reload} />
-        ) : (
-          <DayDreams
-            key={selectedDate}
-            date={selectedDate}
-            dreams={selectedDreams}
-            loaded={loaded}
-            onSending={(sending) => setHeld(sending ? { month, days } : null)}
-            onSaved={showMoon}
+    <>
+      <Plate
+        picture={{
+          kind: 'sky',
+          cover: firstDream && dreamCover(firstDream),
+          dreams: calendar.dreamCount,
+          date: selectedDate,
+        }}
+      />
+      <div className="calendar max-md:pt-6">
+        <section ref={boardRef} aria-label="月曆">
+          <MonthNavigation month={month} onPrevious={calendar.previousMonth} onNext={nextMonth} />
+          <MonthGrid
+            month={month}
+            days={held?.month === month ? held.days : days}
+            today={today}
+            selectedDate={selectedDate}
+            loading={!loaded && !error}
+            onSelect={selectDay}
+            onPrevious={calendar.previousMonth}
+            onNext={nextMonth}
           />
-        )}
+        </section>
+        <div ref={panelRef} className="day-panel">
+          {error ? (
+            <LoadError error={error} onRetry={reload} />
+          ) : (
+            <DayDreams
+              key={selectedDate}
+              date={selectedDate}
+              dreams={selectedDreams}
+              loaded={loaded}
+              onSending={(sending) => setHeld(sending ? { month, days } : null)}
+              onSaved={showMoon}
+            />
+          )}
+          <SearchBox />
+        </div>
       </div>
-      <SearchBox className="calendar-search" />
-    </div>
+    </>
   )
 }

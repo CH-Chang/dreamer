@@ -12,11 +12,11 @@ export function StarChart({ chat }: { chat: MatchChat }) {
   return (
     <div className="grid gap-5">
       <Constellation seed={code} stage={stage} />
-      <p className="text-sm text-fore-dim">兩人都說過話，就算一個來回。</p>
+      <p className="text-small text-fore-dim">兩人都說過話，就算一個來回。</p>
       <ol className="star-chart">
         <Stage chat={chat} at={1} title="相像的夢">
           <p>{likenessNames[stranger.likeness]}</p>
-          <p className="text-sm text-fore-dim stranger-facts">
+          <p className="text-small text-fore-dim stranger-facts">
             <Facts stranger={stranger} />
           </p>
           <Omens label="都夢見過" omens={stranger.omens} />
@@ -57,7 +57,7 @@ export function StarChart({ chat }: { chat: MatchChat }) {
   )
 }
 
-const Gone = () => <p className="text-sm text-fore-dim">現在看不到了。</p>
+const Gone = () => <p className="text-small text-fore-dim">現在看不到了。</p>
 
 interface StageProps {
   chat: MatchChat
@@ -68,11 +68,11 @@ interface StageProps {
 
 const Stage = ({ chat, at, title, children }: StageProps) => (
   <li data-open={chat.stage >= at || undefined}>
-    <h3 className="text-lg">{title}</h3>
+    <h3 className="text-head">{title}</h3>
     {chat.stage >= at ? (
       children
     ) : (
-      <p className="text-sm text-fore-dim">
+      <p className="text-small text-fore-dim">
         {chat.stage === at - 1 ? `再聊 ${chat.nextStageAt! - chat.exchanges} 個來回就會打開` : '還在後面'}
       </p>
     )}
@@ -84,7 +84,7 @@ const Dream = ({ label, dream: { title, description, date } }: { label: string; 
     <p className="field-label">
       {label}，<time dateTime={date}>{dateLabel(date)}</time>
     </p>
-    {title && <h4 className="text-lg wrap-anywhere">{title}</h4>}
+    {title && <h4 className="text-head wrap-anywhere">{title}</h4>}
     <p className="whitespace-pre-wrap wrap-anywhere">{description}</p>
   </article>
 )

@@ -18,10 +18,10 @@ export function SiteLimits() {
         void save()
       }}
     >
-      <h2 id="site-heading" className="text-xl">
+      <h2 id="site-heading" className="text-head">
         全站上限
       </h2>
-      <p className="text-sm text-fore-dim">
+      <p className="text-small text-fore-dim">
         所有人合計使用系統額度的次數，台北時間每日午夜與每月 1 號重新計算，0 代表停用。
       </p>
       {!rows && (loadError ? <LoadError error={loadError} onRetry={reload} /> : <Spinner />)}

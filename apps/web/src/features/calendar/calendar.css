@@ -1,64 +1,31 @@
 @layer components {
-  @media (min-width: 48rem) {
-    :root:has(.calendar) {
-      overflow-y: scroll;
-    }
-  }
-
   .calendar {
     display: grid;
-    gap: 1.75rem;
-  }
-
-  @media (max-width: 47.99rem) {
-    .calendar {
-      margin-inline: calc(var(--pad) * -1);
-      padding-inline: var(--pad);
-      overflow-x: clip;
-    }
+    gap: 32px;
   }
 
   .calendar-month {
     display: flex;
     align-items: end;
     justify-content: space-between;
-    gap: 0.75rem;
+    gap: 16px;
+    margin-bottom: 16px;
 
-    h1 {
-      font: 500 var(--text-title) / 1.2 var(--font-sans);
+    h1 > span {
+      display: block;
+      font: 500 32px/44px var(--font-sans);
+      animation: settle 0.7s var(--ease-tide) backwards;
     }
 
     small {
       display: block;
-      font: 400 0.8125rem/1.8 var(--font-sans);
-      color: var(--color-accent);
-    }
-
-    span {
-      display: block;
-      animation: surface 0.4s var(--ease-tide) backwards;
+      font: 400 13px/20px var(--font-sans);
+      color: var(--color-fore-dim);
     }
   }
 
   .month-grid {
-    position: relative;
-    isolation: isolate;
     touch-action: pan-y;
-  }
-
-  .calendar-wheel {
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    z-index: -1;
-    width: 132%;
-    aspect-ratio: 1;
-    translate: -50% -50%;
-    pointer-events: none;
-  }
-
-  :root:has(.night-sky canvas[data-ready]) .calendar-wheel {
-    display: none;
   }
 
   .weekdays,
@@ -66,15 +33,27 @@
     display: grid;
     grid-template-columns: repeat(7, minmax(0, 1fr));
     text-align: center;
+
+    @media (width < 48rem) {
+      margin-inline: calc(4px - var(--pad));
+    }
   }
 
   .weekdays {
-    font: 400 0.8125rem/2 var(--font-sans);
+    padding-bottom: 8px;
+    background: linear-gradient(var(--color-line), var(--color-line)) 50% 100% / 100% 1px no-repeat;
+    font: 400 13px/20px var(--font-sans);
     color: var(--color-fore-dim);
   }
 
-  .days[aria-busy="true"] .orb {
-    opacity: 0.5;
+  @media (width < 48rem) {
+    .weekdays {
+      background-size: calc(100% - 2 * (var(--pad) - 4px)) 1px;
+    }
+  }
+
+  .days[aria-busy="true"] {
+    opacity: 0.6;
   }
 
   .day {
@@ -82,49 +61,92 @@
     display: grid;
     justify-items: center;
     align-content: center;
-    gap: 7px;
-    min-height: 62px;
-    border-radius: var(--radius-control);
-    font: 400 0.8125rem/1.2 var(--font-sans);
+    gap: 2px;
+    height: 64px;
+    font: 400 13px/20px var(--font-sans);
     font-variant-numeric: tabular-nums;
-    text-shadow: 0 0 6px var(--color-ground-950);
+    color: var(--color-fore-dim);
     touch-action: pan-y;
     user-select: none;
+    transition: color 0.2s;
+
+    > svg:first-child {
+      width: 24px;
+      height: 24px;
+      overflow: visible;
+      transition: scale 0.5s var(--ease-tide);
+    }
+
+    &::after {
+      content: "";
+      position: absolute;
+      inset: 3px max(0px, calc(50% - 24px));
+      border: 1px solid var(--color-accent);
+      border-radius: var(--radius-control);
+      opacity: 0;
+      scale: 0.86;
+      pointer-events: none;
+      transition: opacity 0.2s, scale 0.5s var(--ease-tide);
+    }
 
     &:focus-visible {
-      outline-offset: -3px;
+      outline-offset: -2px;
     }
 
-    &:disabled {
-      color: var(--idle);
-      pointer-events: none;
+    &[data-dreams] {
+      color: var(--color-fore);
+    }
 
-      .orb {
-        scale: 0.22;
+    &:active {
+      > svg:first-child {
+        scale: 0.84;
       }
-    }
 
-    &:active:not(:disabled) .orb {
-      scale: 0.8;
-      transition-duration: 0.06s;
+      &::after {
+        opacity: 0.6;
+        scale: 0.94;
+      }
     }
 
     &[aria-pressed="true"] {
-      color: var(--color-accent-bright);
+      color: var(--color-accent);
 
-      &::before {
-        content: "";
-        position: absolute;
-        inset: 1px calc(50% - 23px);
-        border: 1px solid rgb(var(--gold) / 0.6);
-        border-radius: var(--radius-control);
-        pointer-events: none;
+      &::after {
+        opacity: 1;
+        scale: 1;
       }
+    }
+
+    &:disabled {
+      opacity: 0.5;
+      pointer-events: none;
     }
   }
 
+  .day-dot {
+    fill: var(--color-edge);
+  }
+
+  .day-spark {
+    fill: var(--color-accent);
+  }
+
+  .day-flame {
+    position: absolute;
+    top: -3px;
+    left: 50%;
+    z-index: 1;
+    width: 9px;
+    height: 12px;
+    margin-left: -4.5px;
+    fill: var(--color-leaf);
+    stroke: var(--color-accent);
+    stroke-width: 0.8;
+    transform-origin: 50% 100%;
+    animation: day-flicker 3.8s ease-in-out infinite;
+  }
+
   .day-number {
-    position: relative;
     display: flex;
     align-items: center;
     gap: 3px;
@@ -132,166 +154,65 @@
     i {
       width: 4px;
       height: 4px;
+      background: var(--color-accent);
+      rotate: 45deg;
+    }
+
+    i[data-video] {
       border-radius: 50%;
     }
   }
 
-  .orb {
-    position: relative;
-    display: block;
-    width: 26px;
-    transition: scale 0.35s var(--ease-tide), opacity 0.2s;
-    animation: moonrise 0.38s var(--ease-tide) calc(var(--k) * 9ms) backwards;
-  }
-
-  .orb-lit::before {
-    content: "";
-    position: absolute;
-    inset: -42%;
-    background: radial-gradient(closest-side, rgb(var(--glow) / 0.36), transparent);
-    animation: moonglow 5.9s ease-in-out calc(var(--k) * -1.7s) infinite;
-  }
-
-  .fire {
-    position: absolute;
-    inset: -66% -20% -8%;
-    filter: blur(1px) drop-shadow(0 0 8px rgb(var(--glow) / 0.5));
-
-    i {
-      position: absolute;
-      bottom: 0;
-      left: 50%;
-      width: 86%;
-      height: 82%;
-      margin-left: -43%;
-      border-radius: 50% 50% 48% 52% / 78% 74% 26% 28%;
-      background: var(--fire);
-      transform-origin: 50% 100%;
-      animation: lick 1.31s ease-in-out infinite alternate;
-    }
-
-    i + i {
-      width: 54%;
-      height: 100%;
-      margin-left: -22%;
-      opacity: 0.7;
-      animation-duration: 0.87s;
-    }
-
-    i + i + i {
-      width: 44%;
-      height: 90%;
-      margin-left: -36%;
-      animation-duration: 1.13s;
-    }
+  .day-panel,
+  .day-dreams {
+    display: grid;
+    align-content: start;
+    gap: 16px;
+    min-width: 0;
   }
 
   .day-panel {
-    position: relative;
-    min-width: 0;
-    padding: 1.625rem 1.375rem 1.75rem;
-    border-radius: var(--radius-control);
-    background: var(--day-panel);
+    gap: 24px;
   }
 
-  .day-heading {
-    font: 400 0.8125rem/1.8 var(--font-sans);
-    color: var(--color-accent);
-    font-variant-numeric: tabular-nums;
+  .day-dreams {
+    animation: settle 0.7s var(--ease-tide) backwards;
   }
 
   @media (hover: hover) {
-    .day:hover:not(:disabled) .orb {
-      scale: 1.18;
+    .day:hover:not(:disabled, [aria-pressed="true"])::after {
+      opacity: 0.35;
+      scale: 1;
     }
   }
 
-  @media (min-width: 48rem) {
+  @media (width >= 84rem) {
     .calendar {
-      grid-template: auto auto 1fr / minmax(0, 1.4fr) minmax(0, 1fr);
-      gap: 1.375rem clamp(1.25rem, 8vw - 2rem, 8rem);
+      grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+      gap: 24px clamp(40px, 4vw, 80px);
     }
 
-    .calendar-board {
-      grid-area: 1 / 1 / 4;
-      place-self: start center;
-      width: min(100%, 34rem, max(54svh, 24rem));
-    }
-
-    .calendar-month,
-    .day-panel,
-    .calendar-search {
-      grid-column: 2;
-      width: 100%;
-      max-width: 23rem;
-      justify-self: end;
-    }
-
-    .calendar-search {
-      align-self: start;
-    }
-  }
-
-  @media (min-width: 48rem) and (min-height: 35rem) {
-    .calendar-board {
-      --top: max(9svh, 1.5rem);
-      position: sticky;
-      top: var(--top);
-      display: grid;
-      align-content: center;
-      min-height: calc(100svh - var(--top) - 2.5rem);
-    }
-  }
-
-  @media (min-width: 68.75rem) {
     .day {
-      min-height: clamp(58px, 9svh, 84px);
+      height: clamp(72px, 11.5svh, 112px);
+
+      > svg:first-child {
+        width: 36px;
+        height: 36px;
+      }
     }
 
-    .orb {
-      width: 30px;
-    }
-  }
-
-  @media (max-height: 30rem) and (min-width: 40rem) {
-    .calendar-board {
-      width: 100%;
+    .day-flame {
+      top: 0;
     }
   }
 }
 
-@keyframes surface {
-  from {
-    opacity: 0;
-    filter: blur(8px);
-    translate: 0 14px;
-  }
+:root[data-still] .day-flame {
+  animation: none;
 }
 
-@keyframes moonrise {
-  from {
-    opacity: 0;
-    scale: 0.2;
-  }
-}
-
-@keyframes moonglow {
-  0%,
-  100% {
-    opacity: 0.6;
-    transform: scale(0.9);
-  }
+@keyframes day-flicker {
   50% {
-    opacity: 1;
-    transform: scale(1.12);
-  }
-}
-
-@keyframes lick {
-  from {
-    transform: scale(1, 0.86) skewX(-5deg);
-  }
-  to {
-    transform: scale(0.9, 1.12) skewX(6deg);
+    transform: scale(0.94, 1.08) skewX(2deg);
   }
 }

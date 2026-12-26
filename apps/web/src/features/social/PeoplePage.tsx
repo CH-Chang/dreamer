@@ -1,3 +1,4 @@
+import { PageHead } from '../../shared/ui/PageHead'
 import { gateway } from '../../stores/session'
 import { BackButton } from '../people/BackButton'
 import { followLists, type FollowList } from './follow-lists'
@@ -10,11 +11,7 @@ export default function PeoplePage({ handle, list }: { handle: string; list: Fol
 
   return (
     <div className="grid max-w-2xl gap-6">
-      <header className="grid gap-1">
-        <BackButton />
-        <h1 className="text-title">{title}</h1>
-        <p className="text-label text-accent wrap-anywhere">@{handle}</p>
-      </header>
+      <PageHead title={title} back={<BackButton />} note={<span className="text-accent wrap-anywhere">@{handle}</span>} />
       <PeopleList label={title} pages={pages} empty={<p className="py-8 text-fore-dim">{empty}</p>} />
     </div>
   )

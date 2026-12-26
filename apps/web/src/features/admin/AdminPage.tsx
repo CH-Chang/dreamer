@@ -1,4 +1,5 @@
 import { LoadError } from '../../shared/ui/Notice'
+import { PageHead } from '../../shared/ui/PageHead'
 import { Spinner } from '../../shared/ui/Spinner'
 import { BackToMe } from '../me/BackToMe'
 import './admin.css'
@@ -13,12 +14,8 @@ export default function AdminPage() {
   const { loaded, error, reload, defaults, personal, remove } = useRateLimits()
 
   return (
-    <div className="grid max-w-3xl gap-11">
-      <header className="grid gap-1">
-        <BackToMe />
-        <h1 className="text-title">管理</h1>
-        <p className="text-sm text-fore-dim">只有管理員看得到</p>
-      </header>
+    <div className="grid max-w-3xl gap-12">
+      <PageHead title="管理" back={<BackToMe />} note="只有管理員看得到" />
       <Reports />
       <SiteLimits />
       {!loaded && (error ? <LoadError error={error} onRetry={reload} /> : <Spinner />)}

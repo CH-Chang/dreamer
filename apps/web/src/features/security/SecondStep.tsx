@@ -102,7 +102,7 @@ export function SecondStep({ methods, requestPasskey, onAnswer }: Props) {
             data-autofocus
             className="field tracking-wider"
           />
-          <p id="recovery-hint" className="mt-1.5 text-label text-fore-dim">
+          <p id="recovery-hint" className="mt-1.5 text-small text-fore-dim">
             每一組只能用一次。
           </p>
         </div>
@@ -140,7 +140,7 @@ export function SecondStep({ methods, requestPasskey, onAnswer }: Props) {
         </div>
       )}
       {(!method || method === 'recovery') && (
-        <p className="border-t border-line pt-4 text-label text-fore-dim">
+        <p className="border-t border-line pt-4 text-small text-fore-dim">
           驗證器和通行密鑰都不在了，就只能用備用碼。備用碼也沒有時，夢貘無法替你關閉兩步驟驗證。有問題請來信{' '}
           <ContactLink />。
         </p>

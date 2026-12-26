@@ -26,6 +26,8 @@ vi.mock('../../../app/google-access', () => ({
   vertexScope: 'vertex',
 }))
 
+const openRow = (name: RegExp) => userEvent.click(screen.getByRole('button', { name }))
+
 describe('settings', () => {
   let app: ReturnType<typeof createLocalApp>
 
@@ -37,6 +39,7 @@ describe('settings', () => {
 
   it('offers the guide with the own account and removes a key', async () => {
     renderAt('/', <SettingsPage />)
+    await openRow(/^AI 帳號/)
     expect(screen.queryByRole('button', { name: '怎麼取得金鑰' })).toBeNull()
     await userEvent.click(screen.getByRole('radio', { name: '我的 Google 帳號' }))
     await userEvent.click(await screen.findByRole('button', { name: '怎麼取得金鑰' }))
@@ -86,6 +89,7 @@ describe('settings', () => {
     await app.register('bob')
     await gateway().social.block('bob')
     renderAt('/', <SettingsPage />)
+    await openRow(/^封鎖名單/)
     const list = await screen.findByRole('list', { name: '封鎖名單' })
     await userEvent.click(within(list).getByRole('button', { name: '解除封鎖 bob' }))
     expect(await within(list).findByRole('button', { name: '關注 bob' })).toBeInTheDocument()
@@ -94,6 +98,7 @@ describe('settings', () => {
 
   it('signs out on every device, and stays signed in when the server cannot', async () => {
     renderAt('/', <SettingsPage />)
+    await openRow(/^登入的裝置/)
     const button = screen.getByRole('button', { name: '登出所有裝置' })
     endAllSessions.mockRejectedValueOnce(new NoticeError('無法連線'))
     await userEvent.click(button)

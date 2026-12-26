@@ -1,5 +1,7 @@
 import { useSearchParams } from 'react-router-dom'
+import { Blank } from '../../shared/engraving'
 import { DreamButton, DreamLink } from '../../shared/ui/motion'
+import { PageHead } from '../../shared/ui/PageHead'
 import { useCapabilities } from '../../stores/connection'
 import { useSession } from '../../stores/session'
 import { usePerson } from '../people/use-person'
@@ -24,14 +26,11 @@ export default function ExplorePage() {
   }
 
   return (
-    <div className="space-y-5">
-      <header className="grid gap-4 md:grid-cols-2 md:items-end">
-        <div>
-          <h1 className="text-title">探索</h1>
-          <p className="text-label text-fore-dim">別人昨晚留下的標本</p>
-        </div>
+    <div className="page">
+      <div className="grid gap-4 md:grid-cols-2 md:items-end">
+        <PageHead title="探索" note="別人昨晚留下的標本" />
         <People author={author} />
-      </header>
+      </div>
       <Gallery
         author={author}
         filters={
@@ -46,6 +45,7 @@ export default function ExplorePage() {
             <NothingFollowed handle={user.handle} onShowAll={toggleFollowing} />
           ) : (
             <div className="flex flex-col items-center gap-4 py-10">
+              <Blank />
               <p>這裡還沒有夢</p>
               <DreamLink to="/calendar">記下我的夢</DreamLink>
             </div>

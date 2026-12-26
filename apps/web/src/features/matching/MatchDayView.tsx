@@ -25,15 +25,15 @@ export function MatchDayView({ onChat }: { onChat: (code: string) => void }) {
     <div className="grid gap-8">
       {invitations.length > 0 && (
         <section aria-labelledby="match-invitations" className="grid min-w-0 gap-3">
-          <h2 id="match-invitations" className="text-heading">
+          <h2 id="match-invitations" className="text-head">
             想和你聊聊
           </h2>
-          <p className="text-sm text-fore-dim">婉拒時對方不會知道。</p>
+          <p className="text-small text-fore-dim">婉拒時對方不會知道。</p>
           <Strangers strangers={invitations} onChat={onChat} />
         </section>
       )}
       <section aria-labelledby="match-suggestions" className="grid min-w-0 gap-3">
-        <h2 id="match-suggestions" className="text-heading">
+        <h2 id="match-suggestions" className="text-head">
           今天的夢友
         </h2>
         {missingDreams > 0 ? (
@@ -50,7 +50,7 @@ export function MatchDayView({ onChat }: { onChat: (code: string) => void }) {
             ) : (
               <p>今天沒有新的人了。放寬條件或多公開幾個夢，會比較容易遇見。</p>
             )}
-            <p className="text-sm text-fore-dim">每天午夜會有新的夢友。</p>
+            <p className="text-small text-fore-dim">每天午夜會有新的夢友。</p>
           </>
         )}
       </section>

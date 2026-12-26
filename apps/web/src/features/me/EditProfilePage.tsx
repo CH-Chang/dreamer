@@ -6,18 +6,20 @@ import { FieldCount } from '../../shared/ui/FieldCount'
 import { isComposing } from '../../shared/ui/isComposing'
 import { DreamButton, DreamLink } from '../../shared/ui/motion'
 import { ErrorText } from '../../shared/ui/Notice'
+import { PageHead } from '../../shared/ui/PageHead'
 import { UnsavedGuard } from '../../shared/ui/UnsavedGuard'
 import { useCapabilities } from '../../stores/connection'
 import { useSession } from '../../stores/session'
 import { HandleField } from '../people/HandleField'
+import { BackToMe } from './BackToMe'
 import { useAvatarUpload, useProfileEditor } from './use-profile-editor'
 
 export default function EditProfilePage() {
   const user = useSession((state) => state.user)
   return (
     user && (
-      <div className="mx-auto max-w-md space-y-7">
-        <h1 className="text-title">編輯個人檔案</h1>
+      <div className="page max-w-140">
+        <PageHead title="編輯個人檔案" back={<BackToMe />} />
         <AvatarPicker user={user} />
         <ProfileForm key={user.id} user={user} />
       </div>
@@ -31,18 +33,18 @@ function AvatarPicker({ user }: { user: User }) {
 
   return (
     <div className="flex items-center gap-5">
-      <OmenAvatar seed={user.handle} src={user.avatar_url} name={user.name} size={80} />
+      <OmenAvatar seed={user.handle} src={user.avatar_url} name={user.name} size={72} />
       <div className="min-w-0">
         <DreamButton
           type="button"
-          variant="ghost"
-          size="sm"
+          variant="quiet"
+          className="-ml-2.5"
           loading={upload.busy}
           onClick={() => inputRef.current!.click()}
         >
           更換大頭照
         </DreamButton>
-        <p className="mt-1.5 text-label text-fore-dim">照片會存進你的 Google 雲端硬碟。</p>
+        <p className="text-small text-fore-dim">照片會存進你的 Google 雲端硬碟。</p>
         <ErrorText>{upload.error}</ErrorText>
       </div>
       <input
@@ -91,7 +93,7 @@ function ProfileForm({ user }: { user: User }) {
       {handles && (
         <>
           <HandleField field={editor.handleField} />
-          <p className="-mt-4 text-label text-fore-dim">
+          <p className="-mt-4 text-small text-fore-dim">
             ID 每 {HANDLE_CHANGE_DAYS} 天只能更改一次。更改後，舊的網址會失效。
           </p>
         </>

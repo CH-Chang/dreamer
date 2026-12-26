@@ -16,7 +16,7 @@ export function DreamEditor({ dream, onClose }: { dream: DreamView; onClose: () 
 
   return (
     <form
-      className="dream-editor"
+      className="dream-editor max-md:pt-6"
       onSubmit={(event) => {
         event.preventDefault()
         void editor.save()
@@ -25,7 +25,7 @@ export function DreamEditor({ dream, onClose }: { dream: DreamView; onClose: () 
         if (event.key === 'Enter' && isComposing(event)) event.preventDefault()
       }}
     >
-      <p className="text-label text-accent">{dateLabel(dream.date)}</p>
+      <p className="text-small text-fore-dim">{dateLabel(dream.date)}</p>
       <div>
         <label htmlFor="dream-title" className="field-label">
           標題
@@ -38,12 +38,12 @@ export function DreamEditor({ dream, onClose }: { dream: DreamView; onClose: () 
         />
       </div>
       <WritingField value={fields.description} onChange={(description) => change({ description })} rows={9} />
-      <div className="flex flex-wrap items-center gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <TextPhase text={fields.description} />
-        <div className="ml-auto flex items-center gap-2">
+        <div className="flex items-center gap-2">
           <DreamButton
             type="button"
-            variant="ghost"
+            variant="quiet"
             loading={editor.polishing}
             disabled={!fields.description.trim()}
             onClick={editor.polish}

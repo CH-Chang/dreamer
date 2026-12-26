@@ -28,8 +28,8 @@ export function EditHistory({ dreamId }: { dreamId: string }) {
   return (
     <ul aria-label="編輯紀錄" tabIndex={0} className="max-h-80 divide-y divide-line overflow-y-auto pr-3">
       {logs.map(({ id, created_at, changes }) => (
-        <li key={id} className="space-y-1 py-3 text-[0.9375rem]">
-          <time dateTime={created_at} className="text-label text-fore-faint">
+        <li key={id} className="space-y-1 py-3">
+          <time dateTime={created_at} className="text-small text-fore-dim">
             {localTime(created_at)}
           </time>
           {Object.entries(changes).map(([field, { from, to }]) =>

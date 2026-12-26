@@ -8,7 +8,7 @@ export default function ChangeConnection() {
   const { run, busy } = useAction(changeConnection)
 
   return (
-    <div className="text-label text-fore-dim">
+    <div className="text-small text-fore-dim">
       {mode === 'server' && <p className="wrap-anywhere">{serverUrl}</p>}
       <DreamButton type="button" variant="quiet" loading={busy} onClick={run} className="-ml-2.5">
         更換連線方式

@@ -80,24 +80,34 @@
   }
 
   .feed-art[data-kind="text"] {
-    padding: calc(env(safe-area-inset-top, 0px) + 5rem) 2.5rem calc(var(--dock) + 13rem);
-    background: var(--sheet);
-  }
+    grid-template-rows: minmax(0, 1fr) auto;
+    gap: 24px;
+    padding-bottom: calc(var(--dock) + 11.5rem);
 
-  .feed-art > .omen {
-    position: absolute;
-    width: min(94%, 26rem);
-    color: var(--color-accent);
-    opacity: 0.2;
-  }
+    > .cover {
+      width: 100%;
+      height: 100%;
+    }
 
-  .feed-art > p {
-    writing-mode: vertical-rl;
-    max-width: round(down, 100%, 2.1em);
-    height: min(100%, 17.5em);
-    overflow: hidden;
-    font: 400 1.25rem/2.1 var(--font-sans);
-    overflow-wrap: anywhere;
+    > p {
+      display: -webkit-box;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 5;
+      justify-self: start;
+      max-width: 32em;
+      margin: 0 5.25rem 0 var(--pad);
+      overflow: hidden;
+      font: 400 16px/32px var(--font-sans);
+      overflow-wrap: anywhere;
+
+      &::first-letter {
+        color: var(--color-accent);
+      }
+    }
+
+    &::after {
+      display: none;
+    }
   }
 
   .feed-hold {
@@ -221,7 +231,7 @@
     gap: 2px;
     min-width: 3.5rem;
     min-height: 3.5rem;
-    border-radius: 8px;
+    border-radius: var(--radius-control);
     font-size: 0.8125rem;
     line-height: 1.5;
   }
@@ -315,16 +325,12 @@
       width: min(46vw, min(82svh, 860px) * var(--ratio, 0.6));
       aspect-ratio: var(--ratio, 0.6);
       overflow: hidden;
-      border-radius: 12px;
-      background: var(--card);
-      box-shadow: 0 0 0 1px rgb(var(--gold) / 0.75), 0 30px 60px -20px var(--shadow);
+      border-radius: 2px;
+      background: var(--color-ground-900);
     }
 
     .feed-art::after {
-      inset: 7px;
-      border: 1px solid rgb(var(--gold) / 0.35);
-      border-radius: 7px;
-      background: none;
+      display: none;
     }
 
     .feed-picture {
@@ -333,7 +339,11 @@
     }
 
     .feed-art[data-kind="text"] {
-      padding: 3.75rem 2.5rem;
+      padding: 0 0 24px;
+
+      > p {
+        margin-inline: 24px;
+      }
     }
 
     .feed-progress {
@@ -366,11 +376,10 @@
 
     .feed-art[data-kind="text"] {
       --ratio: 1;
-      padding: 1.75rem;
-    }
 
-    .feed-art > p {
-      font-size: 1rem;
+      > p {
+        -webkit-line-clamp: 2;
+      }
     }
 
     .feed-close {
@@ -397,9 +406,9 @@
 
 /* The dream above sinks while the next one rises. It stays inside the pager, so the scroll range never grows. */
 @keyframes feed-sink {
-  0% { opacity: 0; transform: rotate(2.4deg) scale(0.9); }
+  0% { opacity: 0; transform: scale(0.96); }
   50% { opacity: 1; transform: none; }
-  82% { opacity: 0; transform: translateY(96dvh) rotate(-1.5deg) scale(0.94); }
+  82% { opacity: 0; transform: translateY(96dvh) scale(0.96); }
   100% { opacity: 0; transform: none; }
 }
 

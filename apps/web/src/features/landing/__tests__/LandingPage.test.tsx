@@ -1,6 +1,6 @@
 import { act, screen } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { sceneBus } from '../../../shared/scene'
+import { sceneBus } from '../../../shared/engraving'
 import { useSession } from '../../../stores/session'
 import { createLocalApp, renderAt } from '../../../test/local-app'
 import LandingPage from '../LandingPage'

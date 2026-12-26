@@ -55,7 +55,6 @@ export const Constellation = memo(function Constellation({ seed, stage, joined =
         <g key={index} transform={`translate(${x} ${y}) scale(${size.toFixed(2)})`} style={turnOf(index)}>
           <circle r="1.4" />
           <g className="constellation-star" data-lit={isLit(index) || undefined}>
-            <circle r="7" />
             <path d={STAR} />
           </g>
         </g>

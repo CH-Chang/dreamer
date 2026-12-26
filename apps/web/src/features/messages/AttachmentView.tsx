@@ -118,7 +118,7 @@ function AudioAttachment({ attachment }: { attachment: Attachment }) {
       )}
       {src && src === failedSrc && (
         <>
-          <p className="text-label text-fore-dim">這個瀏覽器無法播放這段音訊</p>
+          <p className="text-small text-fore-dim">這個瀏覽器無法播放這段音訊</p>
           <DreamButton type="button" variant="quiet" size="sm" loading={download.busy} onClick={download.run}>
             下載
           </DreamButton>

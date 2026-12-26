@@ -4,8 +4,8 @@ export function SettingsSection({ title, children }: { title: string; children: 
   const id = useId()
 
   return (
-    <section aria-labelledby={id} className="grid gap-4 border-b border-line pb-8 last:border-0">
-      <h2 id={id} className="text-lg">
+    <section aria-labelledby={id} className="grid content-start gap-2">
+      <h2 id={id} className="text-head">
         {title}
       </h2>
       {children}

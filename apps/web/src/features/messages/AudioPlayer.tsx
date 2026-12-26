@@ -77,7 +77,7 @@ export function AudioPlayer({ src, name, seconds = 0, onError }: Props) {
           setTime(Number(target.value))
         }}
       />
-      <span className="text-label text-fore-dim tabular-nums">{clockLength(isPlaying || time ? time : length)}</span>
+      <span className="text-small text-fore-dim tabular-nums">{clockLength(isPlaying || time ? time : length)}</span>
     </div>
   )
 }

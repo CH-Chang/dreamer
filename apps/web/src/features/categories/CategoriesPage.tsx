@@ -5,6 +5,7 @@ import { useAction } from '../../shared/use-action'
 import { MessageBox } from '../../shared/ui/MessageBox'
 import { DreamButton } from '../../shared/ui/motion'
 import { LoadError } from '../../shared/ui/Notice'
+import { PageHead } from '../../shared/ui/PageHead'
 import { Spinner } from '../../shared/ui/Spinner'
 import { useAllDreams } from '../dreams/use-dream'
 import { BackToMe } from '../me/BackToMe'
@@ -23,16 +24,13 @@ export default function CategoriesPage() {
 
   return (
     <div className="mx-auto grid max-w-xl gap-7">
-      <header className="grid gap-1">
-        <BackToMe />
-        <h1 className="text-title">類別</h1>
-      </header>
+      <PageHead title="類別" back={<BackToMe />} />
       <CategoryForm nameLabel="類別名稱" submitText="新增" onSubmit={createCategory} />
       {!categories && (error ? <LoadError error={error} onRetry={reload} /> : <Spinner />)}
       {categories?.length === 0 && <p className="text-fore-dim">還沒有類別</p>}
-      <ul className="border-t border-line empty:hidden">
+      <ul className="rows empty:hidden">
         {categories?.map((category) => (
-          <li key={category.id} className="border-b border-line">
+          <li key={category.id}>
             {editingId === category.id ? (
               <div className="py-5">
                 <CategoryForm
@@ -86,13 +84,13 @@ const CategoryRow = ({ category: { name, icon, color }, count, onEdit, onDelete 
     <span
       aria-hidden="true"
       style={{ '--hue': color } as CSSProperties}
-      className={`${color && 'hued'} grid size-8 shrink-0 place-items-center rounded-full text-sm ring-1 ring-current`}
+      className={`${color && 'hued'} grid size-8 shrink-0 place-items-center`}
     >
       <CategoryIcon icon={icon} name={name} />
     </span>
     <span className="min-w-0 flex-1">
       <span className="wrap-anywhere">{name}</span>
-      {count !== undefined && <span className="block text-label text-fore-dim">{count} 個夢</span>}
+      {count !== undefined && <span className="block text-small text-fore-dim">{count} 個夢</span>}
     </span>
     <span className="flex shrink-0">
       <DreamButton type="button" variant="quiet" size="sm" onClick={onEdit}>

@@ -1,9 +1,11 @@
 import type { ArtworkView, FeedItem, Visibility } from '@dreamer/core'
 import { memo } from 'react'
 import { Link } from 'react-router-dom'
+import { Cover } from '../../shared/engraving'
 import { useMediaUrl } from '../../shared/media/use-media-url'
-import { Icon, Omen } from '../../shared/motifs'
+import { Icon } from '../../shared/motifs'
 import { prefersReducedMotion } from '../../shared/ui/motion/useReducedMotionSafe'
+import { dreamCover } from '../dreams/dream-cover'
 import { isPictureReady, thumbnailOf, usePicture } from '../public-dreams/pictures'
 import { lendPicture } from '../public-dreams/shared-picture'
 import type { TileShape } from './arrange-tiles'
@@ -22,13 +24,11 @@ export interface Tile {
 
 interface Props extends Tile {
   shape: TileShape
-  turning: boolean
-  pale: boolean
   onOpen: (elementId: string) => void
 }
 
 const NAME_LENGTH = 40
-const EXCERPT_LENGTH = 160
+const EXCERPT_LENGTH = 60
 
 export const GalleryTile = memo(function GalleryTile({
   id,
@@ -39,8 +39,6 @@ export const GalleryTile = memo(function GalleryTile({
   author,
   visibility,
   shape,
-  turning,
-  pale,
   onOpen,
 }: Props) {
   const thumbnail = cover ? thumbnailOf(cover.url) : null
@@ -65,7 +63,6 @@ export const GalleryTile = memo(function GalleryTile({
         }}
         {...handlers}
         aria-label={cover ? `${name} ${isVideo ? '影片' : '漫畫'}${isPrivate ? '，私人' : ''}` : undefined}
-        data-turning={turning || undefined}
         className="tile-slab"
       >
         <span className="tile-face">
@@ -83,9 +80,10 @@ export const GalleryTile = memo(function GalleryTile({
               </span>
             </>
           ) : (
-            <span className="tile-scrap" data-pale={pale || undefined}>
+            <span className="tile-scrap">
+              <Cover kind={dreamCover({ id, title, description })} seed={id} />
               <strong>{name}</strong>
-              <span>{title && description.slice(0, EXCERPT_LENGTH)}</span>
+              {title && <span>{description.slice(0, EXCERPT_LENGTH)}</span>}
               {author && <small>{author.name}</small>}
             </span>
           )}
@@ -101,11 +99,6 @@ export const GalleryTile = memo(function GalleryTile({
             </span>
           )}
         </span>
-        {turning && (
-          <span className="tile-back">
-            <Omen seed={id} />
-          </span>
-        )}
       </Link>
     </li>
   )

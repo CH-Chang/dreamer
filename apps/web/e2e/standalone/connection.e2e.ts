@@ -3,7 +3,7 @@ import { expect, signIn, test } from '../fixtures'
 import { driveToken } from '../google-api'
 import { expectAccessible, expectNoHorizontalOverflow, expectTouchTargets } from '../page-checks'
 import { origin as server } from '../sites'
-import { consent, dayDreams, openPublishStep, publishStep, startDriveDiary, todayCell } from '../ui/steps'
+import { consent, dayDreams, openPublishStep, openRow, publishStep, startDriveDiary, todayCell } from '../ui/steps'
 
 const setup = (page: Page) => page.getByRole('heading', { name: '夢要收在哪裡' })
 
@@ -43,6 +43,7 @@ test('connects to a server on another origin, keeps the session and changes back
   await expect(todayCell(page)).toBeVisible()
 
   await page.goto('/settings')
+  await openRow(page, '連線方式')
   await page.getByRole('button', { name: '登出並更換連線方式' }).click()
   await expect(setup(page)).toBeVisible()
   await expect(page.getByRole('textbox', { name: '伺服器網址' })).toHaveValue(server)

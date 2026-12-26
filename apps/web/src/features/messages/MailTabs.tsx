@@ -15,18 +15,19 @@ export function MailTabs({ active, handle }: { active: MailTab; handle?: string 
 
   return (
     <>
-      <h1 className="text-heading">訊息</h1>
-      <div role="group" aria-label="對話種類" className="flex flex-wrap gap-2">
+      <h1 className="text-title">訊息</h1>
+      <div role="group" aria-label="對話種類" className="mail-tabs">
         {tabs.map(({ value, label, unit }) => (
           <button
             key={value}
             type="button"
             aria-pressed={active === value}
             onClick={() => active !== value && navigate(tabAddress(value, handle), { replace: true })}
-            className="chip"
           >
-            {label}
-            {unread[value] > 0 && <Unread count={unread[value]} unit={unit} />}
+            <span>
+              {label}
+              {unread[value] > 0 && <Unread count={unread[value]} unit={unit} />}
+            </span>
           </button>
         ))}
       </div>

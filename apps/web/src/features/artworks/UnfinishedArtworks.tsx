@@ -22,7 +22,7 @@ const describe = (state: State, name: string, generation: Generation | undefined
 
 export function UnfinishedArtworks({ items, dream }: { items: Progress[]; dream: DreamView }) {
   return (
-    <ul aria-label="製作進度" className="w-full divide-y divide-line">
+    <ul aria-label="製作進度" className="divide-y divide-line border-y border-line">
       {items.map((item) => (
         <UnfinishedArtwork key={item.artwork.id} {...item} dream={dream} />
       ))}
@@ -41,9 +41,9 @@ function UnfinishedArtwork({ artwork, generation, dream }: Progress & { dream: D
 
   return (
     <li className="flex flex-wrap items-center gap-x-3 gap-y-2 py-3">
-      <div role="status" className="min-w-40 flex-1 text-[0.9375rem]">
+      <div role="status" className="min-w-40 flex-1">
         {state === 'busy' ? <DreamPulse text={text} /> : <p>{text}</p>}
-        <time dateTime={artwork.created_at} className="text-label text-fore-faint">
+        <time dateTime={artwork.created_at} className="text-small text-fore-dim">
           {localTime(artwork.created_at)}
         </time>
       </div>

@@ -1,7 +1,7 @@
 import type { FeedItem } from '@dreamer/core'
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { Icon } from '../../shared/motifs'
-import { sceneBus } from '../../shared/scene/sceneBus'
+import { Blank, sceneBus } from '../../shared/engraving'
 import { DreamPulse } from '../../shared/ui/DreamPulse'
 import { Dialog, DreamLink, IconButton } from '../../shared/ui/motion'
 import { LoadError } from '../../shared/ui/Notice'
@@ -78,7 +78,7 @@ export default function FeedPage() {
       )}
       {items.length > 0 && isLast && !error && (
         <Overlay>
-          <p role="status" className="text-label text-fore-dim">
+          <p role="status" className="text-small text-fore-dim">
             {loading ? <DreamPulse text="載入更多" /> : ended && '今晚的夢到這裡'}
           </p>
         </Overlay>
@@ -92,7 +92,7 @@ export default function FeedPage() {
         {sheet?.kind === 'comments' && <Comments dream={sheet.dream} />}
         {sheet?.kind === 'text' && (
           <div className="space-y-4">
-            <p className="whitespace-pre-wrap leading-loose wrap-anywhere">{sheet.dream.description}</p>
+            <p className="whitespace-pre-wrap text-tale wrap-anywhere">{sheet.dream.description}</p>
             <TagChips tags={sheet.dream.tags} owner={sheet.dream.author?.handle} />
           </div>
         )}
@@ -107,6 +107,7 @@ const Overlay = ({ full = false, children }: { full?: boolean; children: ReactNo
 
 const NoDreams = () => (
   <div className="safe-x flex h-full flex-col items-center justify-center gap-4 text-center">
+    <Blank />
     <p>這裡還沒有夢</p>
     <DreamLink to="/calendar">記下我的夢</DreamLink>
   </div>

@@ -57,7 +57,7 @@ function Codes({ codes, leaving, onClose }: CodesProps) {
       </p>
       <ul
         aria-label="備用碼"
-        className="grid grid-cols-2 gap-x-4 gap-y-2.5 rounded-control border border-line px-4 py-4 text-center text-[0.9375rem] tracking-wide tabular-nums select-text"
+        className="grid grid-cols-2 gap-x-4 gap-y-2.5 border-y border-line py-4 text-center text-body tracking-wide tabular-nums select-text"
       >
         {codes.map((code) => (
           <li key={code}>{code}</li>
@@ -78,7 +78,7 @@ function Codes({ codes, leaving, onClose }: CodesProps) {
       </div>
       <ErrorText>{save.error}</ErrorText>
       {leaving && (
-        <p role="alert" className="text-sm text-warn">
+        <p role="alert" className="text-small text-warn">
           關閉後就看不到這些備用碼了。之後可以在帳號安全重新產生。
         </p>
       )}

@@ -45,10 +45,6 @@
     animation: star-breathe 4.7s ease-in-out calc(var(--turn) * -1.3s) infinite;
   }
 
-  .constellation-star > circle {
-    fill: rgb(var(--glow) / 0.16);
-  }
-
   .constellation[data-joined] > path {
     animation: star-line 1.4s var(--ease-tide) calc(var(--turn) * 0.18s) backwards;
   }
@@ -58,11 +54,10 @@
     grid-template-columns: 5rem minmax(0, 1fr) auto;
     align-items: center;
     gap: 0.875rem;
-    min-height: 4.5rem;
-    padding: 0.625rem 0.75rem;
-    border: 1px solid var(--color-edge);
-    border-radius: var(--radius-control);
-    transition: border-color 0.18s;
+    min-height: 72px;
+    padding-block: 8px;
+    border-bottom: 1px solid var(--color-line);
+    transition: padding 0.4s var(--ease-tide);
   }
 
   .matching-card > span {
@@ -71,11 +66,11 @@
   }
 
   .matching-card strong {
-    font: 500 1.0625rem/1.5 var(--font-sans);
+    font: 500 var(--text-body)/1.6 var(--font-sans);
   }
 
   .matching-card span > span {
-    font-size: 0.875rem;
+    font-size: var(--text-small);
     color: var(--color-fore-dim);
   }
 
@@ -83,9 +78,9 @@
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     align-content: start;
-    gap: 2rem;
+    gap: 32px;
     min-width: 0;
-    padding: 0.5rem 1.25rem 2rem max(1.25rem, env(safe-area-inset-left));
+    padding: 8px 24px 32px max(24px, env(safe-area-inset-left));
 
     @media (width >= 48rem) {
       overflow-y: auto;
@@ -137,16 +132,16 @@
 
   .strangers {
     display: grid;
-    gap: 0.875rem;
+    gap: 24px;
 
     @media (width < 48rem) {
       grid-auto-flow: column;
       grid-auto-columns: min(100%, 22rem);
-      margin-inline: -1.25rem;
-      padding-inline: 1.25rem;
+      margin-inline: -24px;
+      padding-inline: 24px;
       overflow-x: auto;
       overscroll-behavior-x: contain;
-      scroll-padding-inline: 1.25rem;
+      scroll-padding-inline: 24px;
       scroll-snap-type: x mandatory;
       scrollbar-width: none;
     }
@@ -166,11 +161,9 @@
     display: grid;
     grid-template-columns: 4.5rem minmax(0, 1fr);
     grid-template-rows: auto 1fr auto;
-    gap: 0.875rem 1rem;
-    padding: 1.125rem;
-    border: 1px solid var(--color-line);
-    border-radius: var(--radius-control);
-    background: var(--card);
+    gap: 16px;
+    padding-block: 24px 8px;
+    border-top: 1px solid var(--color-line);
     scroll-snap-align: start;
     animation: stranger-rise 0.7s var(--ease-tide) calc(var(--turn) * 0.07s) backwards;
   }
@@ -179,7 +172,7 @@
     align-self: start;
     width: 100%;
     color: var(--color-accent);
-    stroke-width: 1;
+    stroke-width: 0.8;
     animation: seal-turn 90s linear infinite;
   }
 
@@ -210,7 +203,7 @@
     min-height: var(--touch);
     padding: 0.5rem 1rem;
     border-bottom: 1px solid var(--color-line);
-    font-size: 0.875rem;
+    font-size: var(--text-small);
     line-height: 1.5;
     text-align: start;
     color: var(--color-fore-dim);
@@ -249,9 +242,7 @@
   }
 
   .match-dream {
-    padding: 0.75rem 0.875rem;
-    border: 1px solid var(--color-line);
-    border-radius: var(--radius-control);
+    padding-block: 8px;
   }
 
   .match-topics {
@@ -335,7 +326,7 @@
   .reveal-seal {
     width: 100%;
     color: var(--color-accent);
-    stroke-width: 1;
+    stroke-width: 0.8;
     opacity: 0;
     animation: reveal-seal 2.4s ease-in;
   }
@@ -347,7 +338,7 @@
 
   .reveal-figure > figcaption {
     max-width: 100%;
-    font: 500 1.125rem/1.5 var(--font-sans);
+    font: 500 var(--text-head)/1.5 var(--font-sans);
     overflow-wrap: anywhere;
     animation: reveal-words 1s var(--ease-tide) 2.3s backwards;
   }
@@ -360,7 +351,7 @@
 
   @media (hover: hover) and (pointer: fine) {
     .matching-card:hover {
-      border-color: var(--color-accent);
+      padding-left: 4px;
     }
 
     .star-strip:hover {

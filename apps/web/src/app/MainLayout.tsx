@@ -32,10 +32,10 @@ export function MainLayout() {
         ref={mainRef}
         id="main"
         tabIndex={-1}
-        className={fullBleed ? 'app-main' : 'app-main page-frame safe-x pad-dock'}
+        className={fullBleed ? 'app-main' : 'app-main page-frame pad-dock'}
       >
         <ErrorBoundary resetKey={pathname}>
-          <PageTransition key={isMessages ? '/messages' : pathname} travel={!fullBleed}>
+          <PageTransition key={isMessages ? '/messages' : pathname}>
             <Suspense fallback={<PageLoading />}>{outlet}</Suspense>
           </PageTransition>
         </ErrorBoundary>

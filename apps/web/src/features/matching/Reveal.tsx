@@ -2,7 +2,7 @@ import type { MatchChat } from '@dreamer/core'
 import { useEffect } from 'react'
 import { Omen, OmenAvatar } from '../../shared/motifs'
 import { refreshResources } from '../../shared/resource'
-import { sceneBus } from '../../shared/scene'
+import { sceneBus } from '../../shared/engraving'
 import { DreamLink } from '../../shared/ui/motion'
 import { matchKey, refreshUnread } from '../../stores/messages'
 import { useSession } from '../../stores/session'
@@ -44,7 +44,7 @@ export function Reveal({ chat, handle }: { chat: MatchChat; handle: string }) {
         <Figure seed={stranger.seed} handle={handle} name={name} src={person?.avatar_url} />
       </div>
       <div className="reveal-words">
-        <h2 className="text-heading">你們認出彼此了</h2>
+        <h2 className="text-head">你們認出彼此了</h2>
         <p className="wrap-anywhere">
           {stranger.alias}是 {name}
         </p>

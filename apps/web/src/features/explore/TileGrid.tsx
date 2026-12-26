@@ -3,7 +3,6 @@ import {
   useLayoutEffect,
   useMemo,
   useRef,
-  type AnimationEvent,
   type CSSProperties,
   type RefObject,
 } from 'react'
@@ -15,13 +14,12 @@ import { arrangeTiles } from './arrange-tiles'
 import './explore.css'
 import { GalleryTile, type Tile } from './GalleryTile'
 import { useSiftedTiles } from './sift'
-import { tileElementId, useGlints } from './tile-sight'
+import { tileElementId } from './tile-sight'
 import { useColumns } from './use-columns'
 
 export type { Tile }
 
 const SKELETON_TILES = 12
-const TURNS_EVERY = 7
 
 interface Props {
   label: string
@@ -30,18 +28,12 @@ interface Props {
   tiles: Tile[] | undefined
 }
 
-const endGlint = ({ target }: AnimationEvent) => {
-  const tile = (target as Element).closest<HTMLElement>('[data-glint]')
-  if (tile) delete tile.dataset.glint
-}
-
 export function TileGrid({ label, placeKey, tiles }: Props) {
   const listRef = useRef<HTMLUListElement>(null)
   const columns = useColumns()
   const shapes = useMemo(() => arrangeTiles(tiles?.map(({ cover }) => cover?.kind) ?? [], columns), [tiles, columns])
   const onOpen = useReturn(listRef, placeKey)
   useSiftedTiles(listRef, tiles)
-  useGlints()
 
   return (
     <div className="tile-table">
@@ -50,15 +42,12 @@ export function TileGrid({ label, placeKey, tiles }: Props) {
         aria-label={label}
         className="tile-grid"
         style={{ '--columns': columns } as CSSProperties}
-        onAnimationEnd={endGlint}
       >
         {tiles?.map(({ id, title, description, cover, to, author, visibility }, index) => (
           <GalleryTile
             key={id}
             {...{ id, title, description, cover, to, author, visibility, onOpen }}
             shape={shapes[index]}
-            turning={cover?.kind === 'comic' && index % TURNS_EVERY === 4}
-            pale={index % 2 === 0}
           />
         )) ??
           Array.from({ length: SKELETON_TILES }, (_, index) => (

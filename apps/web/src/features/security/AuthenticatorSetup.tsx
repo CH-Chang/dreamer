@@ -43,7 +43,7 @@ export function AuthenticatorSetup({ setup, onClose }: Props) {
           用驗證器 App 開啟
         </DreamButton>
         <QrCode text={setup.uri} label="驗證器的 QR Code" />
-        <code className="text-center font-sans text-[0.9375rem] tracking-wider break-words select-all">
+        <code className="text-center font-sans text-body tracking-wider break-words select-all">
           {inGroups(setup.secret)}
         </code>
         <div className="flex flex-wrap justify-center">

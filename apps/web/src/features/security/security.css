@@ -1,0 +1,25 @@
+@layer components {
+  .code-field {
+    display: block;
+    width: 17.5rem;
+    max-width: 100%;
+    height: 56px;
+    margin-inline: auto;
+    padding-left: calc(1.125rem - 0.5ch);
+    background: repeating-linear-gradient(90deg, var(--color-edge) 0 2.25rem, transparent 2.25rem 2.75rem) 0 100% / 16rem 1px no-repeat;
+    font-size: 1.5rem;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: calc(2.75rem - 1ch);
+    outline: none;
+    caret-color: var(--color-accent);
+  }
+
+  .code-field:focus {
+    background-image: repeating-linear-gradient(90deg, var(--color-accent) 0 2.25rem, transparent 2.25rem 2.75rem);
+    background-size: 16rem 2px;
+  }
+
+  .code-field[aria-invalid="true"] {
+    background-image: repeating-linear-gradient(90deg, var(--color-warn) 0 2.25rem, transparent 2.25rem 2.75rem);
+  }
+}

@@ -1,4 +1,5 @@
 import type { DreamView, DreamPatch } from '@dreamer/core'
+import { monthKey, type Month } from '../../shared/dates'
 import { useResource } from '../../shared/resource'
 import { useAction } from '../../shared/use-action'
 import { needsAiGuide } from '../../stores/ai-guide'
@@ -34,5 +35,8 @@ export const useNameDream = ({ id, description }: DreamView) =>
     if (needsAiGuide()) return
     await updateDream(id, { title_candidates: await suggestTitles(description) })
   })
+
+export const useMonthDreams = (month: Month) =>
+  useResource(`dreams/${monthKey(month)}`, () => gateway().dreams.listMonth(month.year, month.month))
 
 export const useAllDreams = () => useResource('dreams-all', () => gateway().dreams.listAll())

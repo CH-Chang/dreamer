@@ -5,7 +5,7 @@ import { LoadError } from '../../shared/ui/Notice'
 import { Skeleton } from '../../shared/ui/Skeleton'
 import { matchesAddress } from '../messages/addresses'
 import { Confirm } from '../messages/DialogParts'
-import { SettingsSection } from '../settings/SettingsSection'
+import { SheetRow } from '../settings/SheetRow'
 import { MatchForm } from './MatchForm'
 import { leaveMatching, useMatchProfile } from './use-matching'
 
@@ -13,23 +13,23 @@ export function MatchSettings() {
   const { data: profile, error, reload } = useMatchProfile()
 
   return (
-    <SettingsSection title="夢友">
+    <SheetRow icon="friends" label="夢友" value={profile === undefined ? undefined : profile ? '已加入' : '未加入'}>
       {profile === undefined && (error ? <LoadError error={error} onRetry={reload} /> : <Skeleton className="h-11" />)}
       {profile === null && (
         <>
-          <p className="text-sm text-fore-dim">還沒加入。加入後，公開的夢會用來找和你相像的人。</p>
-          <DreamLink to={matchesAddress()} variant="ghost" className="md:justify-self-start">
+          <p>還沒加入。加入後，公開的夢會用來找和你相像的人。</p>
+          <DreamLink to={matchesAddress()}>
             看看夢友
           </DreamLink>
         </>
       )}
       {profile && (
         <>
-          <p className="text-sm text-fore-dim">你已加入。公開的夢會用來找和你相像的人。</p>
+          <p>你已加入。公開的夢會用來找和你相像的人。</p>
           <MatchProfileButtons profile={profile} />
         </>
       )}
-    </SettingsSection>
+    </SheetRow>
   )
 }
 

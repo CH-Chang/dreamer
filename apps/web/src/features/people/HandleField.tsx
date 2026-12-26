@@ -30,7 +30,7 @@ export function HandleField({ field }: { field: HandleFieldState }) {
         spellCheck={false}
         className="field"
       />
-      <p id={`${id}-state`} role="status" className={`mt-1 text-sm ${isRefused ? 'text-warn' : 'text-fore-dim'}`}>
+      <p id={`${id}-state`} role="status" className={`mt-1 text-small ${isRefused ? 'text-warn' : 'text-fore-dim'}`}>
         {error ?? messages[availability]}
       </p>
     </div>

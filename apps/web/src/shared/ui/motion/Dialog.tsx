@@ -119,11 +119,11 @@ function DialogSurface({
         initial={{ opacity: 0, y: 48 }}
         animate={{ opacity: 1, y: 0 }}
         exit={{ opacity: 0, y: 28, transition: { duration: 0.16 } }}
-        transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
+        transition={{ duration: 0.4, ease: [0.22, 0.8, 0.2, 1] }}
         className={`sheet ${className}`}
       >
         <div className="flex shrink-0 items-start justify-between gap-4 px-6 pt-5 pb-3">
-          <h2 id={titleId} className="py-1.5 text-xl">
+          <h2 id={titleId} className="py-2 text-head">
             {title}
           </h2>
           {role === 'dialog' && (

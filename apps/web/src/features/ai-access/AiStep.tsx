@@ -1,5 +1,8 @@
+import { Plate } from '../../shared/engraving'
+import { PageHead } from '../../shared/ui/PageHead'
 import { useAiGuide } from '../../stores/ai-guide'
 import { useConnection } from '../../stores/connection'
+import '../connection/connection.css'
 import { AiGuide } from './AiGuide'
 
 export default function AiStep() {
@@ -9,14 +12,10 @@ export default function AiStep() {
   }
 
   return (
-    <main className="safe-x ai-step">
-      <div className="panel ai-sheet">
-        <header className="grid gap-2">
-          <h1 className="text-title">AI 設定</h1>
-          <p className="text-sm text-fore-dim">可以先略過，之後在設定裡再做。不用 AI 也能寫日記。</p>
-        </header>
-        <AiGuide doneLabel="前往日曆" onDone={leave} onSkip={leave} />
-      </div>
+    <main className="connection">
+      <Plate picture={{ kind: 'sky' }} />
+      <PageHead title="AI 設定" note="可以先略過，之後在設定裡再做。不用 AI 也能寫日記。" />
+      <AiGuide doneLabel="前往日曆" onDone={leave} onSkip={leave} />
     </main>
   )
 }

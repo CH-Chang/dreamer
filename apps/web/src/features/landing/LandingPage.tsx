@@ -1,11 +1,13 @@
 import { useEffect, useRef } from 'react'
 import { Link } from 'react-router-dom'
-import { sceneBus } from '../../shared/scene'
+import { Plate, sceneBus } from '../../shared/engraving'
 import { DreamLink } from '../../shared/ui/motion'
 import { useCapabilities } from '../../stores/connection'
 import { useSession } from '../../stores/session'
 import { SignInPanel } from '../auth/SignInPanel'
 import './landing.css'
+
+const BEAST_DREAMS = 90
 
 export default function LandingPage() {
   const actsRef = useRef<HTMLDivElement>(null)
@@ -23,18 +25,17 @@ export default function LandingPage() {
 
   return (
     <main className="landing">
-      <h1 aria-label="夢貘" className="landing-title" data-scene-title>
-        <span>夢</span>
-        <span>貘</span>
-      </h1>
-      <p className="landing-vow" data-calm="0.08">
-        <span>把夢交給我，</span>
-        <span>醒來還找得到</span>
+      <Plate picture={{ kind: 'sky', dreams: BEAST_DREAMS }} />
+      <h1 className="landing-title">夢貘</h1>
+      <p className="landing-vow">
+        把夢交給我，
+        <br />
+        醒來還找得到
       </p>
       <div ref={actsRef} className="landing-acts">
         <SignInPanel />
         {community && (
-          <DreamLink to="/explore" variant="ghost">
+          <DreamLink to="/explore" variant="quiet">
             探索
           </DreamLink>
         )}

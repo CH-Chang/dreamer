@@ -42,14 +42,14 @@ describe('artwork section', () => {
     dream = await app.dream('ann', { title: '鯨的歌' })
   })
 
-  it('turns the card once the comic can be seen', async () => {
+  it('shows the print once the comic can be seen', async () => {
     await finish()
     const { container } = renderAt('/', <Section dream={dream} />)
     const picture = await screen.findByAltText('鯨的歌的漫畫')
-    const card = container.querySelector('.tarot')
-    expect(card).toHaveAttribute('data-flipped')
+    const card = container.querySelector('.art-print')
+    expect(card).toHaveAttribute('data-blank')
     fireEvent.load(picture)
-    expect(card).not.toHaveAttribute('data-flipped')
+    expect(card).not.toHaveAttribute('data-blank')
   })
 
   it('opens the comic full screen from the keyboard', async () => {

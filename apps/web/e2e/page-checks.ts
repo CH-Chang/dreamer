@@ -67,13 +67,13 @@ const canvasFrame = (page: Page) =>
   page.screenshot({ style: 'body * { visibility: hidden !important } canvas { visibility: visible !important }' })
 
 export async function expectCanvasMoves(page: Page) {
-  await expect(page.locator('canvas')).toBeVisible()
+  await expect(page.locator('.plate-sheet[data-ready] > canvas').first()).toBeVisible()
   const first = await canvasFrame(page)
   await expect.poll(async () => first.equals(await canvasFrame(page)), { message: 'canvas stays still' }).toBe(false)
 }
 
 export async function expectCanvasStill(page: Page) {
-  await expect(page.locator('canvas')).toBeVisible()
+  await expect(page.locator('.plate-sheet[data-ready] > canvas').first()).toBeVisible()
   await expect(async () => {
     const first = await canvasFrame(page)
     for (let frame = 0; frame < 4; frame++) {

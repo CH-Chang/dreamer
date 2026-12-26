@@ -3,7 +3,7 @@ import type { Page } from '@playwright/test'
 import { expect, test } from '../fixtures'
 import type { Member } from '../member'
 import { expectAccessible, expectNoHorizontalOverflow, expectTouchTargets } from '../page-checks'
-import { today } from './steps'
+import { openRow, today } from './steps'
 
 // The page asks every five seconds, because the test server offers no live connection.
 const arrival = { timeout: 20_000 }
@@ -135,6 +135,7 @@ test('opens stage by stage until both recognise each other', async ({
 test('leaves and takes the details along', { tag: '@desktop' }, async ({ signedInPage: page, member }) => {
   await member.gateway.matching.join(detailsIn('overseas'))
   await page.goto('/settings')
+  await openRow(page, '夢友')
   await page.getByRole('button', { name: '離開夢友' }).click()
   await page.getByRole('dialog', { name: '離開夢友' }).getByRole('button', { name: '離開', exact: true }).click()
   await expect(page.getByRole('link', { name: '看看夢友' })).toBeVisible()

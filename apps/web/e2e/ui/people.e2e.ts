@@ -1,7 +1,7 @@
 import { expect, signIn, test } from '../fixtures'
 import { adminName } from '../names'
 import { expectAccessible } from '../page-checks'
-import { today } from './steps'
+import { openRow, today } from './steps'
 
 test('a visitor signs in to follow and comes back', async ({ page, member: _member, newMember }) => {
   const author = await newMember()
@@ -67,6 +67,7 @@ test('blocks from a comment and unblocks in the settings', async ({ signedInPage
   await expect(page.getByText('還沒有留言')).toBeVisible()
 
   await page.goto('/settings')
+  await openRow(page, '封鎖名單')
   await page.getByRole('button', { name: `解除封鎖 ${stranger.name}` }).click()
   await expect.poll(async () => (await member.gateway.social.blocked()).items).toEqual([])
   await page.goto(`/dream/${id}`)

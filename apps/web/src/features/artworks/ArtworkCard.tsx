@@ -1,13 +1,10 @@
 import type { ArtworkView } from '@dreamer/core'
 import { useEffect, useRef, useState } from 'react'
+import { sceneBus } from '../../shared/engraving'
 import { isGone } from '../../shared/media/media-cache'
-import { PhaseRow, TarotCard } from '../../shared/motifs'
-import { sceneBus } from '../../shared/scene/sceneBus'
 import { DreamPulse } from '../../shared/ui/DreamPulse'
 import { LoadError } from '../../shared/ui/Notice'
 import { useMediaFile } from './use-media-file'
-
-const WHOLE_CARD_RATIO = 0.75
 
 interface Props {
   artwork: ArtworkView
@@ -18,7 +15,7 @@ interface Props {
 
 export function ArtworkCard({ artwork, title, paused, onEnlarge }: Props) {
   const file = useMediaFile(artwork.url)
-  const [ratio, setRatio] = useState(0)
+  const [shown, setShown] = useState(false)
   const cardRef = useRef<HTMLDivElement>(null)
   const videoRef = useRef<HTMLVideoElement>(null)
   const name = title || '夢境'
@@ -27,24 +24,17 @@ export function ArtworkCard({ artwork, title, paused, onEnlarge }: Props) {
     if (paused) videoRef.current?.pause()
   }, [paused])
 
-  const show = (width: number, height: number) => {
-    setRatio(width / height || 1)
-    const card = cardRef.current!.getBoundingClientRect()
-    sceneBus.pulse(card.left + card.width / 2, card.top + card.height / 2, 1.6)
+  const show = () => {
+    setShown(true)
+    const { left, top, width, height } = cardRef.current!.getBoundingClientRect()
+    sceneBus.pulse(left + width / 2, top + height / 2, 1.6)
   }
 
   if (isGone(file.error) && !artwork.is_mine) return null
-  if (file.error) {
-    return (
-      <div className="dream-card dream-card-error">
-        <LoadError error={file.error} onRetry={file.retry} />
-      </div>
-    )
-  }
+  if (file.error) return <LoadError error={file.error} onRetry={file.retry} />
 
-  const front = (
-    <div className="dream-front" data-whole={ratio < WHOLE_CARD_RATIO || undefined}>
-      <PhaseRow />
+  return (
+    <div ref={cardRef} className="art-print" data-blank={!shown || undefined}>
       {file.src &&
         (artwork.kind === 'video' ? (
           <video
@@ -55,26 +45,13 @@ export function ArtworkCard({ artwork, title, paused, onEnlarge }: Props) {
             playsInline
             controls
             onError={file.onError}
-            onLoadedMetadata={({ currentTarget }) => show(currentTarget.videoWidth, currentTarget.videoHeight)}
+            onLoadedMetadata={show}
           />
         ) : (
-          <img
-            src={file.src}
-            alt={`${name}的漫畫`}
-            onError={file.onError}
-            onLoad={({ currentTarget }) => show(currentTarget.naturalWidth, currentTarget.naturalHeight)}
-            onClick={onEnlarge}
-          />
+          <img src={file.src} alt={`${name}的漫畫`} onError={file.onError} onLoad={show} onClick={onEnlarge} />
         ))}
-      <p aria-hidden="true">{title}</p>
-    </div>
-  )
-
-  return (
-    <div ref={cardRef} className="dream-card">
-      <TarotCard front={front} flipped={!ratio} />
-      {!ratio && (
-        <div role="status" className="dream-card-note">
+      {!shown && (
+        <div role="status" className="art-print-note">
           <DreamPulse text={file.loadingText} />
         </div>
       )}

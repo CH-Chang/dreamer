@@ -72,7 +72,7 @@ export function MatchForm({ profile, action, onSaved }: Props) {
           disabled={isGenderLocked}
           onPick={setGender}
         />
-        <p className="mt-1.5 text-label text-fore-dim">
+        <p className="mt-1.5 text-small text-fore-dim">
           {isGenderLocked ? `${localDate(lockedUntil)}後可以更改。` : '每 30 天可以更改一次。'}
           選「不透露」時，只有想認識所有人的人會遇見你。
         </p>
@@ -93,8 +93,8 @@ export function MatchForm({ profile, action, onSaved }: Props) {
         </div>
       </div>
       <fieldset className="grid min-w-0 gap-4">
-        <legend className="mb-1 text-lg">想認識誰</legend>
-        <p className="text-sm text-fore-dim">這些選擇只用來配對，不會顯示給任何人，認出彼此後也不會。</p>
+        <legend className="mb-1 text-head">想認識誰</legend>
+        <p className="text-small text-fore-dim">這些選擇只用來配對，不會顯示給任何人，認出彼此後也不會。</p>
         <WishField label="交朋友" icon="friends" value={friends} onChange={setFriends} />
         <WishField
           label="發展感情"
@@ -124,7 +124,7 @@ export function MatchForm({ profile, action, onSaved }: Props) {
           <NumberField label="最大" value={maxAge} digits={3} placeholder="不限" onChange={setMaxAge} />
         </div>
       </fieldset>
-      {profile && <p className="text-sm text-fore-dim">更改後，明天的夢友開始使用新的條件。</p>}
+      {profile && <p className="text-small text-fore-dim">更改後，明天的夢友開始使用新的條件。</p>}
       <ErrorText>{error}</ErrorText>
       <DreamButton loading={busy} disabled={!canSave} className="md:justify-self-start">
         {action}

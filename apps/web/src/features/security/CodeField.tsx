@@ -1,4 +1,5 @@
 import { useId, type Ref } from 'react'
+import './security.css'
 
 const LENGTH = 6
 
@@ -34,7 +35,7 @@ export function CodeField({ value, busy, invalid, onChange, onComplete, ref }: P
         inputMode="numeric"
         autoComplete="one-time-code"
         data-autofocus
-        className="field text-center text-heading tracking-[0.35em] tabular-nums"
+        className="code-field"
       />
     </div>
   )

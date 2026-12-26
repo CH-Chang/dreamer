@@ -50,7 +50,7 @@ export default function VideoNews() {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 16 }}
             transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
-            className="menu pointer-events-auto flex items-center gap-2 py-1 pl-5 text-[0.9375rem]"
+            className="menu pointer-events-auto flex items-center gap-2 py-1 pl-5"
           >
             {item.text}
             <DreamLink to={item.address} variant="quiet" size="sm">

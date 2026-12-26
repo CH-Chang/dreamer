@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useEffectEvent, type ReactNode } from 'react'
 import { signOut } from '../../app/sign-out'
 import { needsIntroduction, useMicrophone } from '../../platform/native/microphone'
-import { BakuMark } from '../../shared/scene'
+import { BakuMark } from '../../shared/engraving'
 import { DreamButton } from '../../shared/ui/motion'
 import { useAction } from '../../shared/use-action'
 import { useConnection } from '../../stores/connection'

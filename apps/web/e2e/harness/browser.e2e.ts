@@ -98,7 +98,7 @@ test('finds overflow, small targets and accessibility faults', async ({ page }) 
 })
 
 test('tells a moving canvas from a still one', async ({ page }) => {
-  await page.setContent('<p>文字</p><canvas width="80" height="80"></canvas>')
+  await page.setContent('<p>文字</p><div class="plate-sheet" data-ready><canvas width="80" height="80"></canvas></div>')
   await expectCanvasStill(page)
   await page.evaluate(() => {
     const brush = document.querySelector('canvas')!.getContext('2d')!

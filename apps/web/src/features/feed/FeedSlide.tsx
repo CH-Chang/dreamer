@@ -46,7 +46,7 @@ export const FeedSlide = memo(function FeedSlide({ dream, cover, isCurrent, mute
           onToggle={() => setHeld(!held)}
         />
       ) : (
-        <FeedText id={dream.id} text={dream.description} />
+        <FeedText dream={dream} />
       )}
       <div className="feed-caption">
         {author && (

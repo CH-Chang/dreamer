@@ -6,7 +6,7 @@ import { kindNames, useGenerate, useLostActions } from './use-artworks'
 
 export function LostArtworks({ artworks, dream }: { artworks: ArtworkView[]; dream: DreamView }) {
   return (
-    <ul aria-label="遺失的作品" className="w-full divide-y divide-line">
+    <ul aria-label="遺失的作品" className="divide-y divide-line border-y border-line">
       {artworks.map((artwork) => (
         <LostArtwork key={artwork.id} artwork={artwork} dream={dream} />
       ))}
@@ -21,17 +21,17 @@ function LostArtwork({ artwork, dream }: { artwork: ArtworkView; dream: DreamVie
   return (
     <li className="space-y-2 py-3">
       <div role="status" className="space-y-1">
-        <p className="text-[0.9375rem]">{kindNames[artwork.kind]}已遺失</p>
-        <p className="text-label text-fore-dim">
+        <p>{kindNames[artwork.kind]}已遺失</p>
+        <p className="text-small text-fore-dim">
           在你的 Google 雲端硬碟找不到 {localDate(artwork.created_at)} 的檔案，可能已被刪除，或取消了分享。
           {dream.visibility === 'private' && '這個夢現在是私人的，文字都還在，你可以再公開。'}
         </p>
       </div>
-      <div className="flex flex-wrap gap-x-3 gap-y-2">
+      <div className="-ml-2.5 flex flex-wrap gap-1">
         <DreamButton
           type="button"
           size="sm"
-          variant="ghost"
+          variant="quiet"
           loading={restore.busy}
           onClick={() => restore.run(artwork)}
         >

@@ -1,6 +1,5 @@
-import type { CSSProperties } from 'react'
-import { Moon } from '../../shared/motifs'
-import { dayFullness } from './moon-phase'
+import { phaseOn } from './moon-phase'
+import { PhaseMoon } from './PhaseMoon'
 import type { CalendarDay } from './use-calendar'
 
 interface Props {
@@ -11,6 +10,8 @@ interface Props {
   isSelected: boolean
   onSelect: () => void
 }
+
+const MOST_SPARKS = 3
 
 export function DayCell({ date, column, content, today, isSelected, onSelect }: Props) {
   const [, month, day] = date.split('-').map(Number)
@@ -29,29 +30,36 @@ export function DayCell({ date, column, content, today, isSelected, onSelect }: 
     <button
       type="button"
       data-date={date}
+      data-dreams={content?.dreams.length}
       aria-label={label}
       aria-pressed={isSelected}
       aria-current={isToday ? 'date' : undefined}
       disabled={date > today && !content}
       tabIndex={isSelected ? 0 : -1}
       onClick={onSelect}
-      style={{ gridColumnStart: column, '--k': day } as CSSProperties}
-      className="day ink"
+      style={{ gridColumnStart: column }}
+      className="day"
     >
-      <span className={`orb ${content && !isToday ? 'orb-lit' : ''}`}>
-        {isToday && (
-          <span className="fire">
-            <i />
-            <i />
-            <i />
-          </span>
-        )}
-        <Moon fill={content ? dayFullness(content.dreams) : 0} orbit={content ? Math.min(content.dreams.length - 1, 3) : 0} />
-      </span>
+      {content ? (
+        <PhaseMoon phase={phaseOn(date)}>
+          {Array.from({ length: Math.min(content.dreams.length - 1, MOST_SPARKS) }, (_, index) => (
+            <circle key={index} className="day-spark" r="1.6" cx={13.5 - index * 1.5} cy={index * 5 - 5} />
+          ))}
+        </PhaseMoon>
+      ) : (
+        <svg viewBox="-12 -12 24 24" aria-hidden="true">
+          <circle className="day-dot" r="1.2" />
+        </svg>
+      )}
+      {isToday && (
+        <svg viewBox="0 0 11 14" aria-hidden="true" className="day-flame">
+          <path d="M5 14C1 11.5 2.5 7 5.5 0C7 6 10 11 5 14Z" />
+        </svg>
+      )}
       <span className="day-number">
         {day}
-        {content?.hasComic && <i className="bg-accent" />}
-        {content?.hasVideo && <i className="bg-calm" />}
+        {content?.hasComic && <i />}
+        {content?.hasVideo && <i data-video />}
       </span>
     </button>
   )

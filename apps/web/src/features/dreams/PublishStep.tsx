@@ -1,12 +1,12 @@
 import type { DreamView } from '@dreamer/core'
 import { useEffect, useRef, useState } from 'react'
 import { tapFeedback } from '../../platform/native'
-import { Letter } from '../../shared/motifs'
-import { sceneBus } from '../../shared/scene'
+import { sceneBus } from '../../shared/engraving'
 import { DreamButton } from '../../shared/ui/motion'
 import { prefersReducedMotion } from '../../shared/ui/motion/useReducedMotionSafe'
 import { ErrorText } from '../../shared/ui/Notice'
 import { useOverlay } from '../../shared/ui/use-overlay'
+import './compose.css'
 import { DreamOptions } from './DreamOptions'
 import type { useDreamDraft } from './use-dream-draft'
 import { WritingField } from './WritingField'
@@ -62,8 +62,8 @@ export function PublishStep({ draft, onBack, onSending, onSaved }: Props) {
       {error ? (
         <WritingField value={description} onChange={(text) => draft.change({ description: text })} rows={4} />
       ) : (
-        <div ref={letterRef} data-leaving={leaving ? options.visibility : undefined}>
-          <Letter sealed={!leaving || options.visibility === 'private'}>{description.trim()}</Letter>
+        <div ref={letterRef} data-leaving={leaving ? options.visibility : undefined} className="publish-letter">
+          <p>{description.trim()}</p>
         </div>
       )}
       <fieldset disabled={busy} className="min-w-0">
