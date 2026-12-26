@@ -61,6 +61,7 @@ export function Print({ name, cut, className, size, fade }: Props) {
     let isNear = false
     let shown = ''
     let cancel = () => {}
+    let frame = 0
 
     function show(target: HTMLCanvasElement) {
       const { offsetWidth, offsetHeight } = target
@@ -96,12 +97,17 @@ export function Print({ name, cut, className, size, fade }: Props) {
       },
       { rootMargin: '600px' },
     )
-    const fit = new ResizeObserver(() => show(target))
+    // Safari complains when the canvas changes size while it is being measured.
+    const fit = new ResizeObserver(() => {
+      cancelAnimationFrame(frame)
+      frame = requestAnimationFrame(() => show(target))
+    })
     sight.observe(target)
     fit.observe(target)
     return () => {
       sight.disconnect()
       fit.disconnect()
+      cancelAnimationFrame(frame)
       cancel()
     }
   }, [name, theme])
