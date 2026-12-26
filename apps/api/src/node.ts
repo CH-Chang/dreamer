@@ -11,6 +11,7 @@ import { Hono } from 'hono'
 import { createApp } from './app'
 import { readEnvironment } from './environment'
 import { createCounterRates } from './limits'
+import { readWellKnown } from './well-known'
 
 const {
   SQLITE_PATH = 'data/dreamer.db',
@@ -46,6 +47,7 @@ const app = createApp({
 
 const server = new Hono()
 server.all('/api/*', (c) => app.fetch(c.req.raw, c.env))
+server.get('/.well-known/*', (c) => readWellKnown(c.req.path, options) ?? c.notFound())
 server.use(serveStatic({ root: WEB_ROOT }))
 server.get('*', serveStatic({ root: WEB_ROOT, path: 'index.html' }))
 

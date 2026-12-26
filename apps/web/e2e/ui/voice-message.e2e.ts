@@ -4,7 +4,7 @@ test.use({
   permissions: ['microphone'],
   launchOptions: {
     args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'],
-    proxy: { server: 'http://127.0.0.1:9', bypass: '127.0.0.1' },
+    proxy: { server: 'http://127.0.0.1:9', bypass: 'localhost' },
   },
 })
 

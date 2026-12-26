@@ -3,6 +3,7 @@ import { Dialog, DreamButton } from '../../shared/ui/motion'
 import { ErrorText, LoadError } from '../../shared/ui/Notice'
 import { Spinner } from '../../shared/ui/Spinner'
 import { signInProviders } from '../auth/sign-in-providers'
+import { SecurityRow } from '../security/SecurityRow'
 import { SettingsSection } from './SettingsSection'
 import { useAccountDeletion, useDataDownload, useIdentities, useSignOutEverywhere } from './use-account'
 
@@ -10,7 +11,7 @@ export function SignInMethods() {
   const { data: identities, error, reload } = useIdentities()
 
   return (
-    <SettingsSection title="登入方式">
+    <SecurityRow icon="login" title="登入方式">
       {!identities && (error ? <LoadError error={error} onRetry={reload} /> : <Spinner />)}
       <ul className="space-y-2">
         {identities?.map(({ id, provider, email }) => (
@@ -20,7 +21,7 @@ export function SignInMethods() {
           </li>
         ))}
       </ul>
-    </SettingsSection>
+    </SecurityRow>
   )
 }
 
@@ -28,13 +29,20 @@ export function SignedInDevices() {
   const { run, busy, error } = useSignOutEverywhere()
 
   return (
-    <SettingsSection title="登入的裝置">
+    <SecurityRow icon="devices" title="登入的裝置">
       <p className="text-sm text-fore-dim">手機遺失或用過別人的電腦時，可以讓所有裝置都登出，包括這一台。</p>
-      <DreamButton type="button" variant="ghost" loading={busy} onClick={run} className="md:justify-self-start">
+      <DreamButton
+        type="button"
+        variant="ghost"
+        size="sm"
+        loading={busy}
+        onClick={run}
+        className="md:justify-self-start"
+      >
         登出所有裝置
       </DreamButton>
       <ErrorText>{error}</ErrorText>
-    </SettingsSection>
+    </SecurityRow>
   )
 }
 

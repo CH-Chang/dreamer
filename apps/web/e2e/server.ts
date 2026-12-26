@@ -64,6 +64,7 @@ const app = createApp({
   secureCookies: false,
   publicOrigins: [origin],
   allowedOrigins: [standaloneOrigin],
+  androidCertificates: [],
 })
 
 const googleRoutes = new Hono()

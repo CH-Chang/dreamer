@@ -5,7 +5,9 @@ import { createFakeIndexedDb } from '../../test/fake-indexed-db'
 import { sessionCredentials } from '../../platform/session-credentials'
 import { useConnection } from '../../stores/connection'
 import { useSession } from '../../stores/session'
+import { SecondStepError } from '../../shared/errors'
 import {
+  callServer,
   endAllSessions,
   endServerSession,
   fetchServer,
@@ -103,6 +105,23 @@ describe('server gateway', () => {
     await expect(serverGateway.dreams.listAll()).rejects.toMatchObject({ code: 'unauthenticated' })
     expect(useSession.getState()).toMatchObject({ status: 'signed-out', user: null, expired: true })
     expect(requests.at(-1)).toBe('DELETE /api/session')
+  })
+
+  it('stays signed in after a wrong code', async () => {
+    await signIn()
+    vi.stubGlobal('fetch', async () => Response.json({ message: '數字不對', reason: 'wrong_code' }, { status: 401 }))
+    await expect(callServer('security/confirm', {})).rejects.toMatchObject({ reason: 'wrong_code' })
+    expect(user()).not.toBeNull()
+  })
+
+  it('hands on the second step that a sign-in asks for', async () => {
+    const secondStep = { ticket: 'ticket', methods: ['totp', 'recovery'] }
+    vi.stubGlobal('fetch', async () =>
+      Response.json({ message: '請更新', reason: 'needs_second_step', secondStep }, { status: 409 }),
+    )
+    const refused = startServerSession({ provider: 'google', credential: 'ann', nonce: 'n' })
+    await expect(refused).rejects.toBeInstanceOf(SecondStepError)
+    await expect(refused).rejects.toMatchObject({ request: secondStep })
   })
 
   it('drops a cookie without its key and reads public dreams anonymously', async () => {

@@ -272,6 +272,8 @@ export const createSqlStore = (driver: SqlDriver): Store => ({
   matchTraits: new SqlRepository(driver, 'matchTraits'),
   matchLists: new SqlRepository(driver, 'matchLists'),
   matches: new SqlRepository(driver, 'matches'),
+  securities: new SqlRepository(driver, 'securities'),
+  passkeys: new SqlRepository(driver, 'passkeys'),
   async commit(changes, expected = []) {
     if (changes.length) await translateConflicts(driver.batch([...toChecks(expected), ...toStatements(changes)]))
   },

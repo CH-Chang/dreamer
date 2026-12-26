@@ -10,6 +10,7 @@ import { requireUser, type Dependencies, type PublicAuthor, type Viewer } from '
 import { toDreamView, type DreamView } from './dreams'
 import { deleteMatching, exportMatching, type SavedMatching } from './matches'
 import { readPeople } from './people'
+import { deleteSecurity, exportSecurity, type SavedSecurity } from './security'
 import { settle, tryWrite } from './settle'
 import { canSee, leaveThreads, toMessageView, type MessageView } from './threads'
 
@@ -30,6 +31,7 @@ export interface AccountData {
   blocked: PublicAuthor[]
   conversations: SavedConversation[]
   matching: SavedMatching
+  security: SavedSecurity
 }
 
 // A block stays in place, because signing up again brings back the same user id.
@@ -95,6 +97,7 @@ export const createAccountUsecases = ({ store, now }: Dependencies) => ({
         }))
         .filter(({ messages }) => messages.length),
       matching: await exportMatching(store, user.id, time),
+      security: await exportSecurity(store, user.id),
     }
   },
 
@@ -114,12 +117,13 @@ export const createAccountUsecases = ({ store, now }: Dependencies) => ({
       const own = new Set(dreams)
       const elsewhere = comments.filter(({ dream_id }) => !own.has(dream_id))
       const roots = elsewhere.filter(({ parent_id }) => !parent_id)
-      const [received, editLogs, people, matches, threads, reports, replies] = await Promise.all([
+      const [received, editLogs, people, matches, threads, security, reports, replies] = await Promise.all([
         store.comments.keys({ where: { dream_id: dreams } }),
         store.editLogs.keys({ where: { dream_id: dreams } }),
         leavePeople(store, user.id),
         deleteMatching(store, user.id),
         leaveThreads(store, user.id),
+        deleteSecurity(store, user.id),
         store.reports.find({ where }),
         store.comments.find({
           where: { dream_id: [...new Set(roots.map(({ dream_id }) => dream_id))], parent_id: roots.map(({ id }) => id) },
@@ -137,6 +141,7 @@ export const createAccountUsecases = ({ store, now }: Dependencies) => ({
         ...people,
         ...matches.changes,
         ...threads.changes,
+        ...security.changes,
         ...reports.map((report) => save('reports', { ...report, user_id: '' })),
         ...artworks.map((key) => remove('artworks', key)),
         ...elsewhere
@@ -149,7 +154,7 @@ export const createAccountUsecases = ({ store, now }: Dependencies) => ({
         ...dreams.map((key) => remove('dreams', key)),
         remove('users', user.id),
       ]
-      return (await tryWrite(store, changes, [...matches.expected, ...threads.expected])) || undefined
+      return (await tryWrite(store, changes, [...matches.expected, ...threads.expected, ...security.expected])) || undefined
     })
   },
 })

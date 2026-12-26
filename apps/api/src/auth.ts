@@ -1,6 +1,6 @@
 import type { Counters, VerifiedIdentity } from '@dreamer/core'
 import { bindNonce, importSigningKey, signText } from '@dreamer/core/signing'
-import { createRemoteJWKSet, jwtVerify, SignJWT } from 'jose'
+import { createRemoteJWKSet, jwtVerify, SignJWT, type JWTPayload } from 'jose'
 
 export type VerifyIdentity = (credential: string, nonces: string[]) => Promise<VerifiedIdentity>
 
@@ -53,31 +53,43 @@ export function createSignInNonces(secret: string, origins: string[], counters: 
   }
 }
 
-const ticketLifetime = 60
+type TokenClaims = JWTPayload & Required<Pick<JWTPayload, 'jti' | 'sub' | 'exp'>>
 
-// Opens one WebSocket, which cannot carry a signature.
-export function createTickets(secret: string, counters: Counters, now: () => Date) {
+// Every audience is a kind of token of its own, useless as any other kind.
+export function createTokens(secret: string, audience: string, lifetime: number, now: () => Date) {
   const key = new TextEncoder().encode(secret)
-  const claims = { issuer: 'dreamer', audience: 'dreamer-realtime' }
+  const issuer = 'dreamer'
 
   return {
-    issue(userId: string): Promise<string> {
-      const issuedAt = Math.floor(now().getTime() / 1000)
-      return new SignJWT()
+    issue: (userId: string, claims: JWTPayload = {}): Promise<string> =>
+      new SignJWT(claims)
         .setProtectedHeader({ alg: 'HS256' })
         .setJti(crypto.randomUUID())
         .setSubject(userId)
-        .setIssuer(claims.issuer)
-        .setAudience(claims.audience)
-        .setExpirationTime(issuedAt + ticketLifetime)
-        .sign(key)
+        .setIssuer(issuer)
+        .setAudience(audience)
+        .setExpirationTime(Math.floor((now().getTime() + lifetime) / 1000))
+        .sign(key),
+
+    async read(token: string): Promise<TokenClaims | null> {
+      const options = { issuer, audience, algorithms: ['HS256'], requiredClaims: ['jti', 'sub', 'exp'], currentDate: now() }
+      const verified = await jwtVerify(token, key, options).catch(() => null)
+      return (verified?.payload as TokenClaims) ?? null
     },
+  }
+}
+
+// Opens one WebSocket, which cannot carry a signature.
+export function createTickets(secret: string, counters: Counters, now: () => Date) {
+  const { issue, read } = createTokens(secret, 'dreamer-realtime', 60_000, now)
+
+  return {
+    issue: (userId: string) => issue(userId),
 
     async use(ticket: string): Promise<string | null> {
-      const verified = await jwtVerify(ticket, key, { ...claims, algorithms: ['HS256'], currentDate: now() }).catch(() => null)
-      const { jti, sub, exp } = verified?.payload ?? {}
-      if (!jti || !sub || !exp) return null
-      return (await counters.take({ id: `ticket:${jti}`, limit: 1, expiresAt: exp * 1000 })) ? sub : null
+      const claims = await read(ticket)
+      if (!claims) return null
+      return (await counters.take({ id: `ticket:${claims.jti}`, limit: 1, expiresAt: claims.exp * 1000 })) ? claims.sub : null
     },
   }
 }
@@ -96,6 +108,8 @@ export function createSessions(secret: string, counters: Counters, now: () => Da
   const readGeneration = async (userId: string) => (await counters.read(generationId(userId))).get(generationId(userId)) ?? 0
 
   return {
+    generationOf: readGeneration,
+
     async issue(userId: string, renewed?: Session) {
       const id = renewed?.id ?? crypto.randomUUID()
       const generation = renewed?.generation ?? (await readGeneration(userId))

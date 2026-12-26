@@ -318,6 +318,24 @@ export const sheets = {
     ['read_at', 'read_at', text],
     ['read_up_to', 'read_up_to', text],
   ]),
+  securities: sheet('securities', [
+    ['id', 'id', text],
+    ['two_step', 'two_step', flag],
+    ['totp_secret', 'totp_secret', text],
+    ['recovery_codes', 'recovery_codes', list],
+    ['updated_at', 'updated_at', text],
+  ]),
+  passkeys: sheet('passkeys', [
+    ['id', 'id', text],
+    ['user_id', 'user_id', text],
+    ['public_key', 'public_key', text],
+    ['counter', 'counter', number],
+    ['transports', 'transports', list],
+    ['name', 'name', text],
+    ['backed_up', 'backed_up', flag],
+    ['created_at', 'created_at', text],
+    ['used_at', 'used_at', text],
+  ]),
 }
 
 export type SheetTitle = keyof typeof sheets
@@ -332,7 +350,7 @@ export interface SheetRow {
 
 export const sheetTitles = Object.keys(sheets) as SheetTitle[]
 
-// A diary of one person has nobody to follow, write to or be matched with.
+// A diary of one person has nobody to follow, write to or be matched with, and no server to sign in to.
 const sharedTitles: SheetTitle[] = [
   'ties',
   'conversations',
@@ -342,6 +360,8 @@ const sharedTitles: SheetTitle[] = [
   'match_traits',
   'match_lists',
   'matches',
+  'securities',
+  'passkeys',
 ]
 export const diaryTitles = sheetTitles.filter((title) => !sharedTitles.includes(title))
 

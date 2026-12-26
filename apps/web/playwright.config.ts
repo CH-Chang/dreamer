@@ -28,7 +28,7 @@ export default defineConfig({
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
     // Anything the page.route fakes miss, such as preconnect, ends at a closed port.
-    launchOptions: { proxy: { server: 'http://127.0.0.1:9', bypass: '127.0.0.1' } },
+    launchOptions: { proxy: { server: 'http://127.0.0.1:9', bypass: 'localhost' } },
   },
   projects: [
     { name: 'harness', testDir: './e2e/harness', use: { ...desktop, channel } },

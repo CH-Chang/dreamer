@@ -1,6 +1,7 @@
 import {
   comicCall,
   createLocalGateway,
+  createSecurity,
   createUsecases,
   DomainError,
   isGcpProject,
@@ -34,9 +35,12 @@ import { createSessions, createSignInNonces, createTickets, sessionLifetime, typ
 import { ApiError } from './errors'
 import { createLimits, isWrite, type CheckRate } from './limits'
 import { createMediaClient, mediaIdPattern, MissingMediaError, rangeHeaders } from './media'
+import { createPasskeys } from './passkeys'
 import { findProcedure, handle, language } from './procedures'
 import type { Realtime } from './realtime'
 import { checkSignature, type SignatureResult } from './request-signature'
+import { createSecondStep } from './second-step'
+import { addSecurityRoutes, type Credential } from './security-routes'
 import type { ServiceAccount } from './service-account'
 import { createVertexClient } from './vertex'
 
@@ -60,6 +64,8 @@ export interface AppOptions {
   // The addresses under which people reach this server, never read from a request.
   publicOrigins: string[]
   allowedOrigins: string[]
+  // SHA-256 of the certificates that sign the Android app, in hex.
+  androidCertificates: string[]
 }
 
 const statuses: Record<DomainErrorCode, ContentfulStatusCode> = {
@@ -123,12 +129,25 @@ export function createApp({
   embed,
   publicOrigins,
   allowedOrigins,
+  androidCertificates,
 }: AppOptions) {
   if (!isGcpProject(gcpProject)) throw new Error('GCP_PROJECT_ID is invalid')
 
   const sessions = createSessions(sessionSecret, counters, now)
   const signInNonces = createSignInNonces(sessionSecret, publicOrigins, counters, now)
   const tickets = createTickets(sessionSecret, counters, now)
+  const security = createSecurity({ store, counters, now })
+  const passkeys = createPasskeys({
+    secret: sessionSecret,
+    counters,
+    security,
+    now,
+    publicOrigins,
+    allowedOrigins,
+    androidCertificates,
+  })
+  const { generationOf } = sessions
+  const secondStep = createSecondStep({ secret: sessionSecret, counters, security, passkeys, generationOf, now })
   const { requireRate, requireDailyWrite } = createLimits(counters, checkRate, now)
   const callVertex = createVertexClient(serviceAccount, fetch)
   const media = createMediaClient(serviceAccount, fetch)
@@ -187,6 +206,29 @@ export function createApp({
     if (bearer) return { signingKey, token }
     setCookie(c, cookieName, token, { ...cookie, maxAge: sessionLifetime })
     return { signingKey }
+  }
+
+  const wrongSignIn = (message: string) => new ApiError(401, message, { reason: 'wrong_google' })
+
+  async function identify({ provider, credential, nonce }: Credential) {
+    if (!Object.hasOwn(verifiers, provider)) throw new ApiError(400, '不支援此登入方式')
+    const nonces = await signInNonces.expect(nonce)
+    if (!nonces) throw wrongSignIn('登入已逾時，請再按一次登入')
+    const identity = await verifiers[provider](credential, nonces).catch(() => null)
+    if (!identity || !(await signInNonces.use(nonce))) throw wrongSignIn('登入驗證失敗，請再試一次')
+    return identity
+  }
+
+  async function requireOwn(userId: string, credential: Credential) {
+    const { subject } = await identify(credential)
+    const where = { user_id: userId, provider: credential.provider, subject }
+    if (!(await store.identities.count({ where }))) throw wrongSignIn('請選擇這個帳號所用的 Google 帳號')
+  }
+
+  async function welcome(c: Context, userId: string, bearer?: boolean) {
+    const user = await store.users.get(userId)
+    if (!user) throw new ApiError(401, '找不到這個帳號', { reason: 'ticket_expired' })
+    return c.json({ user, ...(await startSession(c, userId, bearer)) })
   }
 
   async function answerText<T extends string | string[]>(
@@ -271,16 +313,29 @@ export function createApp({
   app.post('/session', async (c) => {
     await requireRate('session', addressOf(c))
     const { provider, credential, nonce, bearer, ...options } = parse(credentialSchema, await c.req.json().catch(() => null))
-    if (!Object.hasOwn(verifiers, provider)) throw new ApiError(400, '不支援此登入方式')
-    const nonces = await signInNonces.expect(nonce)
-    if (!nonces) throw new ApiError(401, '登入已逾時，請再按一次登入')
-    const identity = await verifiers[provider](credential, nonces).catch(() => null)
-    if (!identity || !(await signInNonces.use(nonce))) throw new ApiError(401, '登入驗證失敗，請再試一次')
+    const identity = await identify({ provider, credential, nonce })
     const user = await usecases.users.signIn({ ...identity, ...options, provider }).catch(async (error) => {
       await signInNonces.giveBack(nonce)
       throw error
     })
+    const asked = await secondStep.ask(user.id)
+    if (asked) {
+      const message = '這個帳號開啟了兩步驟驗證，請更新到最新版本再登入'
+      throw new ApiError(409, message, { reason: 'needs_second_step', secondStep: asked })
+    }
     return c.json({ user, ...(await startSession(c, user.id, bearer)) })
+  })
+
+  addSecurityRoutes(app, {
+    security,
+    passkeys,
+    secondStep,
+    requireRate,
+    addressOf,
+    requireSession,
+    welcome,
+    requireOwn,
+    parse,
   })
 
   app.post('/session/renew', async (c) => {
@@ -383,6 +438,7 @@ export function createApp({
     const result = await methods[method](...args)
     if (session && group === 'users' && method === 'deleteAccount') {
       await endSessions(c, session.userId)
+      await security.forget(session.userId)
     }
     return c.json(result ?? null)
   })

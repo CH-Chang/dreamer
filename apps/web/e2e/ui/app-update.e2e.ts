@@ -24,7 +24,7 @@ declare global {
 }
 
 async function mockAndroidBridge(page: Page, options: BridgeOptions) {
-  await page.route((url) => url.hostname === '127.0.0.1', async (route) => {
+  await page.route((url) => url.hostname === 'localhost', async (route) => {
     if (route.request().resourceType() !== 'document') return route.fallback()
     const response = await route.fetch()
     const headers = { ...response.headers() }

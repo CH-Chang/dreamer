@@ -83,6 +83,7 @@ export function createHarness(overrides: Partial<AppOptions> = {}) {
     secureCookies: true,
     publicOrigins: ['https://dreamer.example'],
     allowedOrigins: ['https://pages.example', 'https://localhost', 'capacitor://localhost'],
+    androidCertificates: ['ab'.repeat(32)],
     ...overrides,
   })
 

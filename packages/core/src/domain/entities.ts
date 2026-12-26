@@ -241,6 +241,27 @@ export interface Match extends Suggestion {
   read_up_to: string
 }
 
+// Nobody else learns whether someone uses two steps. The id is the user id.
+export interface Security {
+  id: string
+  two_step: boolean
+  totp_secret: string
+  recovery_codes: string[]
+  updated_at: string
+}
+
+export interface Passkey {
+  id: string
+  user_id: string
+  public_key: string
+  counter: number
+  transports: string[]
+  name: string
+  backed_up: boolean
+  created_at: string
+  used_at: string
+}
+
 export interface Report {
   id: string
   user_id: string

@@ -8,7 +8,11 @@ import { createLocalApp, renderAt } from '../../test/local-app'
 import { App } from '../App'
 
 vi.mock('../google-access', () => ({ prepareGoogle: () => new Promise(() => {}) }))
-vi.mock('../server-gateway', () => ({ endServerSession: async () => {}, restoreServerSession: async () => {} }))
+vi.mock('../server-gateway', () => ({
+  endServerSession: async () => {},
+  fetchPasskeyRequest: vi.fn(),
+  restoreServerSession: async () => {},
+}))
 vi.mock('../realtime', () => ({ startRealtime: () => () => {} }))
 
 const open = (path: string) => renderAt(path, <App />)

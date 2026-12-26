@@ -156,6 +156,18 @@ export const schema: Schema = {
   },
   matchTraits: { id: 'text', user_id: 'text', date: 'text', omens: 'json', signs: 'text', updated_at: 'text' },
   matchLists: { id: 'text', day: 'text', items: 'json' },
+  securities: { id: 'text', two_step: 'boolean', totp_secret: 'text', recovery_codes: 'json', updated_at: 'text' },
+  passkeys: {
+    id: 'text',
+    user_id: 'text',
+    public_key: 'text',
+    counter: 'number',
+    transports: 'json',
+    name: 'text',
+    backed_up: 'boolean',
+    created_at: 'text',
+    used_at: 'text',
+  },
   matches: {
     id: 'text',
     code: 'text',

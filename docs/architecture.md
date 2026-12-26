@@ -28,6 +28,12 @@ Drive 模式：瀏覽器 → usecases → Store → 使用者自己的 Google Sh
 | `GET /api/config` | 網頁的 Google 用戶端 ID 與服務帳戶 Email |
 | `GET /api/session/nonce` | 取得登入用的 `nonce`，30 分鐘內有效，只能使用一次 |
 | `POST /api/session` | `{provider, credential, nonce}` 登入，目前只有 `google`；尚未確認年滿 18 歲並同意條款時，需帶 `acceptedTerms: true`，新使用者可帶 `handle` |
+| `POST /api/session/second` | 完成兩步驟驗證，`{ticket, method, code?, passkey?}` |
+| `POST /api/passkeys/challenge` | 通行密鑰的驗證選項，`{ticket?}` → `{options}` |
+| `POST /api/session/passkey` | 以通行密鑰登入，`{passkey}` |
+| `POST /api/security/…` | 帳號安全：`read`、`confirm`、`totp`、`passkeys`、`two-step` 與 `recovery-codes` |
+| `GET /.well-known/assetlinks.json` | 可以使用通行密鑰的 Android App |
+| `GET /.well-known/webauthn` | 可以使用同一組通行密鑰的網站 |
 | `POST /api/session/renew` | 延長登入 |
 | `DELETE /api/session` | 登出這個裝置，憑證立即失效 |
 | `POST /api/session/end-all` | 登出所有裝置 |
@@ -79,9 +85,26 @@ POST
 
 每個憑證記錄使用者的登入世代。登出所有裝置會進入下一個世代，舊憑證全部失效。
 
+## 兩步驟驗證與通行密鑰
+
+| 資料表 | 內容 |
+|---|---|
+| `securities` | 是否開啟、加密的驗證器密鑰與備用碼的雜湊，每人一列，第一次更改時建立 |
+| `passkeys` | 通行密鑰的公鑰、計數與名稱 |
+
+- 開啟後，`POST /api/session` 回傳 409、`needs_second_step` 與 10 分鐘內有效的 `ticket`，完成第二步才會建立登入。通行密鑰一定要求裝置驗證本人，單獨就算兩步。
+- 更改前先以 `security/confirm` 確認本人，得到的 `confirmation` 10 分鐘內有效，只能用在同一次登入。開啟兩步驟驗證後，Google 不再算是確認。
+- `ticket`、`confirmation` 與登入憑證使用同一把金鑰簽章，但對象不同，不能互相代替。
+- 每次更改方式都會替換 `securities` 的那一列，同時送出的更改只有一個成功，其他的重新讀取再試。移除最後一種方式時，兩步驟驗證在同一次寫入關閉。
+- 驗證器密鑰以 AES-GCM 加密，金鑰由 `SESSION_SECRET` 推導，使用者 `id` 是附加資料。備用碼有 60 個隨機位元，只存 SHA-256。
+- 每個 `ticket` 可試 5 次。每人每 15 分鐘最多錯 10 次驗證碼，試之前先扣，正確時退回。通行密鑰無法猜測，不受這個次數限制，因此別人亂試時本人仍能登入。
+- 通行密鑰的 `challenge` 5 分鐘內有效，只能用一次，並綁定用途：登入、某張 `ticket`、某次登入的確認或新增。
+- 只有本人能從 `security/read` 看到狀態。匯出資料時列出通行密鑰的名稱，不含任何密鑰。
+- 驗證由 `@simplewebauthn/server` 執行，Worker 因此增加約 320 KB，壓縮後 90 KB。在 Node 24 測量，每次驗證的 CPU 時間平均約 1 至 3 毫秒，剛啟動的第一次約 15 至 30 毫秒。
+
 ## 防護
 
-- 每分鐘上限：未登入時每個網路位址 300 次，登入 20 次，登入後每人 600 次，寫入 60 次，AI 10 次。Worker 使用 Cloudflare 的 Rate Limiting，沒有這項綁定時改在記憶體計算。
+- 每分鐘上限：未登入時每個網路位址 300 次，登入與第二步合計 20 次，登入後每人 600 次，寫入 60 次，AI 10 次。Worker 使用 Cloudflare 的 Rate Limiting，沒有這項綁定時改在記憶體計算。
 - 每人每天最多新增 100 個夢、200 則留言與 100 件作品，每個夢最多 30 件作品。
 - 每人每天最多關注 100 次、封鎖 100 次、檢舉 20 次、傳送 1000 則訊息，其中寫給還沒接受的人最多 20 則。
 - 網站的安全標頭在 `apps/api/_headers`。程式使用新的外部主機時，要同時加入 CSP，`headers.spec.ts` 會比對兩者。GitHub Pages 與 Android 沒有這些標頭；Cloudflare Pages 可連線到任何 HTTPS 伺服器。

@@ -11,8 +11,10 @@ import type {
   MatchDetails,
   MatchTraits,
   Message,
+  Passkey,
   RateLimit,
   Report,
+  Security,
   Setting,
   Tie,
   User,
@@ -36,6 +38,8 @@ export interface Entities {
   matchTraits: MatchTraits
   matchLists: MatchList
   matches: Match
+  securities: Security
+  passkeys: Passkey
 }
 
 export type EntityName = keyof Entities

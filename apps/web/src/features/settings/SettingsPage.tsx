@@ -7,8 +7,9 @@ import { useSession } from '../../stores/session'
 import { MatchSettings } from '../matching/MatchSettings'
 import { BackToMe } from '../me/BackToMe'
 import { MicrophoneSetting } from '../microphone/MicrophoneSetting'
+import { SecuritySection } from '../security/SecuritySection'
 import { StoragePlace } from '../storage-place/StoragePlace'
-import { AccountDeletion, DataDownload, DriveDeletion, SignedInDevices, SignInMethods } from './AccountPanel'
+import { AccountDeletion, DataDownload, DriveDeletion } from './AccountPanel'
 import { AiSettings } from './AiSettings'
 import { BlockedPeople } from './BlockedPeople'
 import { ConnectionTest } from './ConnectionTest'
@@ -32,6 +33,7 @@ export default function SettingsPage() {
         <h1 className="font-serif text-title">設定</h1>
       </header>
       <Preferences user={user} />
+      <SecuritySection />
       <AiSettings user={user} />
       {!systemAi && (withKey || user.custom_gcp_project_id) && (
         <Suspense>
@@ -41,8 +43,6 @@ export default function SettingsPage() {
       <StoragePlace />
       {social && <MatchSettings />}
       {social && <BlockedPeople />}
-      <SignInMethods />
-      {mode === 'server' && <SignedInDevices />}
       {mode === 'server' && <ConnectionTest />}
       {isStandalone && (
         <Suspense>

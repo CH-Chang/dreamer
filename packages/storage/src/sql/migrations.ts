@@ -38,6 +38,7 @@ const indexes: { [K in EntityName]?: (keyof Entities[K])[][] } = {
     ['other_id', 'state'],
     ['code', 'user_id'],
   ],
+  passkeys: [['user_id']],
 }
 
 const createIndex = (table: string, fields: readonly string[], type = 'INDEX') =>
@@ -84,6 +85,7 @@ export const migrations: Record<string, readonly string[]> = {
     ...createTables(['matchProfiles', 'matchTraits', 'matchLists', 'matches']),
     createIndex('reports', ['reported_id']),
   ],
+  '0005_security': createTables(['securities', 'passkeys']),
 }
 
 export async function migrate(driver: SqlDriver) {
