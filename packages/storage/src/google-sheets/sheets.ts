@@ -254,6 +254,8 @@ export const sheets = {
     ['url', 'url', text],
     ['attachment', 'attachment', nullableJson],
     ['created_at', 'created_at', text],
+    ['once', 'once', flag],
+    ['opened_at', 'opened_at', text],
   ]),
   reports: sheet('reports', [
     ['id', 'id', text],

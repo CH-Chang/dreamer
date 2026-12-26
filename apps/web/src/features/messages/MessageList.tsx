@@ -72,6 +72,7 @@ export function MessageList({ handle, thread, withLinks = true, onOptions }: Pro
                     </li>
                   )}
                   <MessageItem
+                    handle={handle}
                     message={message}
                     isRead={message.id === (conversation ?? chat)?.readUpTo}
                     withLinks={withLinks}

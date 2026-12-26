@@ -42,6 +42,7 @@ const samples: Change[] = [
   save('conversations', conversation('w1')),
   save('messages', message('n1')),
   save('messages', message('n2', { text: '', url: 'drive://3', attachment: { kind: 'audio', name: '錄音', size: 9, seconds: 1.5 } })),
+  save('messages', message('n3', { url: 'drive://4', attachment: { kind: 'image', name: '', size: 9 }, once: true, opened_at: at })),
   save('reports', report('o1')),
   save('reports', report('o3', { type: 'comment', comment: { text: '你好', dreamId: 'd1' } })),
   save('reports', report('o2', { type: 'message', message: { text: '你好', attachment: null } })),
@@ -115,6 +116,18 @@ describe.each(storeFactories)('%s store', (_, create) => {
     expect(await store.artworks.get('v1')).toEqual(after('done'))
     expect(await store.replace([swap('artworks', artwork('missing'), artwork('missing'))])).toBe(false)
     expect(await store.artworks.count()).toBe(1)
+  })
+
+  it('lets a photo be opened by one of two at once', async () => {
+    const side = conversation('w1')
+    const photo = message('n1', { url: 'drive://1', once: true })
+    await store.commit([save('conversations', side), save('messages', photo), save('messages', message('n2'))])
+    const open = (opened_at: string) =>
+      store.replace([swap('conversations', side, side), swap('messages', photo, { ...photo, opened_at })])
+    expect(await Promise.all([open('1'), open('2')])).toEqual([true, false])
+    expect(await store.messages.get('n1')).toEqual({ ...photo, opened_at: '1' })
+    const range = { field: 'url', from: ' ' } as const
+    expect(ids(await store.messages.find({ where: { user_id: 'u2', once: true }, range }))).toEqual(['n1'])
   })
 
   it('replaces several entities and adds others together, or changes nothing', async () => {

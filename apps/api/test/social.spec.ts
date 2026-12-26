@@ -2,8 +2,8 @@ import type { ConversationView, MessageView } from '@dreamer/core'
 import { describe, expect, it, vi } from 'vitest'
 import { createHarness, sign, type Session } from './harness'
 
-async function withFriends() {
-  const harness = createHarness()
+async function withFriends(overrides: Parameters<typeof createHarness>[0] = {}) {
+  const harness = createHarness(overrides)
   const alice = await harness.signIn('alice')
   const bob = await harness.signIn('bob')
   await harness.call('social/follow', ['bob'], alice)
@@ -51,6 +51,80 @@ describe('attachments', () => {
     expect([response.status, await response.json()]).toEqual([404, expect.objectContaining({ reason: 'gone' })])
     expect(await store.dreams.get(dream.id)).toMatchObject({ visibility: 'public' })
     expect(await store.editLogs.count()).toBe(0)
+  })
+})
+
+describe('a photo seen once', () => {
+  const minute = 60_000
+
+  async function withPhoto() {
+    const clock = { now: Date.now() }
+    const harness = await withFriends({ now: () => new Date(clock.now) })
+    const { get, post, send, alice, file, upstream } = harness
+    file.mimeType = 'image/jpeg'
+    upstream.respond = ({ url }) => {
+      if (url.includes('thumbnailLink')) {
+        return Response.json({ mimeType: file.mimeType, thumbnailLink: 'https://lh3.googleusercontent.com/x=s220' })
+      }
+      if (url.includes('fields=')) return Response.json(file)
+      return new Response('photo', {
+        status: url.includes('alt=media') ? 206 : 200,
+        headers: { 'Content-Type': file.mimeType, 'Content-Range': 'bytes 0-4/5' },
+      })
+    }
+    const attachment = { kind: 'image', url: 'drive://photo', name: '月.jpg', size: 1, once: true }
+    const { id } = (await (await send(alice, 'bob', { attachment })).json()) as MessageView
+    const open = (session?: Session) => post('messages/openOnce', [id], session)
+    const read = (session?: Session, path = 'media/photo', headers = {}) => get(path, session, headers)
+    return { ...harness, clock, attachment, id, open, read }
+  }
+  const paths = ['media/photo', 'media/photo?size=thumb']
+
+  it('is served to the receiver for 60 seconds after opening, and never kept', async () => {
+    const { open, read, signIn, alice, bob, clock, calls } = await withPhoto()
+    const eve = await signIn('eve')
+    const expectRefused = async (sessions: (Session | undefined)[]) => {
+      const before = calls.length
+      for (const path of paths) {
+        for (const session of sessions) {
+          const response = await read(session, path, { Range: 'bytes=0-4' })
+          expect([response.status, response.headers.get('cache-control')]).toEqual([404, 'no-store'])
+        }
+      }
+      expect(calls).toHaveLength(before)
+    }
+    await expectRefused([undefined, alice, bob, eve])
+    for (const [session, status] of [[undefined, 401], [alice, 404], [eve, 404]] as const) {
+      expect((await open(session)).status).toBe(status)
+    }
+    const opened = await open(bob)
+    expect([opened.headers.get('cache-control'), await opened.json()]).toEqual(['no-store', { url: 'drive://photo' }])
+    clock.now += minute - 1
+    for (const path of paths) {
+      const response = await read(bob, path, { Range: 'bytes=0-4' })
+      expect([await response.text(), response.headers.get('cache-control')]).toEqual(['photo', 'no-store'])
+      if (path === paths[0]) expect([response.status, response.headers.get('content-range')]).toEqual([206, 'bytes 0-4/5'])
+    }
+    await expectRefused([undefined, alice, eve])
+    clock.now += 1
+    await expectRefused([undefined, alice, bob, eve])
+    const again = await open(bob)
+    expect([again.status, await again.json()]).toEqual([409, expect.objectContaining({ reason: 'opened' })])
+  })
+
+  it('opens for one of two requests at once', async () => {
+    const { open, bob } = await withPhoto()
+    const answers = await Promise.all([open(bob), open(bob)])
+    expect(answers.map(({ status }) => status).sort()).toEqual([200, 409])
+  })
+
+  it('is validated', async () => {
+    const { send, post, alice, attachment } = await withPhoto()
+    for (const fields of [{ once: false }, { once: 'yes' }]) {
+      expect((await send(alice, 'bob', { attachment: { ...attachment, ...fields } })).status).toBe(400)
+    }
+    expect((await post('messages/forgetPhotos', [Array(51).fill('x')], alice)).status).toBe(400)
+    expect((await post('messages/spentPhotos', [])).status).toBe(401)
   })
 })
 

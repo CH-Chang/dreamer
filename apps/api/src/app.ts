@@ -315,13 +315,15 @@ export function createApp({
     const driveUrl = `drive://${id}`
     const viewer = session?.userId ?? null
     const isArtwork = await usecases.artworks.canView(viewer, driveUrl)
-    if (!isArtwork && !(await usecases.messages.canView(viewer, driveUrl))) throw new MissingMediaError()
+    const access = isArtwork ? 'always' : await usecases.messages.accessTo(viewer, driveUrl)
+    if (!access) throw new MissingMediaError()
     const reading = c.req.query('size') === 'thumb' ? media.readThumbnail(id) : media.read(id, c.req.header('Range'))
     const { body, status, headers } = await reading.catch(async (error) => {
       if (isArtwork && error instanceof MissingMediaError) await usecases.artworks.markLost(driveUrl)
       throw error
     })
     for (const [name, value] of Object.entries(headers)) c.header(name, value)
+    if (access === 'once') c.header('Cache-Control', 'no-store')
     return c.body(body, status)
   })
 

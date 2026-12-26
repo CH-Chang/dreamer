@@ -40,14 +40,18 @@ const indexes: { [K in EntityName]?: (keyof Entities[K])[][] } = {
   ],
 }
 
+// Columns that a later migration adds to a table.
+const added: { [K in EntityName]?: (keyof Entities[K])[] } = { messages: ['once', 'opened_at'] }
+
 const createIndex = (table: string, fields: readonly string[], type = 'INDEX') =>
   `CREATE ${type} IF NOT EXISTS "${table}_${fields.join('_')}" ON "${table}" (${fields.map((field) => `"${field}"`).join(', ')})`
 
 const createTables = (tables: EntityName[], extra: string[] = []) => [
   ...tables.map((table) => {
-    const definitions = Object.entries(columnsOf(table)).map(
-      ([name, type]) => `"${name}" ${sqlTypes[type]}${name === 'id' ? ' PRIMARY KEY' : ''}`,
-    )
+    const later: readonly string[] = added[table] ?? []
+    const definitions = Object.entries(columnsOf(table))
+      .filter(([name]) => !later.includes(name))
+      .map(([name, type]) => `"${name}" ${sqlTypes[type]}${name === 'id' ? ' PRIMARY KEY' : ''}`)
     return `CREATE TABLE IF NOT EXISTS "${table}" (${definitions.join(', ')})`
   }),
   ...extra,
@@ -83,6 +87,11 @@ export const migrations: Record<string, readonly string[]> = {
   '0004_matching': [
     ...createTables(['matchProfiles', 'matchTraits', 'matchLists', 'matches']),
     createIndex('reports', ['reported_id']),
+  ],
+  '0006_view_once': [
+    `ALTER TABLE "messages" ADD COLUMN "once" ${sqlTypes.boolean} DEFAULT 0`,
+    `ALTER TABLE "messages" ADD COLUMN "opened_at" ${sqlTypes.text} DEFAULT ''`,
+    createIndex('messages', ['user_id', 'once', 'url']),
   ],
 }
 

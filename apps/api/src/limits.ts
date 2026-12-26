@@ -26,7 +26,7 @@ const dailyWrites: Record<string, number> = {
 
 export const isWrite = (method: string) =>
   /^(create|update|delete|save|begin|finish|fail|restore|setOperation|exportData)/.test(method) ||
-  /^(follow|unfollow|block|unblock|report|resolveReport|send|accept|decline|read|unsend|clear)$/.test(method) ||
+  /^(follow|unfollow|block|unblock|report|resolveReport|send|accept|decline|read|unsend|clear|openOnce|forgetPhotos)$/.test(method) ||
   /^(join|leave|invite|skip|setReveal|close)$/.test(method)
 
 export const createCounterRates =

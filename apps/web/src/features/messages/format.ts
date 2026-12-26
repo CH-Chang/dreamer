@@ -14,8 +14,10 @@ export function shortTime(timestamp: string) {
   return day.slice(0, 4) === today().slice(0, 4) ? `${month}/${date}` : `${year}/${month}/${date}`
 }
 
+export const onceName = '只能看一次的照片'
+
 export function excerptOf({ text, attachment, is_mine }: MessageView) {
-  const content = text || (attachment ? kindNames[attachment.kind] : '')
+  const content = text || (attachment?.once ? onceName : attachment ? kindNames[attachment.kind] : '')
   return is_mine ? `你：${content}` : content
 }
 

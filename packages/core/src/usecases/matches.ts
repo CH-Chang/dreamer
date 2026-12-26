@@ -161,7 +161,7 @@ export async function exportMatching(store: Store, userId: string, now: Date): P
     blocked: matches.filter(({ blocks }) => blocks).map(({ seed }) => aliasOf(seed)),
     chats: chats.map(({ code, seed }) => ({
       alias: aliasOf(seed),
-      messages: messages.filter(({ thread_id }) => thread_id === code).map((message) => toMessageView(message, userId)),
+      messages: messages.filter(({ thread_id }) => thread_id === code).map((message) => toMessageView(message, userId, now)),
     })),
   }
 }

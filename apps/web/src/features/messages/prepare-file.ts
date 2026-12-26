@@ -5,6 +5,7 @@ import { shrinkImage } from '../../shared/media/shrink-image'
 export interface PreparedFile extends Pick<Attachment, 'kind' | 'name' | 'width' | 'height' | 'seconds'> {
   blob: Blob
   previewUrl: string
+  once?: true
 }
 
 const MAX_IMAGE_SIDE = 2560

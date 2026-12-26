@@ -15,6 +15,7 @@ export type ModelOption = 'size' | 'ratio' | 'seconds' | 'resolution' | 'sound'
 export type ModelOptions = Partial<Record<ModelOption, string>>
 export type CommentTarget = 'dream' | ArtworkKind
 export type AttachmentKind = 'image' | 'video' | 'audio'
+export type OnceState = 'waiting' | 'opened' | 'expired'
 export type ReportType = 'user' | 'message' | 'comment' | 'match'
 export type Gender = 'female' | 'male' | 'nonbinary' | 'private'
 export type ReportReason = 'spam' | 'harassment' | 'sexual' | 'illegal' | 'other'
@@ -164,6 +165,8 @@ export interface Attachment {
   width?: number
   height?: number
   seconds?: number
+  // A photo that the receiver can open a single time.
+  once?: true
 }
 
 export interface Message {
@@ -173,7 +176,9 @@ export interface Message {
   client_id: string
   text: string
   url: string
-  attachment: Omit<Attachment, 'url'> | null
+  attachment: Omit<Attachment, 'url' | 'once'> | null
+  once: boolean
+  opened_at: string
   created_at: string
 }
 

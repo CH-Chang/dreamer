@@ -65,7 +65,7 @@ function inTurn<T>(handle: string, work: () => Promise<T>): Promise<T> {
   return next
 }
 
-async function upload(clientId: string, { blob, kind, name, width, height, seconds }: PreparedFile, run: Run) {
+async function upload(clientId: string, { blob, kind, name, width, height, seconds, once }: PreparedFile, run: Run) {
   const { signal } = run.controller
   run.url ??= await uploadMedia(blob, name, {
     kind: 'message',
@@ -74,6 +74,7 @@ async function upload(clientId: string, { blob, kind, name, width, height, secon
     onProgress: (progress) => change(clientId, { progress }),
   })
   signal.throwIfAborted()
+  if (once) return { kind, url: run.url, name, size: blob.size, once } satisfies Attachment
   rememberMedia(run.url, blob)
   if (kind === 'image') rememberMedia(`${run.url}?size=thumb`, blob)
   return { kind, url: run.url, name, size: blob.size, width, height, seconds } satisfies Attachment

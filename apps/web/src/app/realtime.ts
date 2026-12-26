@@ -1,3 +1,4 @@
+import { cleanPhotosLater, watchSpentPhotos } from '../features/messages/spent-photos'
 import { refreshResources } from '../shared/resource'
 import {
   matchKey,
@@ -30,6 +31,7 @@ function receive(signal: Signal) {
   }
   const { type, handle } = signal
   if (type === 'read') {
+    cleanPhotosLater()
     if (openConversation() === handle) void refreshThread(handle)
     return
   }
@@ -137,6 +139,7 @@ export function startRealtime(): () => void {
     reconnect()
   }
 
+  const stopCleaning = watchSpentPhotos()
   refreshMessages()
   void connect()
   const polling = setInterval(poll, OPEN_POLL_MS)
@@ -145,6 +148,7 @@ export function startRealtime(): () => void {
 
   return () => {
     isStopped = true
+    stopCleaning()
     drop()
     clearInterval(polling)
     clearTimeout(retrying)

@@ -1,7 +1,7 @@
 import { remove, save } from '@dreamer/core'
 import { describe, expect, it } from 'vitest'
 import { createSheetsStore, diaryTitles, prepareSpreadsheet } from '../src/google-sheets'
-import { at, artwork, comment, dream, editLog, identity, rateLimit, user } from './entities'
+import { at, artwork, comment, dream, editLog, identity, message, rateLimit, user } from './entities'
 import { openSheets } from './stores'
 
 const headers = {
@@ -34,6 +34,15 @@ const openOwner = (rows: Partial<Record<keyof typeof headers, string[][]>> = {},
   )
 
 describe('reading existing sheets', () => {
+  it('reads and changes messages from before photos seen once', async () => {
+    const { open } = openOwner({ messages: [['n1', 't1', 'u2', 'n1', '你好', '', '', at]] })
+    const store = open()
+    expect(await store.messages.get('n1')).toEqual(message('n1'))
+    const photo = message('n2', { url: 'drive://1', once: true })
+    await store.commit([save('messages', message('n1', { text: '改' })), save('messages', photo)])
+    expect(await open().messages.find()).toEqual([message('n1', { text: '改' }), photo])
+  })
+
   it('skips blank rows and keeps the last row of a duplicated key', async () => {
     const { open } = openOwner({ dreams: [dreamRow('d1'), [], Array(10).fill(''), dreamRow('d2', 'old'), dreamRow('d2', 'new')] })
     expect((await open().dreams.find()).map(({ title }) => title)).toEqual(['d1', 'new'])

@@ -42,6 +42,25 @@ export function Composer({ composer }: { composer: ComposerState }) {
           <IconButton label="移除檔案" disabled={isSending} onClick={() => composer.attach(null)}>
             <Icon name="close" />
           </IconButton>
+          {file.kind === 'image' && (
+            <div className="composer-once">
+              <label className="option">
+                <input
+                  type="checkbox"
+                  role="switch"
+                  checked={file.once ?? false}
+                  disabled={isSending}
+                  onChange={({ target }) => composer.setOnce(target.checked)}
+                  aria-describedby="once-hint"
+                  className="tick"
+                />
+                只能看一次
+              </label>
+              <p id="once-hint" className="message-file">
+                對方看過後就不能再看，但仍可能用其他方式留下照片。{!isNative && '瀏覽器擋不住螢幕截圖。'}
+              </p>
+            </div>
+          )}
         </div>
       )}
       <ErrorText>{problem ?? recorder.error}</ErrorText>

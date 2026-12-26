@@ -91,7 +91,7 @@ export const createAccountUsecases = ({ store, now }: Dependencies) => ({
           person: authorOf(side.other_id),
           messages: (threads.get(side.thread_id) ?? [])
             .filter((message) => canSee(side, message))
-            .map((message) => toMessageView(message, viewer)),
+            .map((message) => toMessageView(message, viewer, time)),
         }))
         .filter(({ messages }) => messages.length),
       matching: await exportMatching(store, user.id, time),

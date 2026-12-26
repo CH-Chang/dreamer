@@ -66,7 +66,7 @@ function ReportRow({ report, onResolve }: { report: ReportView; onResolve: () =>
           {message.text}
           {message.attachment && (
             <p className="text-label text-fore-dim">
-              附件：{attachmentNames[message.attachment.kind]} {message.attachment.name}
+              附件：{message.attachment.once ? '只能看一次的照片' : `${attachmentNames[message.attachment.kind]} ${message.attachment.name}`}
             </p>
           )}
         </blockquote>

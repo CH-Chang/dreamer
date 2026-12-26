@@ -1,18 +1,21 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { NoticeError } from '../../../shared/errors'
 import { gateway } from '../../../stores/session'
+import { loadMedia } from '../../../shared/media/media-cache'
 import { useMessages } from '../../../stores/messages'
 import { createLocalApp } from '../../../test/local-app'
 import { cancelUpload, discardMessage, moveFailed, retryMessage, sendMessage, useOutbox } from '../outbox'
 import type { PreparedFile } from '../prepare-file'
 
-const { authorize, uploadMedia, deleteMedia } = vi.hoisted(() => ({
+const { authorize, uploadMedia, deleteMedia, fetchServer } = vi.hoisted(() => ({
+  fetchServer: vi.fn(),
   authorize: vi.fn(async () => {}),
   uploadMedia: vi.fn(),
   deleteMedia: vi.fn(async () => {}),
 }))
 vi.mock('../../../app/google-access', () => ({ authorize, driveScope: 'drive', prepareGoogle: async () => {} }))
 vi.mock('../../../app/drive-files', () => ({ uploadMedia, deleteMedia }))
+vi.mock('../../../app/server-gateway', () => ({ fetchServer }))
 
 const picture: PreparedFile = {
   kind: 'image',
@@ -84,6 +87,22 @@ describe('outbox', () => {
     await vi.waitFor(() => expect(outbox()).toEqual([]))
     expect(uploadMedia).toHaveBeenCalledTimes(1)
     expect(await received()).toHaveLength(1)
+  })
+
+  it('keeps the choice through a retry and the photo out of the cache', async () => {
+    const release = vi.spyOn(URL, 'revokeObjectURL')
+    app.attachments.clear()
+    await sendMessage('bob', '', { ...picture, once: true })
+    await vi.waitFor(() => expect(outbox()).toMatchObject([{ phase: 'failed' }]))
+    app.attachments.set('drive://moon', 'image')
+    await retryMessage(outbox()[0])
+    await vi.waitFor(() => expect(outbox()).toEqual([]))
+    expect(uploadMedia).toHaveBeenCalledTimes(1)
+    expect(await received()).toMatchObject([{ attachment: { url: '', once: 'waiting' } }])
+    expect(release).toHaveBeenCalledWith('blob:moon')
+    fetchServer.mockRejectedValue(new Error('refused'))
+    await expect(loadMedia('drive://moon')).rejects.toThrow('refused')
+    await expect(loadMedia('drive://moon?size=thumb')).rejects.toThrow('refused')
   })
 
   it('cancels an upload and removes the file that still arrived', async () => {

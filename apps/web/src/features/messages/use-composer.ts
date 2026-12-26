@@ -46,6 +46,8 @@ export function useComposer(handle: string, canAttach: boolean, refusal = 'å°æ–
     change({ file: next })
   }
 
+  const setOnce = (isOnce: boolean) => file && change({ file: { ...file, once: isOnce || undefined } })
+
   const preparation = useAction(async (files: File[]) => {
     setNote(null)
     if (!canAttach) return setNote(refusal)
@@ -78,6 +80,7 @@ export function useComposer(handle: string, canAttach: boolean, refusal = 'å°æ–
     write: (value: string) => change({ text: value }),
     addFiles: preparation.run,
     attach,
+    setOnce,
     submit,
     onKeyDown: (event: KeyboardEvent) => {
       if (event.key !== 'Enter' || event.shiftKey || isComposing(event) || !sendsWithEnter()) return

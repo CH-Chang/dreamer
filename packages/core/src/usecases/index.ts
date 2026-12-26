@@ -35,6 +35,7 @@ type ServerOnly =
   | 'setSystemOperation'
   | 'getOperation'
   | 'canView'
+  | 'accessTo'
   | 'markLost'
 
 type Bound<T> = {
@@ -88,12 +89,12 @@ export type {
   MatchReportInput,
   Stranger,
 } from './matching'
-export type { ConversationView, MessageBox, MessageInput, UnreadCounts } from './messages'
+export type { ConversationView, MessageBox, MessageInput, SpentPhoto, UnreadCounts } from './messages'
 export type { ModelChoices } from './models'
 export type { SiteUsage, Usage } from './quotas'
 export type { ArtworkLimit, RateLimitInput, SiteLimitInput } from './rate-limits'
 export type { Page } from './paging'
 export type { PersonView, Relation } from './people'
 export type { ReportInput, ReportView } from './social'
-export type { MessageView } from './threads'
+export type { AttachmentView, MessageView } from './threads'
 export type { Author, IdentityView, SignInInput, UserPatch } from './users'

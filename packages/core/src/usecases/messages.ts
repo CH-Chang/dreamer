@@ -10,17 +10,23 @@ import {
   requireText,
   requireValid,
 } from '../domain/validation'
-import { remove, save, swap } from '../ports/store'
+import { remove, save, stored, swap } from '../ports/store'
 import { findByHandle, notFound, readTie, requireUser, requireViewer, type Dependencies, type Viewer } from './context'
 import { countNews, seeToday } from './matches'
 import { findPage, type Page } from './paging'
 import { readPeople, readSides, toRelation, type PersonView } from './people'
 import { put, settle, tryWrite } from './settle'
 import {
+  canOpen,
   canSee,
   createSides,
+  isBeingOpened,
   isGone,
+  isSpent,
   justAfter,
+  onceStateOf,
+  removeMessage,
+  removeThreads,
   sideId,
   toDeclined,
   toEmpty,
@@ -48,6 +54,11 @@ export interface ConversationView {
   updated_at: string
 }
 
+export interface SpentPhoto {
+  id: string
+  url: string
+}
+
 export interface UnreadCounts {
   open: number
   requests: number
@@ -57,6 +68,7 @@ export interface UnreadCounts {
 const CONVERSATION_PAGE_SIZE = 20
 const MESSAGE_PAGE_SIZE = 30
 const MAX_NAME_LENGTH = 200
+const MAX_SPENT_PHOTOS = 50
 // Stands in for the ID of a person who left, and no handle can look like this.
 const GONE_HANDLE = '~'
 
@@ -89,7 +101,7 @@ export function createMessageUsecases({ store, counters, createId, now, notify, 
       readPeople(store, userId, sides.map(({ other_id }) => other_id)),
       store.messages.find({ where: { id: sides.map(({ last_message_id }) => last_message_id).filter(Boolean) } }),
     ])
-    const lastOf = new Map(messages.map((message) => [message.id, toMessageView(message, userId)]))
+    const lastOf = new Map(messages.map((message) => [message.id, toMessageView(message, userId, now())]))
     return sides.map((side) => {
       const found = people.get(side.other_id)
       return {
@@ -126,17 +138,44 @@ export function createMessageUsecases({ store, counters, createId, now, notify, 
   const readAttachment = async (
     userId: string,
     input?: Attachment | null,
-  ): Promise<Pick<Message, 'url' | 'attachment'>> => {
-    if (!input) return { url: '', attachment: null }
+  ): Promise<Pick<Message, 'url' | 'attachment' | 'once'>> => {
+    if (!input) return { url: '', attachment: null, once: false }
     const url = requireValid(input.url, isDriveUrl, '檔案位置')
     const found = await findAttachment?.(userId, url)
     if (!found) throw new DomainError('invalid', '這個檔案不是為你的訊息上傳的')
     const { kind, size } = found
     if (kind !== requireValid(input.kind, isAttachmentKind, '檔案類型')) throw new DomainError('invalid', '檔案類型不正確')
     if (size > MAX_ATTACHMENT_SIZE[kind]) throw new DomainError('invalid', '檔案太大')
+    if (input.once) {
+      if (kind !== 'image') throw new DomainError('invalid', '只有照片可以設為只能看一次')
+      return { url, attachment: { kind, name: '', size }, once: true }
+    }
     const { width, height, seconds } = input
     const name = requireString(input.name, '檔案名稱', MAX_NAME_LENGTH)
-    return { url, attachment: { kind, name, size, width, height, seconds } }
+    return { url, attachment: { kind, name, size, width, height, seconds }, once: false }
+  }
+
+  const markRead = async (mine: Conversation, { created_at }: Message) => {
+    const { thread_id, other_id } = mine
+    const fromOther = { thread_id, user_id: other_id }
+    const isLast = created_at >= mine.last_at || isGone(mine)
+    const unread = isLast
+      ? 0
+      : await store.messages.count({ where: fromOther, range: { field: 'created_at', from: justAfter(created_at) } })
+    const writes = [put('conversations', mine, { ...mine, unread, read_at: created_at })]
+    if (mine.state !== 'open' || mine.is_blocked || isGone(mine)) return { writes, isReceipt: false }
+    const [theirs, [seen]] = await Promise.all([
+      store.conversations.get(sideId(thread_id, other_id)),
+      store.messages.find({
+        where: fromOther,
+        range: { field: 'created_at', to: created_at },
+        orderBy: { field: 'created_at', direction: 'desc' },
+        limit: 1,
+      }),
+    ])
+    if (!theirs || !seen || theirs.read_up_to === seen.id) return { writes, isReceipt: false }
+    writes.push(put('conversations', theirs, { ...theirs, read_up_to: seen.id }))
+    return { writes, isReceipt: true }
   }
 
   const takeStranger = async (userId: string) => {
@@ -154,8 +193,7 @@ export function createMessageUsecases({ store, counters, createId, now, notify, 
       const { side } = await findSide(userId, handle)
       if (!side || (onlyRequests && side.state !== 'request')) return true
       if (isGone(side)) {
-        const messages = await store.messages.keys({ where: { thread_id: side.thread_id } })
-        await store.commit([...messages.map((key) => remove('messages', key)), remove('conversations', side.id)])
+        await store.commit([...(await removeThreads(store, [side.thread_id])), remove('conversations', side.id)])
         return true
       }
       const after = side.state === 'request' ? toDeclined(side) : toEmpty(side)
@@ -187,7 +225,7 @@ export function createMessageUsecases({ store, counters, createId, now, notify, 
         range: { field: 'created_at', from: side.visible_from },
       } as const
       const page = await findPage(store.messages, filter, 'created_at', MESSAGE_PAGE_SIZE, cursor)
-      return { ...page, items: page.items.map((message) => toMessageView(message, userId)) }
+      return { ...page, items: page.items.map((message) => toMessageView(message, userId, now())) }
     },
 
     async send(viewer: Viewer, input: MessageInput): Promise<MessageView> {
@@ -196,7 +234,7 @@ export function createMessageUsecases({ store, counters, createId, now, notify, 
       const text = requireString(input.text, '訊息', MAX_MESSAGE_LENGTH).trim()
       if (!text && !input.attachment) throw new DomainError('invalid', '訊息不可為空')
 
-      const { url, attachment } = await readAttachment(userId, input.attachment)
+      const file = await readAttachment(userId, input.attachment)
 
       const { message, signal, me, other } = await settle(async () => {
         const me = await requireUser(store, viewer)
@@ -219,7 +257,7 @@ export function createMessageUsecases({ store, counters, createId, now, notify, 
         if (!isOpen && own.state === 'requested') {
           throw new DomainError('conflict', '對方接受後才能繼續傳訊息', 'waiting')
         }
-        if (!isOpen && url) throw new DomainError('invalid', '對方接受前只能傳文字', 'text_only')
+        if (!isOpen && file.url) throw new DomainError('invalid', '對方接受前只能傳文字', 'text_only')
 
         const time = now().toISOString()
         const created_at = time > own.last_at ? time : justAfter(own.last_at)
@@ -229,8 +267,8 @@ export function createMessageUsecases({ store, counters, createId, now, notify, 
           user_id: me.id,
           client_id,
           text,
-          url,
-          attachment,
+          ...file,
+          opened_at: '',
           created_at,
         }
         const news = { last_message_id: message.id, last_at: created_at }
@@ -257,7 +295,7 @@ export function createMessageUsecases({ store, counters, createId, now, notify, 
         return { message, signal: isDeclined ? null : isOpen ? ('message' as const) : ('request' as const), me, other }
       })
       if (signal) notify?.(other.id, { type: signal, handle: me.handle })
-      return toMessageView(message, viewer)
+      return toMessageView(message, viewer, now())
     },
 
     async accept(viewer: Viewer, handle: string): Promise<ConversationView> {
@@ -287,35 +325,11 @@ export function createMessageUsecases({ store, counters, createId, now, notify, 
       const me = await requireUser(store, viewer)
       const message = await store.messages.get(messageId)
       const receiver = await settle(async () => {
-        const { side: mine, otherId } = await findSide(me.id, handle)
+        const { side: mine } = await findSide(me.id, handle)
         if (!mine || !message || !canSee(mine, message)) throw notFound('訊息')
         if (message.created_at <= mine.read_at) return ''
-        const fromOther = { thread_id: mine.thread_id, user_id: otherId }
-        const isLast = message.created_at >= mine.last_at || isGone(mine)
-        const unread = isLast
-          ? 0
-          : await store.messages.count({
-              where: fromOther,
-              range: { field: 'created_at', from: justAfter(message.created_at) },
-            })
-        const writes = [put('conversations', mine, { ...mine, unread, read_at: message.created_at })]
-        let isReceipt = false
-        if (mine.state === 'open' && !mine.is_blocked && !isGone(mine)) {
-          const [theirs, [seen]] = await Promise.all([
-            store.conversations.get(sideId(mine.thread_id, otherId)),
-            store.messages.find({
-              where: fromOther,
-              range: { field: 'created_at', to: message.created_at },
-              orderBy: { field: 'created_at', direction: 'desc' },
-              limit: 1,
-            }),
-          ])
-          if (theirs && seen && theirs.read_up_to !== seen.id) {
-            writes.push(put('conversations', theirs, { ...theirs, read_up_to: seen.id }))
-            isReceipt = true
-          }
-        }
-        return (await tryWrite(store, writes)) ? (isReceipt ? otherId : '') : undefined
+        const { writes, isReceipt } = await markRead(mine, message)
+        return (await tryWrite(store, writes)) ? (isReceipt ? mine.other_id : '') : undefined
       })
       if (receiver) notify?.(receiver, { type: 'read', handle: me.handle })
     },
@@ -371,24 +385,72 @@ export function createMessageUsecases({ store, counters, createId, now, notify, 
         if (theirs) {
           writes.push(put('conversations', theirs, { ...without(theirs), unread: theirs.unread - (isUnread ? 1 : 0) }))
         }
-        if (!(await tryWrite(store, [...writes, remove('messages', messageId)]))) return undefined
+        if (!(await tryWrite(store, [...writes, removeMessage(message)]))) return undefined
         return theirs && !theirs.is_blocked && canSee(theirs, message) ? theirs.user_id : ''
       })
       if (receiver) notify?.(receiver, { type: 'unsend', handle: me.handle })
     },
 
+    async openOnce(viewer: Viewer, messageId: string): Promise<{ url: string }> {
+      const me = await requireUser(store, viewer)
+      const { url, user_id } = await settle(async () => {
+        const message = await store.messages.get(messageId)
+        const mine = message && (await store.conversations.get(sideId(message.thread_id, me.id)))
+        if (!mine || !canOpen(mine, message)) throw notFound('照片')
+        const time = now()
+        const state = onceStateOf(message, time)
+        if (state === 'opened') throw new DomainError('conflict', '這張照片已經看過了', state)
+        if (state === 'expired') throw new DomainError('conflict', '這張照片已經過期', state)
+        const isRead = message.created_at <= mine.read_at
+        const writes = isRead ? [put('conversations', mine, mine)] : (await markRead(mine, message)).writes
+        const opened = put('messages', message, { ...message, opened_at: time.toISOString() })
+        return (await tryWrite(store, [...writes, opened])) ? message : undefined
+      })
+      notify?.(user_id, { type: 'read', handle: me.handle })
+      return { url }
+    },
+
+    async spentPhotos(viewer: Viewer): Promise<SpentPhoto[]> {
+      const where = { user_id: requireViewer(viewer), once: true }
+      const photos = await store.messages.find({ where, range: { field: 'url', from: ' ' } })
+      const time = now()
+      return photos
+        .filter((photo) => isSpent(photo, time))
+        .slice(0, MAX_SPENT_PHOTOS)
+        .map(({ id, url }) => ({ id, url }))
+    },
+
+    async forgetPhotos(viewer: Viewer, ids: string[]): Promise<void> {
+      const where = { id: ids, user_id: requireViewer(viewer), once: true }
+      await settle(async () => {
+        const time = now()
+        const photos = (await store.messages.find({ where })).filter((photo) => isSpent(photo, time))
+        const changes = photos.map((photo) =>
+          photo.thread_id ? save('messages', { ...photo, url: '' }) : remove('messages', photo.id),
+        )
+        return (await tryWrite(store, changes, stored('messages', photos))) || undefined
+      })
+    },
+
     // Only the two people of a conversation, and nobody after the sender left.
-    async canView(viewer: Viewer, driveUrl: string): Promise<boolean> {
-      if (!viewer || !isDriveUrl(driveUrl)) return false
+    async accessTo(viewer: Viewer, driveUrl: string): Promise<'always' | 'once' | null> {
+      if (!viewer || !isDriveUrl(driveUrl)) return null
       const messages = await store.messages.find({ where: { url: driveUrl } })
       const sides = await store.conversations.find({
         where: { id: messages.map(({ thread_id }) => sideId(thread_id, viewer)) },
       })
-      return messages.some(
+      const time = now()
+      const readable = messages.filter(
         (message) =>
           message.user_id !== '' &&
-          sides.some((side) => canSee(side, message) && (side.state === 'open' || !side.is_blocked)),
+          sides.some((side) =>
+            message.once
+              ? canOpen(side, message) && isBeingOpened(message, time)
+              : canSee(side, message) && (side.state === 'open' || !side.is_blocked),
+          ),
       )
+      if (!readable.length) return null
+      return readable.some(({ once }) => once) ? 'once' : 'always'
     },
   }
 }

@@ -7,23 +7,30 @@ import { useAction } from '../../shared/use-action'
 import { AttachmentView } from './AttachmentView'
 import { FilePreview } from './FilePreview'
 import { MessageText } from './MessageText'
+import { OnceCover, OncePhoto } from './OncePhoto'
 import { cancelUpload, discardMessage, retryMessage, type Outgoing } from './outbox'
 
 interface Props {
+  handle: string
   message: MessageView
   isRead: boolean
   withLinks: boolean
   onOptions: (message: MessageView) => void
 }
 
-export function MessageItem({ message, isRead, withLinks, onOptions }: Props) {
+export function MessageItem({ handle, message, isRead, withLinks, onOptions }: Props) {
   const { text, attachment, is_mine, created_at } = message
 
   return (
     <li className="message" data-mine={is_mine || undefined}>
       <div className="message-bubble">
         <span className="sr-only">{is_mine ? '你說' : '對方說'}</span>
-        {attachment && <AttachmentView attachment={attachment} />}
+        {attachment &&
+          (attachment.once ? (
+            <OncePhoto message={message} state={attachment.once} handle={handle} />
+          ) : (
+            <AttachmentView attachment={attachment} />
+          ))}
         {text && <MessageText text={text} withLinks={withLinks} />}
       </div>
       <IconButton label="訊息選項" className="message-more" onClick={() => onOptions(message)}>
@@ -46,7 +53,13 @@ export function OutgoingItem({ outgoing, withLinks }: { outgoing: Outgoing; with
     <li className="message" data-mine>
       <div className="message-bubble" data-pending={phase !== 'failed' || undefined}>
         <span className="sr-only">你說</span>
-        {file && <FilePreview file={file} />}
+        {file?.once ? (
+          <div className="once">
+            <OnceCover isSealed line="送出後你也不能再看" />
+          </div>
+        ) : (
+          file && <FilePreview file={file} />
+        )}
         {text && <MessageText text={text} withLinks={withLinks} />}
       </div>
       <div className="message-meta">

@@ -163,6 +163,8 @@ export const message = (id: string, patch: Partial<Message> = {}): Message => ({
   text: '你好',
   url: '',
   attachment: null,
+  once: false,
+  opened_at: '',
   created_at: at,
   ...patch,
 })

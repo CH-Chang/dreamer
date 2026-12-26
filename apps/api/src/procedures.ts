@@ -44,6 +44,7 @@ const attachment = z.object({
   width: side,
   height: side,
   seconds: z.number().nonnegative().max(86_400).optional(),
+  once: z.literal(true).optional(),
 })
 
 const gender = z.enum(GENDERS)
@@ -163,6 +164,9 @@ const procedures: Schemas = {
     read: z.tuple([handle, id]),
     unread: z.tuple([]),
     unsend: z.tuple([id]),
+    openOnce: z.tuple([id]),
+    spentPhotos: z.tuple([]),
+    forgetPhotos: z.tuple([z.array(id).max(50)]),
     clear: z.tuple([handle]),
   },
   matching: {

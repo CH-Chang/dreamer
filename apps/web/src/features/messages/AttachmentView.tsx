@@ -1,4 +1,4 @@
-import type { Attachment } from '@dreamer/core'
+import type { AttachmentView as Attachment } from '@dreamer/core'
 import { useState, type CSSProperties } from 'react'
 import { isGone, loadMedia } from '../../shared/media/media-cache'
 import { useMediaUrl } from '../../shared/media/use-media-url'

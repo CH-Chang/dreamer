@@ -7,14 +7,16 @@ import { siteAddress } from '../../../shared/site-address'
 import { createLocalApp, renderAt } from '../../../test/local-app'
 import MessagesPage from '../MessagesPage'
 
-const { authorize, deleteMedia, fetchServer } = vi.hoisted(() => ({
+const { authorize, deleteMedia, fetchServer, shrinkImage } = vi.hoisted(() => ({
+  shrinkImage: vi.fn(async () => ({ blob: new Blob(['x'], { type: 'image/webp' }), width: 4, height: 3 })),
   authorize: vi.fn(async () => {}),
-  deleteMedia: vi.fn(async () => {}),
+  deleteMedia: vi.fn(async () => true),
   fetchServer: vi.fn(),
 }))
-vi.mock('../../../app/google-access', () => ({ authorize, driveScope: 'drive', prepareGoogle: async () => {} }))
+vi.mock('../../../app/google-access', () => ({ authorize, driveScope: 'drive', findToken: () => 'token', prepareGoogle: async () => {} }))
 vi.mock('../../../app/drive-files', () => ({ uploadMedia: vi.fn(), deleteMedia }))
 vi.mock('../../../app/server-gateway', () => ({ fetchServer }))
+vi.mock('../../../shared/media/shrink-image', () => ({ shrinkImage }))
 
 const open = (path: string) =>
   renderAt(
@@ -110,6 +112,40 @@ describe('messages page', () => {
     await waitFor(() => expect(deleteMedia).toHaveBeenCalledWith('drive://moon'))
     expect(authorize).toHaveBeenCalled()
     expect(within(thread()).queryByText('月亮')).not.toBeInTheDocument()
+  })
+
+  it('unsends a photo seen once together with its file', async () => {
+    await app.befriend('ann', 'bob')
+    app.attachments.set('drive://moon', 'image')
+    await app.as('ann').messages.send({
+      handle: 'bob',
+      clientId: 'once',
+      text: '',
+      attachment: { kind: 'image', url: 'drive://moon', name: 'moon.webp', size: 1, once: true },
+    })
+    open('/messages/bob')
+    expect(await screen.findByText('對方還沒打開')).toBeInTheDocument()
+    await press('訊息選項')
+    await press('收回')
+    await userEvent.click(within(screen.getByRole('dialog', { name: '收回訊息' })).getByRole('button', { name: '收回' }))
+    await waitFor(() => expect(deleteMedia).toHaveBeenCalledWith('drive://moon'))
+    await waitFor(async () => expect(await app.as('ann').messages.spentPhotos()).toEqual([]))
+    expect(deleteMedia).toHaveBeenCalledTimes(1)
+  })
+
+  it('offers to send a picture that can be seen once', async () => {
+    await app.befriend('ann', 'bob')
+    open('/messages/bob')
+    await box()
+    await userEvent.upload(screen.getByLabelText('選擇檔案'), new File(['x'], 'moon.png', { type: 'image/png' }))
+    const choice = await screen.findByRole('switch', { name: '只能看一次' })
+    expect(choice).not.toBeChecked()
+    expect(choice).toHaveAccessibleDescription(/瀏覽器擋不住螢幕截圖/)
+    await userEvent.click(choice)
+    expect(choice).toBeChecked()
+    await press('移除檔案')
+    await userEvent.upload(screen.getByLabelText('選擇檔案'), new File(['x'], 'sea.png', { type: 'image/png' }))
+    expect(await screen.findByRole('switch', { name: '只能看一次' })).not.toBeChecked()
   })
 
   it('deletes a conversation on this side only', async () => {

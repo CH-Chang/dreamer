@@ -9,9 +9,11 @@ const messages = vi.hoisted(() => ({
   refreshThread: vi.fn(),
   refreshUnread: vi.fn(),
 }))
+const photos = vi.hoisted(() => ({ cleanPhotosLater: vi.fn(), watchSpentPhotos: vi.fn(() => () => {}) }))
 const fetchRealtimeAddress = vi.hoisted(() => vi.fn())
 const refreshResources = vi.hoisted(() => vi.fn())
 vi.mock('../../stores/messages', () => messages)
+vi.mock('../../features/messages/spent-photos', () => photos)
 vi.mock('../server-gateway', () => ({ fetchRealtimeAddress }))
 vi.mock('../../shared/resource', () => ({ refreshResources }))
 
@@ -76,6 +78,7 @@ describe('realtime', () => {
     expect(messages.refreshAfterUnsend).toHaveBeenCalledWith('bob')
     send('read')
     expect(messages.refreshThread).not.toHaveBeenCalled()
+    expect(photos.cleanPhotosLater).toHaveBeenCalledTimes(1)
     messages.openConversation.mockReturnValue('bob')
     send('read')
     expect(messages.refreshThread).toHaveBeenCalledWith('bob')

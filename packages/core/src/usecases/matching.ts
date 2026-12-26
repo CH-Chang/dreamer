@@ -322,7 +322,7 @@ export function createMatchingUsecases(dependencies: Dependencies) {
     ])
     const userOf = new Map(users.map((user) => [user.id, user]))
     const dreamOf = new Map(dreams.map((dream) => [dream.id, dream]))
-    const lastOf = new Map(messages.map((message) => [message.id, toMessageView(message, me)]))
+    const lastOf = new Map(messages.map((message) => [message.id, toMessageView(message, me, now())]))
 
     const hideNames = (userId: string, text: string) => {
       const { handle = '', name = '' } = userOf.get(userId) ?? {}
@@ -619,7 +619,7 @@ export function createMatchingUsecases(dependencies: Dependencies) {
       const me = requireViewer(viewer)
       await requireChat(me, code)
       const page = await findPage(store.messages, { where: { thread_id: code } }, 'created_at', MESSAGE_PAGE_SIZE, cursor)
-      return { ...page, items: page.items.map((message) => toMessageView(message, me)) }
+      return { ...page, items: page.items.map((message) => toMessageView(message, me, now())) }
     },
 
     async send(viewer: Viewer, input: MatchMessageInput): Promise<MessageView> {
@@ -640,6 +640,8 @@ export function createMatchingUsecases(dependencies: Dependencies) {
           text,
           url: '',
           attachment: null,
+          once: false,
+          opened_at: '',
           created_at: time > mine.last_at ? time : justAfter(mine.last_at),
         }
         // Both have written since the last exchange.
@@ -659,7 +661,7 @@ export function createMatchingUsecases(dependencies: Dependencies) {
         return isWritten ? { message, receiver: theirs.user_id } : undefined
       })
       if (receiver) tell(receiver, code)
-      return toMessageView(message, me)
+      return toMessageView(message, me, now())
     },
 
     async read(viewer: Viewer, code: string, messageId: string): Promise<void> {

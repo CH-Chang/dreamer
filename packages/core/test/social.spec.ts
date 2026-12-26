@@ -207,7 +207,7 @@ describe('reports', () => {
 
 it('keeps the file of a private message out of the works of the other', async () => {
   const { app, store, draw } = fixture
-  const message = { id: 'm', thread_id: 't', user_id: OTHER, client_id: 'c', text: '', url: 'drive://photo', attachment: null, created_at: '' }
+  const message = { id: 'm', thread_id: 't', user_id: OTHER, client_id: 'c', text: '', url: 'drive://photo', attachment: null, once: false, opened_at: '', created_at: '' }
   await store.commit([save('messages', message)])
   await rejects(app.artworks.finish(OWNER, await draw(), 'drive://photo'), 'forbidden')
 })

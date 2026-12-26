@@ -1,3 +1,4 @@
+import { RequestError } from '../shared/errors'
 import { findUploadFolder, type Subfolder } from './drive-folder'
 import { drive, DRIVE_FILES, sendFile, sendJson, type Transfer } from './drive-request'
 import { prepareGoogle } from './google-access'
@@ -11,7 +12,12 @@ interface UploadOptions extends Transfer {
 
 const fileUrl = (driveUrl: string) => `${DRIVE_FILES}/${driveUrl.replace('drive://', '')}`
 
-export const deleteMedia = (driveUrl: string) => drive(fileUrl(driveUrl), { method: 'DELETE' }).catch(() => undefined)
+// Tells whether the file is gone.
+export const deleteMedia = (driveUrl: string): Promise<boolean> =>
+  drive(fileUrl(driveUrl), { method: 'DELETE' }).then(
+    () => true,
+    (error) => error instanceof RequestError && error.status === 404,
+  )
 
 export async function uploadMedia(blob: Blob, name: string, { kind, properties, ...transfer }: UploadOptions = {}): Promise<string> {
   const [{ mediaReader }, folder] = await Promise.all([prepareGoogle(), findUploadFolder(kind)])

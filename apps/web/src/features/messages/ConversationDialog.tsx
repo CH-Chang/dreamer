@@ -10,6 +10,7 @@ import { reportTo } from '../social/relations'
 import { messageReportHint, ReportForm } from '../social/ReportDialog'
 import { copyChoice, type Choice } from './choices'
 import { Choices, Confirm } from './DialogParts'
+import { cleanPhotos } from './spent-photos'
 
 export type Step = 'person' | 'message' | 'clear' | 'unsend' | 'block' | 'report-person' | 'report-message'
 
@@ -57,7 +58,10 @@ export function ConversationDialog({ person, isKnown, message, step, onStep, onL
     await gateway().messages.unsend(id)
     forgetMessage(handle, id)
     close()
-    if (!canDelete) onNotice('訊息已收回，檔案還在你的雲端硬碟')
+    if (attachment?.once) {
+      if (!canDelete) onNotice('訊息已收回，下次授權 Google 時會刪除照片')
+      await cleanPhotos()
+    } else if (!canDelete) onNotice('訊息已收回，檔案還在你的雲端硬碟')
     else if (attachment) await deleteMedia(attachment.url)
   }
 

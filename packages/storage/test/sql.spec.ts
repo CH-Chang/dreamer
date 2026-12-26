@@ -1,8 +1,8 @@
-import { createUsecases, remove, save } from '@dreamer/core'
+import { createUsecases, remove, save, swap } from '@dreamer/core'
 import { describe, expect, it } from 'vitest'
 import { createMemoryCounters } from '../src/memory'
 import { createSqliteDriver, createSqlStore, migrate, migrations, type SqlStatement } from '../src/sql'
-import { artwork, at, comment, dream, editLog, identity, user } from './entities'
+import { artwork, at, comment, dream, editLog, identity, message, user } from './entities'
 import { createSqlite } from './stores'
 
 const { DatabaseSync } = process.getBuiltinModule('node:sqlite')
@@ -22,6 +22,24 @@ it('adds the later tables to a live database and nothing else', async () => {
   expect(read().filter(({ tbl_name }) => !added.has(tbl_name))).toEqual(before)
   expect(new Set(read().map(({ tbl_name }) => tbl_name)).size).toBe(new Set(before.map(({ tbl_name }) => tbl_name)).size + 8)
   expect(await createSqlStore(driver).users.count()).toBe(1)
+})
+
+it('keeps messages from before photos seen once', async () => {
+  const database = new DatabaseSync(':memory:')
+  const live = Object.keys(migrations).filter((name) => name < '0006')
+  for (const name of live) database.exec(migrations[name].join(';'))
+  database.exec('CREATE TABLE "migrations" ("name" TEXT NOT NULL PRIMARY KEY)')
+  for (const name of live) database.prepare('INSERT INTO "migrations" VALUES (?)').run(name)
+  const { once: _, opened_at: __, attachment, ...old } = message('n1')
+  const names = [...Object.keys(old), 'attachment']
+  database
+    .prepare(`INSERT INTO "messages" (${names.join(', ')}) VALUES (${names.map(() => '?').join(', ')})`)
+    .run(...Object.values(old) as string[], JSON.stringify(attachment))
+  const driver = createSqliteDriver(database)
+  await migrate(driver)
+  const store = createSqlStore(driver)
+  expect(await store.messages.get('n1')).toEqual(message('n1'))
+  expect(await store.replace([swap('messages', message('n1'), message('n1', { text: '改' }))])).toBe(true)
 })
 
 it('upgrades a live database, keeps its rows and counts what was already generated', async () => {
@@ -180,6 +198,8 @@ describe('sql store', () => {
     await store.messages.find({ where: { thread_id: 't' }, range: { field: 'created_at', from: '' }, orderBy: { field: 'created_at', direction: 'desc' }, ...page })
     await store.messages.find({ where: { user_id: 'a', client_id: 'c' }, limit: 1 })
     await store.messages.find({ where: { url: 'drive://1' } })
+    await store.messages.find({ where: { user_id: 'a', once: true }, range: { field: 'url', from: ' ' } })
+    await store.messages.keys({ where: { user_id: 'a', thread_id: '' } })
     await store.reports.find({ orderBy: { field: 'created_at', direction: 'desc' }, ...page })
     await store.dreams.find({
       where: { visibility: 'public' },
