@@ -3,7 +3,7 @@ import { NoticeError } from '../../../shared/errors'
 import { gateway } from '../../../stores/session'
 import { useMessages } from '../../../stores/messages'
 import { createLocalApp } from '../../../test/local-app'
-import { cancelUpload, discardMessage, retryMessage, sendMessage, useOutbox } from '../outbox'
+import { cancelUpload, discardMessage, moveFailed, retryMessage, sendMessage, useOutbox } from '../outbox'
 import type { PreparedFile } from '../prepare-file'
 
 const { authorize, uploadMedia, deleteMedia } = vi.hoisted(() => ({
@@ -105,6 +105,16 @@ describe('outbox', () => {
     await discardMessage(outbox()[0])
     expect(outbox()).toEqual([])
     expect(deleteMedia).toHaveBeenCalledWith('drive://moon')
+  })
+
+  it('offers what an anonymous chat no longer took in the conversation', async () => {
+    await sendMessage('match:c1', '剛好', null)
+    await vi.waitFor(() => expect(outbox()).toMatchObject([{ phase: 'failed' }]))
+    moveFailed('match:c1', 'bob')
+    expect(outbox()).toMatchObject([{ handle: 'bob', phase: 'failed', error: '還沒送出，請再試一次' }])
+    await retryMessage(outbox()[0])
+    await vi.waitFor(() => expect(outbox()).toEqual([]))
+    expect(await received()).toMatchObject([{ text: '剛好' }])
   })
 
   it('sends nothing without access to Drive', async () => {

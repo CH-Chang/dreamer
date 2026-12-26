@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Attachment, MessageInput } from '../src'
 import { ADMIN, google, OTHER, OWNER, rejects, setup, type Fixture } from './setup'
 
@@ -266,6 +266,44 @@ describe('a deleted account', () => {
     expect(await messages.open(OTHER, 'owner')).toMatchObject({ state: 'new' })
     await messages.clear(OTHER, handle)
     expect([await store.conversations.count(), await store.messages.count()]).toEqual([0, 0])
+  })
+})
+
+describe('while an account is being deleted', () => {
+  beforeEach(befriend)
+
+  const during = (method: 'commit' | 'replace', act: () => Promise<unknown>) => {
+    const { store } = fixture
+    const original = store[method] as (...values: unknown[]) => Promise<never>
+    vi.spyOn(store, method).mockImplementationOnce(async (...values: unknown[]) => {
+      await act()
+      return original(...values)
+    })
+  }
+  const lastOf = async () => (await messages.conversations(OTHER, 'open')).items[0].last
+
+  it('keeps what the other sends', async () => {
+    await send(OWNER, OTHER, { text: '再見' })
+    during('commit', () => send(OTHER, OWNER, { text: '等等' }))
+    await fixture.app.users.deleteAccount(OWNER, 'owner')
+    expect(await lastOf()).toMatchObject({ text: '等等' })
+    expect(await fixture.store.messages.count()).toBe(2)
+  })
+
+  it('does not bring back what was unsent', async () => {
+    await send(OWNER, OTHER, { text: '一' })
+    const { id } = await send(OWNER, OTHER, { text: '二' })
+    during('commit', () => messages.unsend(OWNER, id))
+    await fixture.app.users.deleteAccount(OWNER, 'owner')
+    expect(await lastOf()).toMatchObject({ text: '一' })
+    expect(await fixture.store.messages.count()).toBe(1)
+  })
+
+  it('starts no conversation with someone who just left', async () => {
+    await send(OWNER, OTHER)
+    during('replace', () => fixture.app.users.deleteAccount(OWNER, 'owner'))
+    await rejects(send(OTHER, OWNER), 'not-found')
+    expect(await fixture.store.conversations.count()).toBe(1)
   })
 })
 

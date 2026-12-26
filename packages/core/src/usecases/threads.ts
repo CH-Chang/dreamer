@@ -1,5 +1,5 @@
 import type { Attachment, Conversation, Message } from '../domain/entities'
-import { remove, save, type Change, type Store } from '../ports/store'
+import { remove, save, stored, type Change, type Store, type Stored } from '../ports/store'
 import type { Viewer } from './context'
 
 export interface MessageView {
@@ -9,6 +9,12 @@ export interface MessageView {
   attachment: Attachment | null
   is_mine: boolean
   created_at: string
+}
+
+// The changes hold only while everything they were made from stays as it was.
+export interface Leaving {
+  changes: Change[]
+  expected: Stored[]
 }
 
 const GONE = 'gone:'
@@ -73,7 +79,7 @@ export const toEmpty = (side: Conversation): Conversation => ({
 export const toDeclined = (side: Conversation): Conversation => ({ ...toEmpty(side), state: 'declined' })
 
 // The other person keeps the conversation, and it goes away when nobody has it any more.
-export async function leaveThreads(store: Store, userId: string): Promise<Change[]> {
+export async function leaveThreads(store: Store, userId: string): Promise<Leaving> {
   const own = await store.conversations.find({ where: { user_id: userId } })
   const others = await store.conversations.find({
     where: { id: own.map(({ thread_id, other_id }) => sideId(thread_id, other_id)) },
@@ -84,11 +90,14 @@ export async function leaveThreads(store: Store, userId: string): Promise<Change
     store.messages.keys({ where: { thread_id: own.map(({ thread_id }) => thread_id).filter((id) => !keptIds.has(id)) } }),
     store.messages.find({ where: { user_id: userId, thread_id: [...keptIds] } }),
   ])
-  return [
-    ...abandoned.map((key) => remove('messages', key)),
-    ...sent.map((message) => save('messages', { ...message, user_id: '', client_id: '' })),
-    ...kept.map((side) => save('conversations', { ...side, other_id: `${GONE}${side.thread_id}` })),
-    ...own.map(({ id }) => remove('conversations', id)),
-    ...others.filter(({ box }) => box === 'hidden').map(({ id }) => remove('conversations', id)),
-  ]
+  return {
+    changes: [
+      ...abandoned.map((key) => remove('messages', key)),
+      ...sent.map((message) => save('messages', { ...message, user_id: '', client_id: '' })),
+      ...kept.map((side) => save('conversations', { ...side, other_id: `${GONE}${side.thread_id}` })),
+      ...own.map(({ id }) => remove('conversations', id)),
+      ...others.filter(({ box }) => box === 'hidden').map(({ id }) => remove('conversations', id)),
+    ],
+    expected: [...stored('conversations', [...own, ...others]), ...stored('messages', sent)],
+  }
 }

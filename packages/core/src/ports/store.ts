@@ -84,18 +84,24 @@ export type Change = {
 
 export type Saving = Extract<Change, { type: 'save' }>
 
+export type Stored = { [K in EntityName]: { collection: K; entity: Entities[K] } }[EntityName]
+
 export type Replacement = {
   [K in EntityName]: { collection: K; before: Entities[K]; after: Entities[K] }
 }[EntityName]
 
 export type Store = { readonly [K in EntityName]: Repository<Entities[K]> } & {
-  commit(changes: readonly Change[]): Promise<void>
+  // Throws "changed", and changes nothing, when one of the expected entities is no longer stored as given.
+  commit(changes: readonly Change[], expected?: readonly Stored[]): Promise<void>
   // Resolves to false, and changes nothing, when one of the stored entities is no longer the one before.
   replace(replacements: readonly Replacement[], changes?: readonly Change[]): Promise<boolean>
 }
 
 export const save = <K extends EntityName>(collection: K, entity: Entities[K]) =>
   ({ type: 'save', collection, entity }) as Saving
+
+export const stored = <K extends EntityName>(collection: K, entities: Entities[K][]) =>
+  entities.map((entity) => ({ collection, entity }) as Stored)
 
 export const swap = <K extends EntityName>(collection: K, before: Entities[K], after: Entities[K]) =>
   ({ collection, before, after }) as Replacement

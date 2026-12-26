@@ -1,4 +1,4 @@
-import { remove, save, swap, type Change, type Dream, type Repository, type Store } from '@dreamer/core'
+import { remove, save, stored, swap, type Change, type Dream, type Repository, type Store } from '@dreamer/core'
 import { beforeEach, describe, expect, it } from 'vitest'
 import {
   at,
@@ -152,6 +152,23 @@ describe.each(storeFactories)('%s store', (_, create) => {
     expect(await withdraw(side)).toBe(true)
     expect(ids(await store.messages.find()).sort()).toEqual(['n2', 'n3'])
     expect((await store.conversations.get('w1'))?.unread).toBe(1)
+  })
+
+  it('commits only while everything expected is unchanged', async () => {
+    const sides = Array.from({ length: 150 }, (_, index) => conversation(`w${index}`, { other_id: `o${index}` }))
+    const texts = [message('n1'), message('n2', { attachment: { kind: 'image', name: "月'.jpg", size: 1, width: 4, height: 3 } })]
+    await store.commit([...sides.map((side) => save('conversations', side)), ...texts.map((text) => save('messages', text))])
+    const leave = (last: (typeof sides)[number]) =>
+      store.commit(
+        [remove('messages', 'n1'), ...sides.map(({ id }) => remove('conversations', id))],
+        [...stored('conversations', [...sides.slice(0, -1), last]), ...stored('messages', texts)],
+      )
+    const last = sides.at(-1)!
+    await expect(leave({ ...last, unread: 9 })).rejects.toMatchObject({ code: 'conflict', reason: 'changed' })
+    await expect(leave({ ...last, id: 'missing' })).rejects.toMatchObject({ reason: 'changed' })
+    expect([await store.conversations.count(), await store.messages.count()]).toEqual([150, 2])
+    await leave(last)
+    expect([await store.conversations.count(), await store.messages.count()]).toEqual([0, 1])
   })
 
   it('creates the row of a pair only once', async () => {

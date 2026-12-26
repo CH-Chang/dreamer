@@ -1,7 +1,7 @@
 import { generateKeyPairSync } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
-import { save, type User } from '@dreamer/core'
+import { remove, save, stored, type Store, type User } from '@dreamer/core'
 import { createD1Driver, createSqlCounters, createSqlStore, type D1Client } from '@dreamer/storage/sql'
 import { afterAll, beforeAll, expect, it } from 'vitest'
 import { createTestHarness } from 'wrangler'
@@ -38,6 +38,7 @@ const server = createTestHarness({
 })
 let base: URL
 let people: Session[]
+let store: Store
 
 beforeAll(async () => {
   base = (await server.listen()).url
@@ -62,7 +63,8 @@ beforeAll(async () => {
     consented_at: 'now',
     created_at: 'now',
   }))
-  await createSqlStore(driver).commit(users.map((user) => save('users', user)))
+  store = createSqlStore(driver)
+  await store.commit(users.map((user) => save('users', user)))
   people = await Promise.all(users.map(({ id }) => sessions.issue(id)))
 }, 120_000)
 
@@ -115,3 +117,12 @@ it('writes to D1 and signals an open page, also after it slept', async () => {
   await call(bob, 'session/end-all')
   await closed
 }, 60_000)
+
+it('gives up a whole batch on D1 when an expected row changed', async () => {
+  const alice = (await store.users.get('id-alice'))!
+  const changes = [remove('users', 'id-bob'), save('users', { ...alice, name: 'A' })]
+  await expect(store.commit(changes, stored('users', [{ ...alice, name: 'B' }]))).rejects.toMatchObject({ reason: 'changed' })
+  expect(await store.users.keys()).toHaveLength(2)
+  await store.commit(changes, stored('users', [alice]))
+  expect(await store.users.find()).toEqual([{ ...alice, name: 'A' }])
+})

@@ -1,4 +1,5 @@
 import {
+  changedMeanwhile,
   save,
   type Change,
   type Entities,
@@ -8,6 +9,7 @@ import {
   type Query,
   type Repository,
   type Store,
+  type Stored,
 } from '@dreamer/core'
 import { assertUnique } from '../unique'
 import { runQuery } from './query'
@@ -76,7 +78,10 @@ export function createCollections() {
 
 export function createMemoryStore(): Store {
   const { repositories, apply } = createCollections()
-  const commit = async (changes: readonly Change[]) => {
+  const isStored = (collection: EntityName, entity: { id: string }) =>
+    JSON.stringify(repositories[collection].rows.get(entity.id)) === JSON.stringify(entity)
+  const commit = async (changes: readonly Change[], expected: readonly Stored[] = []) => {
+    if (!expected.every(({ collection, entity }) => isStored(collection, entity))) throw changedMeanwhile()
     assertUnique(changes, (collection) => repositories[collection].rows.values())
     apply(changes)
   }
@@ -84,12 +89,9 @@ export function createMemoryStore(): Store {
     ...repositories,
     commit,
     async replace(replacements, changes = []) {
-      const isStored = replacements.every(
-        ({ collection, before }) =>
-          JSON.stringify(repositories[collection].rows.get(before.id)) === JSON.stringify(before),
-      )
-      if (isStored) await commit([...replacements.map(({ collection, after }) => save(collection, after)), ...changes])
-      return isStored
+      const isUnchanged = replacements.every(({ collection, before }) => isStored(collection, before))
+      if (isUnchanged) await commit([...replacements.map(({ collection, after }) => save(collection, after)), ...changes])
+      return isUnchanged
     },
   }
 }

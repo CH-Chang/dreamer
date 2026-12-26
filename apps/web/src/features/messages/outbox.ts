@@ -122,6 +122,14 @@ export async function retryMessage(outgoing: Outgoing) {
   if (find(outgoing.clientId)?.phase === 'failed') void perform(outgoing)
 }
 
+// An anonymous chat that became a conversation takes nothing more, so what failed there waits in the conversation.
+export const moveFailed = (from: string, to: string) =>
+  useOutbox.setState(({ items }) => ({
+    items: items.map((item) =>
+      item.handle === from && item.phase === 'failed' ? { ...item, handle: to, error: '還沒送出，請再試一次' } : item,
+    ),
+  }))
+
 export function cancelUpload(clientId: string) {
   runs.get(clientId)?.controller.abort()
   drop(clientId)

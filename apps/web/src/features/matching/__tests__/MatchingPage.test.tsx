@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { refreshThread, matchKey, useMessages } from '../../../stores/messages'
 import { gateway, useSession } from '../../../stores/session'
 import { createLocalApp, renderAt } from '../../../test/local-app'
+import { useOutbox } from '../../messages/outbox'
 import MatchingPage from '../MatchingPage'
 
 vi.mock('../../../app/google-access', () => ({ authorize: vi.fn(), driveScope: 'drive', prepareGoogle: async () => {} }))
@@ -258,6 +259,18 @@ describe('matching page', () => {
     chat = chatOf({ unread: 1 })
     await act(() => refreshThread(matchKey('c1')))
     await waitFor(() => expect(matching.read).toHaveBeenCalledWith('c1', 'm1'))
+  })
+
+  it('hands a message that failed at the reveal to the conversation', async () => {
+    const waiting = { clientId: 'x', handle: matchKey('c1'), text: '剛好', file: null, progress: 0, error: null, created_at: '' }
+    useOutbox.setState({ items: [{ ...waiting, phase: 'sending' }] })
+    chat = chatOf({ stage: 4, exchanges: 30, nextStageAt: null, handle: 'bob', state: 'closed' })
+    show('c1')
+    await screen.findByRole('heading', { name: '你們認出彼此了' })
+    expect(useOutbox.getState().items).toMatchObject([{ handle: matchKey('c1') }])
+    act(() => useOutbox.setState({ items: [{ ...waiting, phase: 'failed' }] }))
+    expect(useOutbox.getState().items).toMatchObject([{ handle: 'bob', phase: 'failed' }])
+    act(() => useOutbox.setState({ items: [] }))
   })
 
   it('takes the news off the badge once the reveal was seen', async () => {

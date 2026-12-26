@@ -1,4 +1,4 @@
-import { save, type Change, type EntityName, type Replacement, type Repository, type Store } from '@dreamer/core'
+import { changedMeanwhile, save, stored, type Change, type EntityName, type Repository, type Store, type Stored } from '@dreamer/core'
 import { createCollections } from '../memory'
 import { assertUnique } from '../unique'
 import type { GoogleRequest } from './client'
@@ -147,15 +147,15 @@ export function createSheetsStore(
     return known
   }
 
-  const write = async (changes: Change[], replacements: readonly Replacement[] = []) => {
+  const write = async (changes: Change[], expected: readonly Stored[] = []) => {
     const titles = usedTitles.filter((title) => changes.some((change) => isStoredIn(title, change)))
     tabs ??= prepareSpreadsheet(request, spreadsheetId, usedTitles)
     try {
       const prepared = await tabs
       const values = await readTabs(request, spreadsheetId, titles)
-      const isUnchanged = replacements.every(({ collection, before }) => {
-        const index = titles.findIndex((title) => isStoredIn(title, save(collection, before)))
-        return isStored(titles[index], values[index], before as unknown as Entity)
+      const isUnchanged = expected.every(({ collection, entity }) => {
+        const index = titles.findIndex((title) => isStoredIn(title, save(collection, entity)))
+        return isStored(titles[index], values[index], entity as unknown as Entity)
       })
       if (!isUnchanged) {
         snapshot = null
@@ -182,20 +182,23 @@ export function createSheetsStore(
     }
   }
 
-  const enqueue = (changes: Change[], replacements?: readonly Replacement[]) => {
-    const run = writes.then(() => write(changes, replacements))
+  const enqueue = (changes: Change[], expected?: readonly Stored[]) => {
+    const run = writes.then(() => write(changes, expected))
     writes = run.catch(() => {})
     return run
   }
 
   return {
     ...(Object.fromEntries(collections.map((name) => [name, repository(name)])) as unknown as Omit<Store, 'commit' | 'replace'>),
-    async commit(changes) {
+    async commit(changes, expected) {
       if (!changes.length) return
       const latest = new Map(changes.map((change) => [`${change.collection} ${keyOfChange(change)}`, change]))
-      await enqueue([...latest.values()])
+      if (!(await enqueue([...latest.values()], expected))) throw changedMeanwhile()
     },
     replace: (replacements, changes = []) =>
-      enqueue([...replacements.map(({ collection, after }) => save(collection, after)), ...changes], replacements),
+      enqueue(
+        [...replacements.map(({ collection, after }) => save(collection, after)), ...changes],
+        replacements.flatMap(({ collection, before }) => stored(collection, [before])),
+      ),
   }
 }

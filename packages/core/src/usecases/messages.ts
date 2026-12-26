@@ -191,17 +191,18 @@ export function createMessageUsecases({ store, counters, createId, now, notify, 
     },
 
     async send(viewer: Viewer, input: MessageInput): Promise<MessageView> {
-      const me = await requireUser(store, viewer)
-      const other = await findOther(me.id, input.handle)
+      const userId = requireViewer(viewer)
       const client_id = requireText(input.clientId, '訊息代碼')
       const text = requireString(input.text, '訊息', MAX_MESSAGE_LENGTH).trim()
       if (!text && !input.attachment) throw new DomainError('invalid', '訊息不可為空')
 
-      const { url, attachment } = await readAttachment(me.id, input.attachment)
+      const { url, attachment } = await readAttachment(userId, input.attachment)
 
-      const { message, signal } = await settle(async () => {
+      const { message, signal, me, other } = await settle(async () => {
+        const me = await requireUser(store, viewer)
+        const other = await findOther(me.id, input.handle)
         const [repeated] = await store.messages.find({ where: { user_id: me.id, client_id }, limit: 1 })
-        if (repeated) return { message: repeated, signal: null }
+        if (repeated) return { message: repeated, signal: null, me, other }
         const { mine, theirs } = await readSides(store.conversations, me.id, other.id)
         const [blankMine, blankTheirs] = createSides(createId(), me.id, other.id)
         const own = mine ?? blankMine
@@ -253,7 +254,7 @@ export function createMessageUsecases({ store, counters, createId, now, notify, 
           save('messages', message),
         ])
         if (!isWritten) return void (await giveBack?.())
-        return { message, signal: isDeclined ? null : isOpen ? ('message' as const) : ('request' as const) }
+        return { message, signal: isDeclined ? null : isOpen ? ('message' as const) : ('request' as const), me, other }
       })
       if (signal) notify?.(other.id, { type: signal, handle: me.handle })
       return toMessageView(message, viewer)

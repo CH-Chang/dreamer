@@ -4,9 +4,10 @@ import { Omen, OmenAvatar } from '../../shared/motifs'
 import { refreshResources } from '../../shared/resource'
 import { sceneBus } from '../../shared/scene'
 import { DreamLink } from '../../shared/ui/motion'
-import { refreshUnread } from '../../stores/messages'
+import { matchKey, refreshUnread } from '../../stores/messages'
 import { useSession } from '../../stores/session'
 import { messagesAddress } from '../messages/addresses'
+import { moveFailed, useOutbox } from '../messages/outbox'
 import { personAddress, usePerson } from '../people/use-person'
 import { Constellation } from './Constellation'
 
@@ -17,6 +18,12 @@ export function Reveal({ chat, handle }: { chat: MatchChat; handle: string }) {
   const { person } = usePerson(handle)
   const { code, stranger } = chat
   const name = person?.name ?? `@${handle}`
+  const key = matchKey(code)
+  const hasFailed = useOutbox(({ items }) => items.some((item) => item.handle === key && item.phase === 'failed'))
+
+  useEffect(() => {
+    if (hasFailed) moveFailed(key, handle)
+  }, [hasFailed, key, handle])
 
   useEffect(() => {
     void refreshUnread()

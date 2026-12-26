@@ -1,4 +1,16 @@
-import type { Change, Entities, EntityName, Filter, GroupKey, Query, Replacement, Repository, Store } from '@dreamer/core'
+import {
+  changedMeanwhile,
+  type Change,
+  type Entities,
+  type EntityName,
+  type Filter,
+  type GroupKey,
+  type Query,
+  type Replacement,
+  type Repository,
+  type Store,
+  type Stored,
+} from '@dreamer/core'
 import { uniqueRules } from '../unique'
 import type { SqlDriver, SqlRow, SqlStatement, SqlValue } from './driver'
 import { columnsOf, type ColumnType } from './schema'
@@ -167,26 +179,40 @@ function toStatement({ type, collection }: Change, values: string[], condition: 
 }
 
 // D1 limits the queries of one request and the size of one parameter.
-function toStatements(changes: readonly Change[], condition = 'true'): SqlStatement[] {
-  const groups: { change: Change; values: string[]; length: number }[] = []
-  for (const change of changes) {
-    const value = JSON.stringify(
-      change.type === 'remove' ? change.key : Object.values(toSqlRow(change.collection, change.entity)),
-    )
+function pack<T extends { type?: string; collection: EntityName }>(items: readonly T[], valueOf: (item: T) => unknown) {
+  const groups: { first: T; values: string[]; length: number }[] = []
+  for (const item of items) {
+    const value = JSON.stringify(valueOf(item))
     const last = groups.at(-1)
     if (
-      last?.change.type === change.type &&
-      last.change.collection === change.collection &&
+      last?.first.type === item.type &&
+      last?.first.collection === item.collection &&
       last.length + value.length <= maxParameterLength
     ) {
       last.values.push(value)
       last.length += value.length
     } else {
-      groups.push({ change, values: [value], length: value.length })
+      groups.push({ first: item, values: [value], length: value.length })
     }
   }
-  return groups.map(({ change, values }) => toStatement(change, values, condition))
+  return groups
 }
+
+const toStatements = (changes: readonly Change[], condition = 'true'): SqlStatement[] =>
+  pack(changes, (change) => (change.type === 'remove' ? change.key : valuesOf(change.collection, change.entity))).map(
+    ({ first, values }) => toStatement(first, values, condition),
+  )
+
+// SQLite has no other way to give up a batch than an error, and this text is no JSON.
+const toChecks = (expected: readonly Stored[]): SqlStatement[] =>
+  pack(expected, ({ collection, entity }) => valuesOf(collection, entity)).map(({ first: { collection }, values }) => {
+    const isSame = Object.keys(columnsOf(collection)).map((column, index) => `saved.${quote(column)} IS expected.value ->> ${index}`)
+    const same = `SELECT 1 FROM ${quote(collection)} AS saved WHERE ${isSame.join(' AND ')}`
+    return {
+      sql: `SELECT json(CASE WHEN EXISTS (SELECT 1 FROM json_each(?) AS expected WHERE NOT EXISTS (${same})) THEN 'changed' END)`,
+      params: [`[${values.join(',')}]`],
+    }
+  })
 
 // Holds while the statement before it, in the same batch, changed a row.
 const FOLLOWS = 'changes() > 0'
@@ -220,6 +246,7 @@ async function translateConflicts<T>(write: Promise<T>): Promise<T> {
   try {
     return await write
   } catch (error) {
+    if (String(error).includes('malformed JSON')) throw changedMeanwhile()
     const rule = uniqueRules.find(({ collection, fields }) =>
       String(error).includes(`UNIQUE constraint failed: ${collection}.${fields[0]}`),
     )
@@ -245,8 +272,8 @@ export const createSqlStore = (driver: SqlDriver): Store => ({
   matchTraits: new SqlRepository(driver, 'matchTraits'),
   matchLists: new SqlRepository(driver, 'matchLists'),
   matches: new SqlRepository(driver, 'matches'),
-  async commit(changes) {
-    if (changes.length) await translateConflicts(driver.batch(toStatements(changes)))
+  async commit(changes, expected = []) {
+    if (changes.length) await translateConflicts(driver.batch([...toChecks(expected), ...toStatements(changes)]))
   },
   async replace(replacements, changes = []) {
     const [replaced] = await translateConflicts(

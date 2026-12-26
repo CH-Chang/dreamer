@@ -2,9 +2,9 @@ import type { Match, MatchDetails, Suggestion } from '../domain/entities'
 import { aliasOf, EVERYWHERE, MAX_MATCH_AGE, toWishes } from '../domain/matching'
 import { quotaPeriods } from '../domain/quotas'
 import type { Region } from '../domain/regions'
-import { remove, save, swap, type Change, type Store } from '../ports/store'
+import { remove, save, stored, swap, type Change, type Store } from '../ports/store'
 import type { MatchProfile } from './matching'
-import { toMessageView, type MessageView } from './threads'
+import { toMessageView, type Leaving, type MessageView } from './threads'
 
 const DAY = 86_400_000
 
@@ -116,7 +116,7 @@ export async function leaveMatching(store: Store, userId: string): Promise<Chang
   ]
 }
 
-export async function deleteMatching(store: Store, userId: string): Promise<Change[]> {
+export async function deleteMatching(store: Store, userId: string): Promise<Leaving> {
   const [leaving, own, others, threads] = await Promise.all([
     leaveMatching(store, userId),
     store.matches.find({ where: { user_id: userId } }),
@@ -131,16 +131,19 @@ export async function deleteMatching(store: Store, userId: string): Promise<Chan
     store.messages.find({ where: { user_id: userId, thread_id: codes.filter((code) => kept.has(code)) } }),
     store.messages.keys({ where: { thread_id: codes.filter((code) => !kept.has(code)) } }),
   ])
-  return [
-    ...leaving,
-    ...own.map(({ id }) => remove('matches', id)),
-    // Signing up again brings back the same user id, so a block keeps it.
-    ...others.map((match) =>
-      save('matches', { ...match, state: 'closed', other_id: match.blocks ? userId : `${GONE_PERSON}${match.code}` }),
-    ),
-    ...sent.map((message) => save('messages', { ...message, user_id: '', client_id: '' })),
-    ...abandoned.map((key) => remove('messages', key)),
-  ]
+  return {
+    changes: [
+      ...leaving,
+      ...own.map(({ id }) => remove('matches', id)),
+      // Signing up again brings back the same user id, so a block keeps it.
+      ...others.map((match) =>
+        save('matches', { ...match, state: 'closed', other_id: match.blocks ? userId : `${GONE_PERSON}${match.code}` }),
+      ),
+      ...sent.map((message) => save('messages', { ...message, user_id: '', client_id: '' })),
+      ...abandoned.map((key) => remove('messages', key)),
+    ],
+    expected: [...stored('matches', [...own, ...others]), ...stored('messages', sent)],
+  }
 }
 
 export async function exportMatching(store: Store, userId: string, now: Date): Promise<SavedMatching> {

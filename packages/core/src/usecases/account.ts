@@ -10,6 +10,7 @@ import { requireUser, type Dependencies, type PublicAuthor, type Viewer } from '
 import { toDreamView, type DreamView } from './dreams'
 import { deleteMatching, exportMatching, type SavedMatching } from './matches'
 import { readPeople } from './people'
+import { settle, tryWrite } from './settle'
 import { canSee, leaveThreads, toMessageView, type MessageView } from './threads'
 
 // The person is null after leaving.
@@ -98,54 +99,57 @@ export const createAccountUsecases = ({ store, now }: Dependencies) => ({
   },
 
   async deleteAccount(viewer: Viewer, handle: string): Promise<void> {
-    const user = await requireUser(store, viewer)
-    if (normalizeHandle(handle) !== user.handle) throw new DomainError('invalid', '輸入的 ID 與帳號不符')
+    await settle(async () => {
+      const user = await requireUser(store, viewer)
+      if (normalizeHandle(handle) !== user.handle) throw new DomainError('invalid', '輸入的 ID 與帳號不符')
 
-    const where = { user_id: user.id }
-    const [dreams, artworks, categories, comments, identities] = await Promise.all([
-      store.dreams.keys({ where }),
-      store.artworks.keys({ where }),
-      store.categories.keys({ where }),
-      store.comments.find({ where }),
-      store.identities.find({ where }),
-    ])
-    const own = new Set(dreams)
-    const elsewhere = comments.filter(({ dream_id }) => !own.has(dream_id))
-    const roots = elsewhere.filter(({ parent_id }) => !parent_id)
-    const [received, editLogs, people, matches, threads, reports, replies] = await Promise.all([
-      store.comments.keys({ where: { dream_id: dreams } }),
-      store.editLogs.keys({ where: { dream_id: dreams } }),
-      leavePeople(store, user.id),
-      deleteMatching(store, user.id),
-      leaveThreads(store, user.id),
-      store.reports.find({ where }),
-      store.comments.find({
-        where: { dream_id: [...new Set(roots.map(({ dream_id }) => dream_id))], parent_id: roots.map(({ id }) => id) },
-      }),
-    ])
-    const answered = new Set(replies.filter(({ user_id }) => user_id !== user.id).map(({ parent_id }) => parent_id))
-    // A one-way mark leads back to the same user id, so signing up again resets neither quotas nor limits.
-    const marks = await Promise.all(
-      identities.map(async (identity) =>
-        save('identities', { ...identity, subject: await deletedSubject(identity.provider, identity.subject), email: '' }),
-      ),
-    )
-    await store.commit([
-      ...marks,
-      ...people,
-      ...matches,
-      ...threads,
-      ...reports.map((report) => save('reports', { ...report, user_id: '' })),
-      ...artworks.map((key) => remove('artworks', key)),
-      ...elsewhere
-        .filter(({ id }) => answered.has(id))
-        .map((comment) => save('comments', { ...comment, user_id: '', content: '', mentions: [] })),
-      ...elsewhere.filter(({ id }) => !answered.has(id)).map(({ id }) => remove('comments', id)),
-      ...received.map((key) => remove('comments', key)),
-      ...editLogs.map((key) => remove('editLogs', key)),
-      ...categories.map((key) => remove('categories', key)),
-      ...dreams.map((key) => remove('dreams', key)),
-      remove('users', user.id),
-    ])
+      const where = { user_id: user.id }
+      const [dreams, artworks, categories, comments, identities] = await Promise.all([
+        store.dreams.keys({ where }),
+        store.artworks.keys({ where }),
+        store.categories.keys({ where }),
+        store.comments.find({ where }),
+        store.identities.find({ where }),
+      ])
+      const own = new Set(dreams)
+      const elsewhere = comments.filter(({ dream_id }) => !own.has(dream_id))
+      const roots = elsewhere.filter(({ parent_id }) => !parent_id)
+      const [received, editLogs, people, matches, threads, reports, replies] = await Promise.all([
+        store.comments.keys({ where: { dream_id: dreams } }),
+        store.editLogs.keys({ where: { dream_id: dreams } }),
+        leavePeople(store, user.id),
+        deleteMatching(store, user.id),
+        leaveThreads(store, user.id),
+        store.reports.find({ where }),
+        store.comments.find({
+          where: { dream_id: [...new Set(roots.map(({ dream_id }) => dream_id))], parent_id: roots.map(({ id }) => id) },
+        }),
+      ])
+      const answered = new Set(replies.filter(({ user_id }) => user_id !== user.id).map(({ parent_id }) => parent_id))
+      // A one-way mark leads back to the same user id, so signing up again resets neither quotas nor limits.
+      const marks = await Promise.all(
+        identities.map(async (identity) =>
+          save('identities', { ...identity, subject: await deletedSubject(identity.provider, identity.subject), email: '' }),
+        ),
+      )
+      const changes = [
+        ...marks,
+        ...people,
+        ...matches.changes,
+        ...threads.changes,
+        ...reports.map((report) => save('reports', { ...report, user_id: '' })),
+        ...artworks.map((key) => remove('artworks', key)),
+        ...elsewhere
+          .filter(({ id }) => answered.has(id))
+          .map((comment) => save('comments', { ...comment, user_id: '', content: '', mentions: [] })),
+        ...elsewhere.filter(({ id }) => !answered.has(id)).map(({ id }) => remove('comments', id)),
+        ...received.map((key) => remove('comments', key)),
+        ...editLogs.map((key) => remove('editLogs', key)),
+        ...categories.map((key) => remove('categories', key)),
+        ...dreams.map((key) => remove('dreams', key)),
+        remove('users', user.id),
+      ]
+      return (await tryWrite(store, changes, [...matches.expected, ...threads.expected])) || undefined
+    })
   },
 })
