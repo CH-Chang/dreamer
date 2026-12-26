@@ -92,6 +92,16 @@ describe('codes that were not seen', () => {
     expect(again()).toBe(false)
   })
 
+  it('do not need the storage of the browser', async () => {
+    const blocked = vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+      throw new DOMException('blocked', 'SecurityError')
+    })
+    expect(() => forgetCodes()).not.toThrow()
+    const answer = { recoveryCodes: ['a'] }
+    expect(await expectCodes(async () => answer)).toBe(answer)
+    blocked.mockRestore()
+  })
+
   it('are none when the server refuses or makes none', async () => {
     await expectCodes(() => Promise.reject(tooOld())).catch(() => undefined)
     expect(again()).toBe(false)

@@ -60,12 +60,13 @@ export function createSecondStep({ secret, counters, security, passkeys, generat
     }
   }
 
-  // A passkey cannot be guessed, so it still works for the owner while someone else is guessing codes.
+  // Only six digits can be guessed, so the other ways still work for the owner while someone else is guessing.
   async function prove(userId: string, { method, code = '', passkey }: Answer, purpose: string, tries: Slot[] = []) {
-    if (method === 'passkey') {
-      if (!passkey) throw new ApiError(400, '輸入資料格式不正確')
+    if (method !== 'totp') {
+      if (method === 'passkey' && !passkey) throw new ApiError(400, '輸入資料格式不正確')
       if (tries.length) await takeTry(...tries)
-      await passkeys.verify(purpose, passkey, userId)
+      if (passkey && method === 'passkey') await passkeys.verify(purpose, passkey, userId)
+      else if (!(await security.spendRecoveryCode(userId, code))) throw wrongCode()
       return
     }
     const window = Math.floor(now().getTime() / FAILED_CODES_MS)
@@ -75,8 +76,7 @@ export function createSecondStep({ secret, counters, security, passkeys, generat
       { id: `codes:${userId}:${day.name}`, limit: FAILED_CODES_A_DAY, expiresAt: day.endsAt },
     ]
     await takeTry(...tries, ...failed)
-    const spend = method === 'totp' ? spendStoredTotp : security.spendRecoveryCode
-    if (!(await spend(userId, code))) throw wrongCode()
+    if (!(await spendStoredTotp(userId, code))) throw wrongCode()
     await counters.giveBack(...failed.map(({ id }) => id))
   }
 

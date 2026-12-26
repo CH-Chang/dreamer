@@ -1,6 +1,7 @@
 import { DomainError } from '@dreamer/core'
 import { create } from 'zustand'
 import { hasReason } from '../../shared/errors'
+import { tryStorage } from '../../shared/storage'
 import { onAccountChange, viewerId } from '../../stores/session'
 
 interface Question {
@@ -18,12 +19,11 @@ const UNSEEN = 'dreamer_codes_unseen'
 
 const isUnseen = () => {
   const id = viewerId()
-  return id !== null && sessionStorage.getItem(UNSEEN) === id
+  return id !== null && tryStorage(() => sessionStorage.getItem(UNSEEN)) === id
 }
 
 function markUnseen(unseen: boolean) {
-  if (unseen) sessionStorage.setItem(UNSEEN, viewerId()!)
-  else sessionStorage.removeItem(UNSEEN)
+  tryStorage(() => (unseen ? sessionStorage.setItem(UNSEEN, viewerId()!) : sessionStorage.removeItem(UNSEEN)))
 }
 
 // Confirmations and codes live only in memory, and leaving the page keeps codes that are not saved yet.

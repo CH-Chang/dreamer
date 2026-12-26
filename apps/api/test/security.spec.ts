@@ -305,11 +305,11 @@ describe('second step', () => {
     await ask('session/second', { ...right, ticket: (await askSecond()).ticket })
   })
 
-  it('stops ten failed codes per person over all tickets and sessions, but not a passkey', async () => {
-    const { withPasskey, ask, post, askSecond, challenge, later, refusal } = await open()
-    const { session, confirmation, device } = await withPasskey()
-    const { recoveryCodes } = await ask<SecurityChange>('security/two-step', { confirmation, on: true }, session)
-    const wrong = { method: 'recovery', code: guess }
+  it('stops ten failed codes per person over all tickets and sessions, but no other way', async () => {
+    const { withTotp, addPasskey, confirm, codeFor, ask, post, askSecond, challenge, later, refusal } = await open()
+    const { session, secret, recoveryCodes } = await withTotp()
+    const { device } = await addPasskey(session, await confirm(session, { method: 'recovery', code: recoveryCodes[1] }))
+    const wrong = { method: 'totp', code: '000000' }
     const tickets = [await askSecond(), await askSecond()]
     const guesses = await Promise.all([
       ...tickets.flatMap(({ ticket }) => Array.from({ length: 4 }, () => post('session/second', { ...wrong, ticket }))),
@@ -320,12 +320,13 @@ describe('second step', () => {
     expect(statuses.filter((status) => status === 429)).toHaveLength(4)
 
     const { ticket } = await askSecond()
-    const right = { method: 'recovery', code: recoveryCodes![0] }
-    expect(await refusal('session/second', { ...right, ticket })).toEqual([429, 'too_many_tries'])
+    const right = async () => ({ method: 'totp', code: await codeFor(secret) })
+    expect(await refusal('session/second', { ...(await right()), ticket })).toEqual([429, 'too_many_tries'])
     await ask('session/second', { ticket, method: 'passkey', passkey: device.get(await challenge({ ticket })) })
+    await ask('session/second', { ticket: (await askSecond()).ticket, method: 'recovery', code: recoveryCodes[0] })
 
     later(15 * minute)
-    await ask('session/second', { ...right, ticket: (await askSecond()).ticket })
+    await ask('session/second', { ...(await right()), ticket: (await askSecond()).ticket })
   })
 
   it('gives successful codes back, so signing in often stays possible', async () => {
@@ -342,23 +343,22 @@ describe('second step', () => {
 })
 
 describe('second step, closed doors', () => {
-  it('stops thirty failed codes a day, but not a passkey', async () => {
-    const { clock, withPasskey, ask, refusal, challenge, later } = await open()
+  it('stops thirty failed codes a day, but not a recovery code', async () => {
+    const { clock, withTotp, ask, refusal, codeFor, later } = await open()
     const day = 24 * 60 * minute
     clock.time = Math.ceil(clock.time / day) * day
-    const { session, confirmation, device } = await withPasskey()
-    const { recoveryCodes } = await ask<SecurityChange>('security/two-step', { confirmation, on: true }, session)
-    const wrong = { method: 'recovery', code: guess }
+    const { session, secret, recoveryCodes } = await withTotp()
+    const wrong = { method: 'totp', code: '000000' }
     for (let count = 0; count < 30; count++) {
       if (count && count % 10 === 0) later(15 * minute)
       expect(await refusal('security/confirm', wrong, session)).toEqual([401, 'wrong_code'])
     }
     later(15 * minute)
-    const right = { method: 'recovery', code: recoveryCodes![0] }
-    expect(await refusal('security/confirm', right, session)).toEqual([429, 'too_many_tries'])
-    await ask('security/confirm', { method: 'passkey', passkey: device.get(await challenge({}, session)) }, session)
+    const right = async () => ({ method: 'totp', code: await codeFor(secret) })
+    expect(await refusal('security/confirm', await right(), session)).toEqual([429, 'too_many_tries'])
+    await ask('security/confirm', { method: 'recovery', code: recoveryCodes[0] }, session)
     later(day)
-    await ask('security/confirm', right, session)
+    await ask('security/confirm', await right(), session)
   })
 
   it('never lets Google alone in while the last method is swapped, or when none is left', async () => {
