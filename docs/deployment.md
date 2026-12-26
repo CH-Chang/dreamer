@@ -2,12 +2,12 @@
 
 | 網站 | 網址 | 部署方式 | 連線方式 |
 |---|---|---|---|
-| Worker，網站與 API | `https://dreamer.0000886.xyz` | `npm run deploy:worker` | 本身就是伺服器 |
+| Worker，網站與 API | `https://dreamer.0000886.xyz` | `worker.yml`，推送改動到 `main`、手動或 `npm run deploy:worker` | 本身就是伺服器 |
 | GitHub Pages | `https://ch-chang.github.io/dreamer/` | `pages.yml`，推送網頁改動到 `main` 或手動 | 可選伺服器或 Google Drive |
 | Cloudflare Pages | 建立專案時顯示的 `pages.dev` 網址 | `npm run deploy:pages` | 可選伺服器或 Google Drive |
 | Android App | GitHub Releases | `apk.yml`，推送 `v*` 標籤或手動 | 可選伺服器或 Google Drive |
 
-Cloudflare 從已登入 wrangler 的電腦部署，GitHub 不存放任何 Cloudflare 憑證。`ci.yml` 只檢查，不部署。
+Cloudflare Worker 由 `worker.yml` 使用 `CLOUDFLARE_API_TOKEN` 自動部署，也可從已登入 wrangler 的電腦手動執行 `npm run deploy:worker`。`ci.yml` 只檢查，不部署。
 
 以下依序完成。指令使用 PowerShell，先在專案根目錄執行 `npm ci`。
 
@@ -104,6 +104,7 @@ npx wrangler pages project create dreamer --production-branch main
 |---|---|---|
 | `ANDROID_KEYSTORE_BASE64` | Secret | PKCS12 金鑰的 Base64，別名 `dreamer` |
 | `ANDROID_KEYSTORE_PASSWORD` | Secret | 金鑰密碼 |
+| `CLOUDFLARE_API_TOKEN` | Secret | 部署 Cloudflare Worker 與執行 D1 migrations 用的 API Token |
 | `GOOGLE_CLIENT_ID` | Variable | 網頁用戶端 ID |
 | `API_URL` | Variable | 預先填入的伺服器，也是 App 分享連結的網址 |
 
