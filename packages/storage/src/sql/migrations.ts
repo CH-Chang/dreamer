@@ -1,7 +1,7 @@
 import type { Entities, EntityName } from '@dreamer/core'
 import { uniqueRules } from '../unique'
 import type { SqlDriver } from './driver'
-import { columnsOf, schema, type ColumnType } from './schema'
+import { columnsOf, type ColumnType } from './schema'
 
 const sqlTypes: Record<ColumnType, string> = {
   text: 'TEXT NOT NULL',
@@ -19,22 +19,41 @@ const indexes: { [K in EntityName]?: (keyof Entities[K])[][] } = {
   artworks: [['dream_id'], ['user_id', 'kind', 'created_at'], ['url']],
   comments: [['dream_id'], ['user_id']],
   editLogs: [['dream_id']],
+  ties: [
+    ['user_id', 'follows', 'followed_at', 'id'],
+    ['other_id', 'follows', 'followed_at', 'id'],
+    ['user_id', 'follows', 'followed_by', 'followed_at', 'id'],
+    ['user_id', 'is_hidden', 'hidden_at', 'id'],
+  ],
+  conversations: [
+    ['user_id', 'box', 'last_at', 'id'],
+    ['user_id', 'box', 'unread'],
+  ],
+  messages: [['thread_id', 'created_at', 'id'], ['user_id', 'client_id'], ['url']],
+  reports: [['created_at', 'id'], ['user_id']],
 }
 
 const createIndex = (table: string, fields: readonly string[], type = 'INDEX') =>
   `CREATE ${type} IF NOT EXISTS "${table}_${fields.join('_')}" ON "${table}" (${fields.map((field) => `"${field}"`).join(', ')})`
 
-const initial = [
-  ...(Object.keys(schema) as EntityName[]).map((table) => {
+const createTables = (tables: EntityName[], extra: string[] = []) => [
+  ...tables.map((table) => {
     const definitions = Object.entries(columnsOf(table)).map(
       ([name, type]) => `"${name}" ${sqlTypes[type]}${name === 'id' ? ' PRIMARY KEY' : ''}`,
     )
     return `CREATE TABLE IF NOT EXISTS "${table}" (${definitions.join(', ')})`
   }),
-  'CREATE TABLE IF NOT EXISTS "nonces" ("id" TEXT NOT NULL PRIMARY KEY, "expires_at" REAL NOT NULL)',
-  ...uniqueRules.map(({ collection, fields }) => createIndex(collection, fields, 'UNIQUE INDEX')),
-  ...Object.entries(indexes).flatMap(([table, lists]) => lists.map((fields) => createIndex(table, fields))),
+  ...extra,
+  ...uniqueRules
+    .filter(({ collection }) => tables.includes(collection))
+    .map(({ collection, fields }) => createIndex(collection, fields, 'UNIQUE INDEX')),
+  ...tables.flatMap((table) => (indexes[table] ?? []).map((fields) => createIndex(table, fields))),
 ]
+
+const initial = createTables(
+  ['users', 'identities', 'dreams', 'categories', 'artworks', 'comments', 'editLogs', 'rateLimits', 'settings'],
+  ['CREATE TABLE IF NOT EXISTS "nonces" ("id" TEXT NOT NULL PRIMARY KEY, "expires_at" REAL NOT NULL)'],
+)
 
 const seedCounters = (format: string, unit: string) => `INSERT INTO "counters" ("id", "count", "expires_at")
 SELECT "kind" || ':' || "user_id" || ':' || strftime('${format}', "created_at", '+8 hours'), COUNT(*),
@@ -53,6 +72,7 @@ export const migrations: Record<string, readonly string[]> = {
     seedCounters('%Y-%m-%d', 'day'),
     seedCounters('%Y-%m', 'month'),
   ],
+  '0003_social': createTables(['ties', 'conversations', 'messages', 'reports']),
 }
 
 export async function migrate(driver: SqlDriver) {

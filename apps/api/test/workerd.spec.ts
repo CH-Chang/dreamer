@@ -1,0 +1,117 @@
+import { generateKeyPairSync } from 'node:crypto'
+import { readFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
+import { save, type User } from '@dreamer/core'
+import { createD1Driver, createSqlCounters, createSqlStore, type D1Client } from '@dreamer/storage/sql'
+import { afterAll, beforeAll, expect, it } from 'vitest'
+import { createTestHarness } from 'wrangler'
+import { createSessions } from '../src/auth'
+import { sign, type Session } from './harness'
+
+const pathOf = (path: string) => fileURLToPath(new URL(path, import.meta.url))
+const { privateKey } = generateKeyPairSync('rsa', {
+  modulusLength: 2048,
+  publicKeyEncoding: { type: 'spki', format: 'pem' },
+  privateKeyEncoding: { type: 'pkcs8', format: 'pem' },
+})
+const secret = 'workerd-only-secret-workerd-only-0'
+const origin = 'https://dreamer.test'
+const { assets: _, routes: __, d1_databases, ...config } = JSON.parse(readFileSync(pathOf('../wrangler.jsonc'), 'utf8'))
+
+const server = createTestHarness({
+  workers: [
+    {
+      config: {
+        ...config,
+        main: pathOf('../src/worker.ts'),
+        d1_databases: [{ ...d1_databases[0], migrations_dir: pathOf('../migrations') }],
+        vars: {
+          GOOGLE_CLIENT_IDS: 'client',
+          GCP_PROJECT_ID: 'dreamer-test',
+          PUBLIC_ORIGINS: origin,
+          SESSION_SECRET: secret,
+          GOOGLE_SERVICE_ACCOUNT: JSON.stringify({ client_email: 'reader@example.com', private_key: privateKey }),
+        },
+      },
+    },
+  ],
+})
+let base: URL
+let people: Session[]
+
+beforeAll(async () => {
+  base = (await server.listen()).url
+  const worker = server.getWorker<{ DB: D1Client }>()
+  await worker.applyD1Migrations('DB' as never)
+  const { DB } = (await worker.getEnv()) as unknown as { DB: D1Client }
+  const driver = createD1Driver(DB)
+  const sessions = createSessions(secret, createSqlCounters(driver), () => new Date())
+  const users = ['alice', 'bob'].map((handle): User => ({
+    id: `id-${handle}`,
+    email: '',
+    handle,
+    handle_changed_at: '',
+    name: handle,
+    avatar_url: '',
+    bio: '',
+    default_visibility: 'public',
+    role: 'user',
+    language: 'zh-TW',
+    ai_mode: 'system',
+    custom_gcp_project_id: '',
+    consented_at: 'now',
+    created_at: 'now',
+  }))
+  await createSqlStore(driver).commit(users.map((user) => save('users', user)))
+  people = await Promise.all(users.map(({ id }) => sessions.issue(id)))
+}, 120_000)
+
+afterAll(() => server.close())
+
+async function call<T>(session: Session, path: string, ...args: unknown[]): Promise<T> {
+  const body = JSON.stringify(args)
+  const response = await server.fetch(`/api/${path}`, { method: 'POST', headers: await sign(path, body, session), body })
+  if (!response.ok) throw new Error(`${path} responded with ${response.status}: ${await response.text()}`)
+  return (await response.json()) as T
+}
+
+async function connect(session: Session) {
+  const { ticket } = await call<{ ticket: string }>(session, 'realtime')
+  const url = new URL(`/api/realtime?ticket=${ticket}`, base)
+  url.protocol = 'ws:'
+  const socket = new WebSocket(url, { headers: { Origin: origin } } as unknown as string[])
+  const received: string[] = []
+  socket.addEventListener('message', ({ data }) => received.push(String(data)))
+  await new Promise((resolve, reject) => {
+    socket.addEventListener('open', resolve)
+    socket.addEventListener('error', reject)
+  })
+  return { socket, received }
+}
+
+it('writes to D1 and signals an open page, also after it slept', async () => {
+  const [alice, bob] = people
+  const { socket, received } = await connect(bob)
+  await call(alice, 'social/follow', 'bob')
+  await expect.poll(() => received).toEqual([JSON.stringify({ type: 'follow', handle: 'alice' })])
+  await call(bob, 'social/follow', 'alice')
+
+  await server.getWorker().evictDurableObject('INBOX' as never, { name: 'id-bob', webSockets: 'hibernate' })
+  received.length = 0
+  socket.send('ping')
+  await expect.poll(() => received).toEqual(['pong'])
+  received.length = 0
+  const send = (clientId: string) => call(alice, 'messages/send', { handle: 'bob', clientId, text: '嗨' })
+  await Promise.all([send('a'), send('b'), send('a')])
+  await expect.poll(() => received).toHaveLength(2)
+  expect(received[0]).toBe(JSON.stringify({ type: 'message', handle: 'alice' }))
+  expect(await call(bob, 'messages/conversations', 'open')).toMatchObject({ items: [{ state: 'open', unread: 2 }] })
+  expect(await call(bob, 'messages/unread')).toEqual({ open: 1, requests: 0 })
+
+  await call(alice, 'social/block', 'bob')
+  await expect(call(bob, 'messages/send', { handle: 'alice', clientId: 'c', text: '嗨' })).rejects.toThrow('409')
+
+  const closed = new Promise((resolve) => socket.addEventListener('close', resolve))
+  await call(bob, 'session/end-all')
+  await closed
+}, 60_000)

@@ -24,7 +24,10 @@ const targets = {
   pages() {
     const { routes, vars } = JSON.parse(readFileSync(resolve(api, 'wrangler.jsonc'), 'utf8'))
     // People may enter the address of any server here.
-    const headers = readFileSync(resolve(api, '_headers'), 'utf8').replace("connect-src 'self'", "connect-src 'self' https: http://localhost:* http://127.0.0.1:*")
+    const headers = readFileSync(resolve(api, '_headers'), 'utf8').replace(
+      "connect-src 'self'",
+      "connect-src 'self' https: wss: http://localhost:* ws://localhost:* http://127.0.0.1:* ws://127.0.0.1:*",
+    )
     build(
       {
         VITE_STANDALONE: 'true',

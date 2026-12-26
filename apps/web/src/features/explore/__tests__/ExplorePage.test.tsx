@@ -1,10 +1,11 @@
 import { DomainError } from '@dreamer/core'
-import { screen, waitFor, within } from '@testing-library/react'
+import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { Route, Routes, useNavigate } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { gateway } from '../../../stores/session'
 import { createLocalApp, renderAt } from '../../../test/local-app'
+import { changeRelation } from '../../social/relations'
 import ExplorePage from '../ExplorePage'
 
 function Back() {
@@ -49,6 +50,36 @@ describe('explore', () => {
     expect(screen.queryByRole('link', { name: '有漫畫 漫畫' })).not.toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: '影片' }))
     expect(screen.getByText('這裡還沒有夢')).toBeInTheDocument()
+  })
+
+  it('shows only the people one follows, and says how to begin', async () => {
+    const app = createLocalApp()
+    for (const name of ['bob', 'cat']) {
+      await app.register(name)
+      await app.dream(name, { title: `${name} 的夢` })
+    }
+    await app.signIn('ann')
+    openExplore()
+    const filter = screen.getByRole('button', { name: '關注中' })
+    await userEvent.click(filter)
+    expect(await screen.findByText(/還沒有關注任何人/)).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: '看看大家的夢' }))
+    expect(await screen.findByRole('link', { name: /cat 的夢/ })).toBeInTheDocument()
+    expect(filter).toHaveAttribute('aria-pressed', 'false')
+
+    await act(() => changeRelation('bob', { follows: false, followedBy: false, blocked: false }, 'follow'))
+    await userEvent.click(filter)
+    const tile = await screen.findByRole('link', { name: /bob 的夢/ })
+    expect(tile).toHaveAttribute('href', expect.stringContaining('following=1'))
+    expect(screen.queryByRole('link', { name: /cat 的夢/ })).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: '文字' }))
+    expect(filter).toHaveAttribute('aria-pressed', 'true')
+  })
+
+  it('offers visitors no filter for people they follow', async () => {
+    openExplore()
+    expect(await screen.findByRole('link', { name: /只有字/ })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: '關注中' })).not.toBeInTheDocument()
   })
 
   it('returns to the same place, filter and tile', async () => {

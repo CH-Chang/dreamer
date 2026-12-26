@@ -6,7 +6,13 @@ import { FilterChips } from './FilterChips'
 import { TileGrid } from './TileGrid'
 import { useGallery } from './use-gallery'
 
-export function Gallery({ author = '', empty }: { author?: string; empty: ReactNode }) {
+interface Props {
+  author?: string
+  filters?: ReactNode
+  empty: ReactNode
+}
+
+export function Gallery({ author = '', filters, empty }: Props) {
   const { items, kind, setKind, addressOf, endRef, loading, error, ended, loadMore } = useGallery(author)
   const isWaiting = !items.length && !ended && !error
   const tiles = useMemo(
@@ -21,7 +27,10 @@ export function Gallery({ author = '', empty }: { author?: string; empty: ReactN
 
   return (
     <div className="space-y-5">
-      <FilterChips value={kind} options={kinds} onChange={setKind} />
+      <div className="flex flex-wrap gap-2">
+        <FilterChips value={kind} options={kinds} onChange={setKind} />
+        {filters}
+      </div>
       <TileGrid label="公開的夢" placeKey={`gallery ${author}`} tiles={isWaiting ? undefined : tiles} />
       <div ref={endRef} role="status" className="tile-tail">
         {loading && (

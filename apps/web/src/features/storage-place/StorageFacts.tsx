@@ -9,6 +9,7 @@ const facts = [
 const serverFacts = [
   '每個檔案會分享給夢貘的服務帳號讀取，作品才能在夢貘裡顯示。',
   '公開的夢如果作品都遺失了，會自動改為私人。',
+  '私訊傳出的檔案放在「私訊」子資料夾，刪除後雙方都會看到檔案已遺失。',
 ]
 
 export function StorageFacts() {

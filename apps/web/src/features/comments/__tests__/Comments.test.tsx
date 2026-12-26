@@ -1,7 +1,8 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it } from 'vitest'
-import type { AuthoredDream } from '@dreamer/core'
+import { save, type AuthoredDream } from '@dreamer/core'
+import { gateway, useSession } from '../../../stores/session'
 import { createLocalApp, renderAt } from '../../../test/local-app'
 import { Comments } from '../Comments'
 
@@ -57,6 +58,34 @@ describe('comments', () => {
     const dialog = screen.getByRole('alertdialog', { name: '刪除留言' })
     await userEvent.click(within(dialog).getByRole('button', { name: '刪除' }))
     await waitFor(() => expect(screen.queryByText('我的')).not.toBeInTheDocument())
+  })
+
+  it('reports the comment, not its author', async () => {
+    await comment('bob', '別人的')
+    renderAt('/', <Comments dream={dream} />)
+    await userEvent.click(await screen.findByRole('button', { name: 'bob 的更多選項' }))
+    await userEvent.click(screen.getByRole('button', { name: '檢舉留言' }))
+    const dialog = screen.getByRole('dialog', { name: '檢舉 bob 的留言' })
+    await userEvent.click(within(dialog).getByRole('radio', { name: '騷擾或霸凌' }))
+    await userEvent.click(within(dialog).getByRole('button', { name: '送出檢舉' }))
+    expect(await within(dialog).findByText('謝謝你的檢舉，管理員會查看。')).toBeInTheDocument()
+    const { user } = useSession.getState()
+    await app.store.commit([save('users', { ...user!, role: 'admin' })])
+    const { items } = await gateway().social.reports()
+    expect(items).toMatchObject([{ type: 'comment', comment: { text: '別人的', dreamId: dream.id } }])
+  })
+
+  it('hides the comments of a person once blocked', async () => {
+    dream = await app.as('ann').dreams.get((await app.dream('ann')).id)
+    await comment('bob', '別人的')
+    await comment('ann', '我的')
+    renderAt('/', <Comments dream={dream} />)
+    await userEvent.click(await screen.findByRole('button', { name: 'bob 的更多選項' }))
+    expect(screen.queryByRole('button', { name: 'ann 的更多選項' })).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: '封鎖' }))
+    await userEvent.click(screen.getByRole('button', { name: '封鎖' }))
+    await waitFor(() => expect(screen.queryByText('別人的')).not.toBeInTheDocument())
+    expect(screen.getByText('我的')).toBeInTheDocument()
   })
 
   it('keeps the place of a comment whose author has left', async () => {

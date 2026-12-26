@@ -1,4 +1,5 @@
 import { isNative } from './native'
+import { takeMicrophone } from './microphone-use'
 import { NativeRecognition } from './native/speech-recognition'
 
 const findRecognition = () =>
@@ -12,10 +13,9 @@ interface SpeechServiceCallbacks {
 }
 
 export class SpeechService {
-  private static active: SpeechService | null = null
-
   private recognition: any | null = null
   private callbacks: SpeechServiceCallbacks
+  private releaseMicrophone?: () => void
 
   static get isSupported(): boolean {
     return !!findRecognition()
@@ -29,7 +29,7 @@ export class SpeechService {
     const SpeechRecognition = findRecognition()
     if (!SpeechRecognition) return
 
-    SpeechService.active?.stop()
+    this.releaseMicrophone = takeMicrophone(() => this.stop())
     const recognition: any = new SpeechRecognition()
     recognition.lang = 'zh-TW'
     recognition.continuous = true
@@ -63,7 +63,6 @@ export class SpeechService {
     }
 
     this.recognition = recognition
-    SpeechService.active = this
     this.listen()
   }
 
@@ -71,7 +70,7 @@ export class SpeechService {
     const recognition = this.recognition
     if (!recognition) return
     this.recognition = null
-    SpeechService.active = null
+    this.releaseMicrophone?.()
     recognition.stop()
     this.callbacks.onEnd?.()
   }

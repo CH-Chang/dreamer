@@ -95,11 +95,12 @@ export function createArtworkUsecases(dependencies: Dependencies) {
   }
 
   const isUsedByOthers = async (url: string, viewer: Viewer) => {
-    const [artworks, users] = await Promise.all([
+    const [artworks, users, messages] = await Promise.all([
       store.artworks.find({ where: { url } }),
       store.users.keys({ where: { avatar_url: url } }),
+      store.messages.find({ where: { url } }),
     ])
-    return artworks.some(({ user_id }) => user_id !== viewer) || users.some((id) => id !== viewer)
+    return [...artworks, ...messages].some(({ user_id }) => user_id !== viewer) || users.some((id) => id !== viewer)
   }
 
   const requireLost = async (viewer: Viewer, id: string): Promise<Artwork> => {

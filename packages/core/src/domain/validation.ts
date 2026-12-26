@@ -1,9 +1,26 @@
-import type { AiMode, ArtworkKind, DreamKind, Language, ModelKind, Visibility } from './entities'
+import type {
+  AiMode,
+  ArtworkKind,
+  AttachmentKind,
+  DreamKind,
+  Language,
+  ModelKind,
+  ReportReason,
+  ReportType,
+  Visibility,
+} from './entities'
 import { DomainError } from './errors'
 import { isHandle, normalizeHandle } from './handles'
 
 export const MAX_TEXT_LENGTH = 50_000
 export const MAX_BIO_LENGTH = 160
+export const MAX_MESSAGE_LENGTH = 2_000
+export const MAX_REPORT_NOTE_LENGTH = 500
+export const MAX_ATTACHMENT_SIZE: Record<AttachmentKind, number> = {
+  image: 20 * 1024 ** 2,
+  video: 100 * 1024 ** 2,
+  audio: 25 * 1024 ** 2,
+}
 
 const invalid = (message: string) => new DomainError('invalid', message)
 
@@ -26,6 +43,9 @@ export const isModelKind = isOneOf<ModelKind>('text', 'comic', 'video')
 export const isDreamKind = isOneOf<DreamKind>('night', 'nap')
 export const isLanguage = isOneOf<Language>('zh-TW', 'en-US', 'zh-CN')
 export const isVisibility = isOneOf<Visibility>('public', 'private')
+export const isAttachmentKind = isOneOf<AttachmentKind>('image', 'video', 'audio')
+export const isReportType = isOneOf<ReportType>('user', 'message', 'comment')
+export const isReportReason = isOneOf<ReportReason>('spam', 'harassment', 'sexual', 'illegal', 'other')
 export const isGcpProject = matches(/^[a-z][a-z0-9-]{4,28}[a-z0-9]$/)
 export const isDriveUrl = matches(/^drive:\/\/[\w-]+$/)
 export const isAvatarUrl = (value: unknown): value is string =>

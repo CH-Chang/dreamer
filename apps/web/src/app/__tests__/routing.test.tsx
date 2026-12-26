@@ -9,6 +9,7 @@ import { App } from '../App'
 
 vi.mock('../google-access', () => ({ prepareGoogle: () => new Promise(() => {}) }))
 vi.mock('../server-gateway', () => ({ endServerSession: async () => {}, restoreServerSession: async () => {} }))
+vi.mock('../realtime', () => ({ startRealtime: () => () => {} }))
 
 const open = (path: string) => renderAt(path, <App />)
 
@@ -63,6 +64,15 @@ describe('routing', () => {
     expect(await screen.findByRole('link', { name: /鮑伯的夢/ })).toBeInTheDocument()
   })
 
+  it('opens the people an author follows, and no other list', async () => {
+    await app.register('bob')
+    const { unmount } = open('/@bob/following')
+    expect(await heading('關注中')).toBeInTheDocument()
+    unmount()
+    const { router } = open('/@bob/enemies')
+    await waitFor(() => expect(router.state.location.pathname).toBe('/'))
+  })
+
   it.each([
     ['/explore', 'explore'],
     ['/@bob', 'explore'],
@@ -73,7 +83,7 @@ describe('routing', () => {
   })
 
   it.each([
-    [true, ['日曆', '探索', '夢境', '我的']],
+    [true, ['日曆', '探索', '夢境', '訊息', '我的']],
     [false, ['探索', '夢境', '登入']],
   ])('offers the main pages when signed in is %s', async (isSignedIn, names) => {
     if (isSignedIn) await app.signIn('ann')
@@ -104,7 +114,7 @@ describe('routing', () => {
       expect(links.map(({ textContent }) => textContent)).toEqual(['日曆', '搜尋', '我的'])
     })
 
-    it.each(['/explore', '/feed', '/@ann', '/admin'])('has no page at %s', async (path) => {
+    it.each(['/explore', '/feed', '/@ann', '/admin', '/messages', '/messages/bob'])('has no page at %s', async (path) => {
       await app.signIn('ann')
       const { router } = open(path)
       expect(await heading(/年/)).toBeInTheDocument()

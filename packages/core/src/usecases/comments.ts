@@ -7,6 +7,8 @@ import {
   forbidden,
   notFound,
   readAuthors,
+  readHiddenIds,
+  readTie,
   requireUser,
   requireViewableDream,
   requireViewer,
@@ -31,10 +33,11 @@ export interface CommentView extends Omit<Comment, 'user_id' | 'mentions'> {
 const TYPED_MENTION = /(?<![\w.@])@([a-z][a-z0-9_]{2,19})(?![\w@])/gi
 const STORED_MENTION = /@\{(\d+)\}/g
 
-async function storeMentions(store: Store, text: string): Promise<Pick<Comment, 'content' | 'mentions'>> {
+async function storeMentions(store: Store, author: string, text: string): Promise<Pick<Comment, 'content' | 'mentions'>> {
   const handles = new Set(Array.from(text.matchAll(TYPED_MENTION), ([, handle]) => handle.toLowerCase()))
   if (!handles.size) return { content: text, mentions: [] }
-  const users = await store.users.find({ where: { handle: [...handles] } })
+  const without = { field: 'id', values: await readHiddenIds(store, author) } as const
+  const users = await store.users.find({ where: { handle: [...handles] }, without })
   const positions = new Map(users.map(({ handle }, index) => [handle, index]))
   const content = text.replace(TYPED_MENTION, (typed, handle: string) => {
     const position = positions.get(handle.toLowerCase())
@@ -76,11 +79,14 @@ export function createCommentUsecases({ store, createId, now }: Dependencies) {
   return {
     async list(viewer: Viewer, dreamId: string): Promise<CommentView[]> {
       await requireViewableDream(store, viewer, dreamId)
-      const comments = await store.comments.find({
-        where: { dream_id: dreamId },
-        orderBy: { field: 'created_at', direction: 'asc' },
-      })
-      const answered = new Set(comments.map(({ parent_id }) => parent_id))
+      const [found, hiddenIds] = await Promise.all([
+        store.comments.find({ where: { dream_id: dreamId }, orderBy: { field: 'created_at', direction: 'asc' } }),
+        readHiddenIds(store, viewer),
+      ])
+      const comments = found.map((comment) =>
+        hiddenIds.includes(comment.user_id) ? { ...comment, user_id: '', content: '', mentions: [] } : comment,
+      )
+      const answered = new Set(comments.filter(({ user_id }) => user_id).map(({ parent_id }) => parent_id))
       return viewComments(store, viewer, comments.filter(({ id, user_id }) => user_id || answered.has(id)))
     },
 
@@ -89,7 +95,8 @@ export function createCommentUsecases({ store, createId, now }: Dependencies) {
       const { target_type, target_id } = input
       const dream = await requireTargetDream(viewer, target_type, target_id)
       const parent = input.parent_id ? await store.comments.get(input.parent_id) : null
-      if (input.parent_id && (parent?.target_type !== target_type || parent.target_id !== target_id)) {
+      const isHidden = parent !== null && (await readTie(store, user_id, parent.user_id))?.is_hidden
+      if (isHidden || (input.parent_id && (parent?.target_type !== target_type || parent.target_id !== target_id))) {
         throw new DomainError('invalid', '找不到要回覆的留言')
       }
       const time = now().toISOString()
@@ -99,7 +106,7 @@ export function createCommentUsecases({ store, createId, now }: Dependencies) {
         target_type,
         target_id,
         user_id,
-        ...(await storeMentions(store, requireText(input.content, '留言'))),
+        ...(await storeMentions(store, user_id, requireText(input.content, '留言'))),
         parent_id: parent && (parent.parent_id ?? parent.id),
         created_at: time,
         updated_at: time,
@@ -114,7 +121,7 @@ export function createCommentUsecases({ store, createId, now }: Dependencies) {
       if (comment.user_id !== userId) throw forbidden()
       const updated = {
         ...comment,
-        ...(await storeMentions(store, requireText(content, '留言'))),
+        ...(await storeMentions(store, userId, requireText(content, '留言'))),
         updated_at: now().toISOString(),
       }
       await store.commit([save('comments', updated)])

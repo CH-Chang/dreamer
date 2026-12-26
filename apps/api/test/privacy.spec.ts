@@ -21,6 +21,10 @@ it('shows no email or user id of another person in any answer', async () => {
   const { id: commentId } = await call<{ id: string }>('comments/create', [comment], alice)
   await call('comments/create', [comment], bob)
 
+  await call('social/follow', ['alice'], bob)
+  await call('social/follow', ['bob'], alice)
+  const { id: messageId } = await call<{ id: string }>('messages/send', [{ handle: 'bob', clientId: 'c1', text: '嗨' }], alice)
+
   const reads: Reads = {
     users: { author: ['alice'], isHandleFree: ['alice'], profile: [], listIdentities: [], exportData: [] },
     dreams: {
@@ -36,6 +40,8 @@ it('shows no email or user id of another person in any answer', async () => {
     comments: { list: [open.id] },
     rateLimits: { list: [], listSite: [] },
     models: { list: [] },
+    social: { followers: ['bob'], following: ['bob'], friends: [], blocked: [], reports: [] },
+    messages: { conversations: ['open'], open: ['alice'], list: ['alice'], unread: [] },
   }
   const requests = Object.entries(reads).flatMap(([group, methods]) =>
     Object.entries(methods).map(([method, args]): [string, unknown[]] => [`${group}/${method}`, args]),
@@ -48,6 +54,8 @@ it('shows no email or user id of another person in any answer', async () => {
     ['artworks/restore', [artwork.id]],
     ['artworks/delete', [artwork.id]],
     ['users/update', [{ handle: 'alice' }]],
+    ['messages/read', ['alice', messageId]],
+    ['messages/unsend', [messageId]],
     ['users/deleteAccount', ['alice']],
   )
   const own = new Set(['users/profile', 'users/listIdentities', 'users/exportData'])

@@ -26,7 +26,7 @@ test('refuses a taken handle at registration and keeps the chosen one', async ({
 test('sends signed-in people from the landing page to the calendar', async ({ signedInPage: page }) => {
   await page.goto('/')
   await expect(page).toHaveURL(/\/calendar$/)
-  await expect(page.getByRole('navigation', { name: '主選單' }).getByRole('link')).toHaveText(['日曆', '探索', '夢境', '我的'])
+  await expect(page.getByRole('navigation', { name: '主選單' }).getByRole('link')).toHaveText(['日曆', '探索', '夢境', '訊息', '我的'])
 })
 
 test('shows an author page without private dreams or email', async ({ signedInPage: page, member, newMember, phrase }) => {

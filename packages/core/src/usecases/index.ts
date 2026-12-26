@@ -4,8 +4,10 @@ import { createCategoryUsecases } from './categories'
 import { createCommentUsecases } from './comments'
 import type { Dependencies, Viewer } from './context'
 import { createDreamUsecases } from './dreams'
+import { createMessageUsecases } from './messages'
 import { createModelUsecases } from './models'
 import { createRateLimitUsecases } from './rate-limits'
+import { createSocialUsecases } from './social'
 import { createUserUsecases } from './users'
 
 export const createUsecases = (dependencies: Dependencies) => ({
@@ -16,6 +18,8 @@ export const createUsecases = (dependencies: Dependencies) => ({
   comments: createCommentUsecases(dependencies),
   rateLimits: createRateLimitUsecases(dependencies),
   models: createModelUsecases(dependencies),
+  social: createSocialUsecases(dependencies),
+  messages: createMessageUsecases(dependencies),
 })
 
 export type Usecases = ReturnType<typeof createUsecases>
@@ -50,6 +54,8 @@ export function createGateway(call: (group: string, method: string, args: unknow
     comments: group('comments'),
     rateLimits: group('rateLimits'),
     models: group('models'),
+    social: group('social'),
+    messages: group('messages'),
   } as Gateway
 }
 
@@ -62,13 +68,18 @@ export const createLocalGateway = (usecases: Usecases, viewer: Viewer): Gateway 
     return methods[method](viewer, ...args)
   })
 
-export type { AccountData } from './account'
+export type { AccountData, SavedConversation } from './account'
 export type { ArtworkInput, ArtworkView } from './artworks'
 export type { CategoryInput, CategoryPatch, CategoryView } from './categories'
 export type { CommentInput, CommentView } from './comments'
-export type { Dependencies, PublicAuthor, Viewer } from './context'
-export type { AuthoredDream, DreamInput, DreamPatch, DreamView, FeedItem, FeedPage } from './dreams'
+export type { Dependencies, PublicAuthor, Signal, Viewer } from './context'
+export type { AuthoredDream, DreamInput, DreamPatch, DreamView, FeedItem, FeedOptions, FeedPage } from './dreams'
+export type { ConversationView, MessageBox, MessageInput, UnreadCounts } from './messages'
 export type { ModelChoices } from './models'
 export type { SiteUsage, Usage } from './quotas'
 export type { ArtworkLimit, RateLimitInput, SiteLimitInput } from './rate-limits'
+export type { Page } from './paging'
+export type { PersonView, Relation } from './people'
+export type { ReportInput, ReportView } from './social'
+export type { MessageView } from './threads'
 export type { Author, IdentityView, SignInInput, UserPatch } from './users'

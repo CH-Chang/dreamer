@@ -4,6 +4,7 @@ import { onAccountChange } from '../stores/session'
 import { useStoragePlace } from '../stores/storage-place'
 import { drive, DRIVE_FILES, sendJson } from './drive-request'
 
+export type Subfolder = ArtworkKind | 'message'
 export type FolderLayout = 'together' | 'split'
 
 export interface FolderChoice {
@@ -30,7 +31,7 @@ export const defaultChoice: FolderChoice = { name: '夢貘', layout: 'together' 
 
 const FOLDER_TYPE = 'application/vnd.google-apps.folder'
 const FIELDS = 'id,name,webViewLink,trashed,appProperties'
-const subfolderNames: Record<ArtworkKind, string> = { comic: '漫畫', video: '影片' }
+const subfolderNames: Record<Subfolder, string> = { comic: '漫畫', video: '影片', message: '私訊' }
 
 // Drive can list a new folder late, so the one in use is remembered.
 let known: MediaFolder | null = null
@@ -110,7 +111,7 @@ async function findOrCreate(): Promise<MediaFolder> {
   return unmarked ? updateFolder(unmarked.id, { appProperties }) : createFolder(defaultChoice.name, appProperties)
 }
 
-async function findSubfolder(home: string, kind: ArtworkKind): Promise<string> {
+async function findSubfolder(home: string, kind: Subfolder): Promise<string> {
   const [found] = await search(marked('dreamer', kind), marked('home', home), 'trashed=false')
   if (found) return found.id
   return (await create({ name: subfolderNames[kind], parents: [home], appProperties: { dreamer: kind, home } })).id
@@ -125,10 +126,10 @@ function inTurn<T>(work: () => Promise<T>): Promise<T> {
   return next
 }
 
-export const findUploadFolder = (kind?: ArtworkKind) =>
+export const findUploadFolder = (kind?: Subfolder) =>
   inTurn(async () => {
     const { id, layout } = await findOrCreate()
-    return kind && layout === 'split' ? findSubfolder(id, kind) : id
+    return kind === 'message' || (kind && layout === 'split') ? findSubfolder(id, kind) : id
   })
 
 export const saveFirstChoice = ({ name, layout }: FolderChoice) =>

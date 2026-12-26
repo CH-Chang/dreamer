@@ -1,4 +1,4 @@
-import { MAX_TEXT_LENGTH, type Gateway } from '@dreamer/core'
+import { MAX_MESSAGE_LENGTH, MAX_REPORT_NOTE_LENGTH, MAX_TEXT_LENGTH, type Gateway } from '@dreamer/core'
 import { z } from 'zod'
 
 type Schemas = {
@@ -25,6 +25,19 @@ const dreamFields = z.object({
 })
 
 const category = z.object({ name: text, color: text, icon: text })
+
+const cursor = id.nullish()
+const side = z.number().int().positive().max(100_000).optional()
+
+const attachment = z.object({
+  kind: z.enum(['image', 'video', 'audio']),
+  url: id,
+  name: z.string().max(200),
+  size: z.number().nonnegative(),
+  width: side,
+  height: side,
+  seconds: z.number().nonnegative().max(86_400).optional(),
+})
 
 const modelOptions = z.partialRecord(z.enum(['size', 'ratio', 'seconds', 'resolution', 'sound']), z.string().max(20))
 
@@ -55,8 +68,8 @@ const procedures: Schemas = {
     listMonth: z.tuple([z.number().int(), z.number().int()]),
     listAll: z.tuple([]),
     get: z.tuple([id]),
-    feed: z.tuple([id.nullish()]),
-    listPublic: z.tuple([handle, id.nullish()]),
+    feed: z.tuple([cursor, z.object({ following: z.boolean().optional() }).optional()]),
+    listPublic: z.tuple([handle, cursor]),
     create: z.tuple([dreamFields.partial().extend({ date: text, description: text })]),
     update: z.tuple([id, dreamFields.partial()]),
     delete: z.tuple([id]),
@@ -105,6 +118,40 @@ const procedures: Schemas = {
   models: {
     list: z.tuple([]),
     save: z.tuple([z.enum(['text', 'comic', 'video']), z.object({ model: id, options: modelOptions })]),
+  },
+  social: {
+    follow: z.tuple([handle]),
+    unfollow: z.tuple([handle]),
+    block: z.tuple([handle]),
+    unblock: z.tuple([handle]),
+    followers: z.tuple([handle, cursor]),
+    following: z.tuple([handle, cursor]),
+    friends: z.tuple([cursor]),
+    blocked: z.tuple([cursor]),
+    report: z.tuple([
+      z.object({
+        type: z.enum(['user', 'message', 'comment']),
+        target: id,
+        reason: z.enum(['spam', 'harassment', 'sexual', 'illegal', 'other']),
+        note: z.string().max(MAX_REPORT_NOTE_LENGTH),
+      }),
+    ]),
+    reports: z.tuple([cursor]),
+    resolveReport: z.tuple([id]),
+  },
+  messages: {
+    conversations: z.tuple([z.enum(['open', 'requests']), cursor]),
+    open: z.tuple([handle]),
+    list: z.tuple([handle, cursor]),
+    send: z.tuple([
+      z.object({ handle, clientId: id, text: z.string().max(MAX_MESSAGE_LENGTH), attachment: attachment.nullish() }),
+    ]),
+    accept: z.tuple([handle]),
+    decline: z.tuple([handle]),
+    read: z.tuple([handle, id]),
+    unread: z.tuple([]),
+    unsend: z.tuple([id]),
+    clear: z.tuple([handle]),
   },
 }
 

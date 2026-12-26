@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigationType } from 'react-router-dom'
+import { viewerId } from '../../stores/session'
 import {
+  FOLLOWING,
   isOfKind,
   loadMorePublicDreams,
   noDreams,
@@ -17,6 +19,9 @@ export const kinds: { value: MediaKind; label: string }[] = [
 
 export const readKind = (params: URLSearchParams) =>
   kinds.find(({ value }) => value === params.get('kind'))?.value
+
+export const readAuthor = (params: URLSearchParams) =>
+  params.get('author') ?? (params.has('following') && viewerId() ? FOLLOWING : '')
 
 interface Options {
   author: string

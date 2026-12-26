@@ -1,6 +1,5 @@
 import { fitChanges } from '../domain/edit-log'
 import type { Dream, EditLog } from '../domain/entities'
-import { DomainError } from '../domain/errors'
 import {
   applyPatch,
   isDreamKind,
@@ -16,9 +15,9 @@ import {
 import { remove, save } from '../ports/store'
 import { toArtworkView, type ArtworkView } from './artworks'
 import {
-  findByHandle,
   notFound,
   readAuthors,
+  readHiddenIds,
   requireOwnDream,
   requireUser,
   requireViewableDream,
@@ -27,6 +26,8 @@ import {
   type PublicAuthor,
   type Viewer,
 } from './context'
+import { findPage, type Page } from './paging'
+import { findPerson } from './people'
 
 type EditableFields = Pick<Dream, 'kind' | 'title' | 'title_candidates' | 'description' | 'tags' | 'visibility'>
 
@@ -47,12 +48,14 @@ export interface FeedItem extends AuthoredDream {
   comment_count: number
 }
 
-export interface FeedPage {
-  items: FeedItem[]
-  nextCursor: string | null
+export type FeedPage = Page<FeedItem>
+
+export interface FeedOptions {
+  following?: boolean
 }
 
 const FEED_PAGE_SIZE = 10
+const MAX_FEED_SOURCES = 1_000
 
 export const toDreamView = ({ user_id, ...rest }: Dream, viewer: Viewer): DreamView => ({
   ...rest,
@@ -84,28 +87,17 @@ const compare = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0)
 
 const byTime = (a: Dream, b: Dream) => compare(a.date, b.date) || compare(a.created_at, b.created_at)
 
-function parseCursor(cursor: string) {
-  const [value, key] = cursor.split('|')
-  if (!value || !key) throw new DomainError('invalid', '分頁位置不正確')
-  return { value, key }
-}
-
 export function createDreamUsecases({ store, createId, now }: Dependencies) {
   const listPage = async (
     viewer: Viewer,
-    where: Pick<Dream, 'visibility'> & Partial<Pick<Dream, 'user_id'>>,
+    user_id: string | string[] | undefined,
+    hiddenIds: string[],
     cursor?: string | null,
   ): Promise<FeedPage> => {
-    const rows = await store.dreams.find({
-      where,
-      orderBy: { field: 'created_at', direction: 'desc' },
-      after: cursor ? parseCursor(cursor) : undefined,
-      limit: FEED_PAGE_SIZE + 1,
-    })
-    if (!rows.length) return { items: [], nextCursor: null }
-
-    const dreams = rows.slice(0, FEED_PAGE_SIZE)
-    const last = dreams[dreams.length - 1]
+    const without = { field: 'user_id', values: hiddenIds } as const
+    const where = { visibility: 'public', user_id } as const
+    const { items: dreams, nextCursor } = await findPage(store.dreams, { where, without }, 'created_at', FEED_PAGE_SIZE, cursor)
+    if (!dreams.length) return { items: [], nextCursor }
     const dream_id = dreams.map((dream) => dream.id)
     const [authors, artworks, commentCounts] = await Promise.all([
       readAuthors(store, dreams.map((dream) => dream.user_id)),
@@ -114,7 +106,7 @@ export function createDreamUsecases({ store, createId, now }: Dependencies) {
         orderBy: { field: 'created_at', direction: 'desc' },
       }),
       // Comments cleared by a deleted account have an empty user_id.
-      store.comments.countBy('dream_id', { where: { dream_id }, range: { field: 'user_id', from: ' ' } }),
+      store.comments.countBy('dream_id', { where: { dream_id }, range: { field: 'user_id', from: ' ' }, without }),
     ])
     const time = now()
     return {
@@ -126,7 +118,7 @@ export function createDreamUsecases({ store, createId, now }: Dependencies) {
           .map((artwork) => toArtworkView(artwork, viewer, time)),
         comment_count: commentCounts.get(dream.id) ?? 0,
       })),
-      nextCursor: rows.length > FEED_PAGE_SIZE ? `${last.created_at}|${last.id}` : null,
+      nextCursor,
     }
   }
 
@@ -152,13 +144,20 @@ export function createDreamUsecases({ store, createId, now }: Dependencies) {
       return { ...toDreamView(dream, viewer), author: authors.get(dream.user_id) ?? null }
     },
 
-    feed: (viewer: Viewer, cursor?: string | null): Promise<FeedPage> =>
-      listPage(viewer, { visibility: 'public' }, cursor),
+    async feed(viewer: Viewer, cursor?: string | null, { following }: FeedOptions = {}): Promise<FeedPage> {
+      if (!following) return listPage(viewer, undefined, await readHiddenIds(store, viewer), cursor)
+      const followed = await store.ties.find({
+        where: { user_id: requireViewer(viewer), follows: true },
+        orderBy: { field: 'followed_at', direction: 'desc' },
+        limit: MAX_FEED_SOURCES,
+      })
+      return listPage(viewer, followed.map(({ other_id }) => other_id), await readHiddenIds(store, viewer), cursor)
+    },
 
     async listPublic(viewer: Viewer, handle: string, cursor?: string | null): Promise<FeedPage> {
-      const author = await findByHandle(store, handle)
-      if (!author) return { items: [], nextCursor: null }
-      return listPage(viewer, { visibility: 'public', user_id: author.id }, cursor)
+      const found = await findPerson(store, viewer, handle)
+      if (!found || found.tie?.is_hidden) return { items: [], nextCursor: null }
+      return listPage(viewer, found.user.id, await readHiddenIds(store, viewer), cursor)
     },
 
     async create(viewer: Viewer, input: DreamInput): Promise<DreamView> {

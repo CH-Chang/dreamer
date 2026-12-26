@@ -16,8 +16,8 @@ function authorsOf(items: FeedItem[]) {
   return [...authors.values()]
 }
 
-export function People() {
-  const { items } = usePublicDreamsStore((lists) => lists['']) ?? noDreams
+export function People({ author }: { author: string }) {
+  const { items } = usePublicDreamsStore((lists) => lists[author]) ?? noDreams
   const people = useMemo(() => authorsOf(items), [items])
 
   return (

@@ -75,7 +75,11 @@ Android 的 WebView 沒有可用的 Web Speech API，因此 App 由 `SpeechPlugi
 - 每說完一段就重新開始聆聽，直到按下停止。App 進入背景時立即停止，已辨識的文字會保留。
 - 手機沒有語音服務時不顯示麥克風按鈕，也不會詢問權限。
 
-在 Play 管理中心填寫資料安全性時，需說明 App 會使用麥克風，並由系統的語音服務處理聲音。
+私訊的錄音使用 WebView 的 `MediaRecorder`。Capacitor 在網頁要求麥克風時會同時要求 `RECORD_AUDIO` 與 `MODIFY_AUDIO_SETTINGS`，缺少任何一個都會拒絕，因此兩者都要寫在 `AndroidManifest.xml`。`MODIFY_AUDIO_SETTINGS` 不會詢問使用者。語音輸入與錄音由 `platform/microphone-use.ts` 輪流使用麥克風。
+
+錄音優先存成 AAC，瀏覽器不支援時改用 WebM Opus。較舊的 Safari 可能無法播放 WebM，會改為提供下載。
+
+在 Play 管理中心填寫資料安全性時，需說明 App 會使用麥克風，語音輸入由系統的語音服務處理聲音，私訊的錄音會上傳到使用者的 Google Drive。
 
 iOS 需要另寫 Swift 版的 `SpeechPlugin`，並在 `Info.plist` 加入 `NSMicrophoneUsageDescription` 和 `NSSpeechRecognitionUsageDescription`。
 

@@ -1,0 +1,521 @@
+@layer components {
+  .mail {
+    position: relative;
+    top: var(--view-top, 0);
+    display: grid;
+    grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+    height: var(--view-height, 100dvh);
+    padding-top: env(safe-area-inset-top, 0px);
+    padding-bottom: var(--dock);
+
+    @media (width >= 48rem) {
+      grid-template-columns: clamp(16rem, 28%, 25rem) minmax(0, 1fr);
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+    }
+  }
+
+  .mail-list {
+    display: grid;
+    align-content: start;
+    gap: 1rem;
+    min-width: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 1rem 1.25rem 1.5rem max(1.25rem, env(safe-area-inset-left));
+
+    @media (width >= 48rem) {
+      border-right: 1px solid rgb(241 235 220 / 0.12);
+    }
+  }
+
+  .mail[data-open] > .mail-list, .mail-none {
+    @media (width < 48rem) {
+      display: none;
+    }
+  }
+
+  .mail-none {
+    place-self: center;
+    color: var(--color-fore-faint);
+    font-family: var(--font-whisper);
+  }
+
+  .mail-row {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0.75rem;
+    min-height: 4rem;
+    margin-inline: -0.625rem;
+    padding: 0.5rem 0.625rem;
+    border-radius: var(--radius-control);
+    transition: background-color 0.18s;
+  }
+
+  .mail-row[aria-current] {
+    background: rgb(240 207 133 / 0.13);
+  }
+
+  .mail-row-text {
+    display: grid;
+    line-height: 1.5;
+  }
+
+  .mail-row-text > * {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .mail-row-text > strong {
+    font-weight: 500;
+  }
+
+  .mail-row-text > span {
+    font-size: 0.875rem;
+    color: var(--color-fore-dim);
+  }
+
+  .mail-row-text > [data-unread] {
+    color: var(--color-fore);
+  }
+
+  .mail-row-side {
+    display: grid;
+    justify-items: end;
+    gap: 0.125rem;
+    align-self: start;
+    padding-top: 0.25rem;
+    font-size: var(--text-label);
+    color: var(--color-fore-faint);
+  }
+
+  .unread-mark {
+    display: inline-grid;
+    place-items: center;
+    min-width: 1.25rem;
+    height: 1.25rem;
+    padding-inline: 0.3125rem;
+    border-radius: 0.625rem;
+    background: var(--color-accent);
+    color: var(--color-on-accent);
+    font: 500 0.75rem/1 var(--font-sans);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .mail-open {
+    position: relative;
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    min-width: 0;
+    min-height: 0;
+  }
+
+  .mail-head {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    min-height: 3.5rem;
+    padding: 0.25rem 1rem;
+    border-bottom: 1px solid rgb(241 235 220 / 0.12);
+  }
+
+  .mail-name {
+    flex: 1;
+    min-width: 0;
+    font-size: 1.0625rem;
+  }
+
+  .mail-name > a {
+    display: inline-flex;
+    align-items: center;
+    max-width: 100%;
+    min-height: var(--touch);
+    overflow-wrap: anywhere;
+  }
+
+  .mail-thread {
+    position: relative;
+    display: grid;
+    min-height: 0;
+  }
+
+  .mail-scroll {
+    display: flex;
+    flex-direction: column-reverse;
+    min-height: 0;
+    overflow: hidden auto;
+    overflow-anchor: none;
+    overscroll-behavior: contain;
+    padding: 1rem;
+  }
+
+  .mail-scroll:focus-visible {
+    outline-offset: -2px;
+  }
+
+  .mail-scroll > div {
+    width: 100%;
+    max-width: 56rem;
+    margin-inline: auto;
+  }
+
+  .mail-news {
+    position: absolute;
+    bottom: 0.75rem;
+    left: 50%;
+    translate: -50%;
+  }
+
+  .messages {
+    display: grid;
+    gap: 0.625rem;
+  }
+
+  .message-day {
+    justify-self: center;
+    padding-block: 0.75rem 0.25rem;
+    font-size: var(--text-label);
+    color: var(--color-fore-dim);
+  }
+
+  .message {
+    display: grid;
+    grid-template-columns: minmax(0, auto) auto;
+    justify-content: start;
+    align-items: center;
+    max-width: min(88%, 34rem);
+  }
+
+  .message[data-mine] {
+    justify-self: end;
+    justify-content: end;
+  }
+
+  .message[data-mine] > .message-bubble {
+    order: 1;
+    border-radius: 14px 14px 4px 14px;
+    background: #2a2a26;
+  }
+
+  .message[data-mine] > .message-meta {
+    order: 2;
+    grid-column: 1 / -1;
+    justify-content: end;
+  }
+
+  .message-bubble {
+    display: grid;
+    gap: 0.5rem;
+    justify-items: start;
+    min-width: 0;
+    padding: 0.5rem 0.875rem;
+    border-radius: 14px 14px 14px 4px;
+    background: #172135;
+  }
+
+  .message-bubble:has(> .message-picture, > .file-preview) {
+    padding: 0.375rem;
+  }
+
+  .message-bubble:has(> .message-picture, > .file-preview) > .message-text {
+    padding: 0 0.5rem 0.25rem;
+  }
+
+  .message-bubble[data-pending] {
+    opacity: 0.75;
+  }
+
+  .message-text {
+    min-width: 0;
+    line-height: 1.7;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
+  .message-link {
+    color: var(--color-accent);
+    text-decoration: underline 1px rgb(240 207 133 / 0.5);
+    text-underline-offset: 4px;
+  }
+
+  .message-more {
+    color: var(--color-fore-faint);
+  }
+
+  .message-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: 0.625rem;
+    padding: 0.125rem 0.25rem 0;
+    font-size: 0.75rem;
+    line-height: 1.5;
+    color: var(--color-fore-dim);
+  }
+
+  .message-meta progress {
+    width: 7rem;
+    height: 4px;
+    accent-color: var(--color-accent);
+  }
+
+  .message-dream {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 0.75rem;
+    align-items: start;
+    margin-block: 0.25rem;
+    padding: 0.75rem;
+    border: 1px solid rgb(240 207 133 / 0.35);
+    border-radius: var(--radius-control);
+    white-space: normal;
+    transition: border-color 0.18s;
+  }
+
+  .message-dream > .icon {
+    width: 1.5rem;
+    margin-top: 0.125rem;
+    color: var(--color-accent);
+  }
+
+  .message-dream > span {
+    display: grid;
+    min-width: 0;
+    line-height: 1.6;
+  }
+
+  .message-dream strong {
+    font: 500 1rem/1.5 var(--font-serif);
+  }
+
+  .message-dream span > span {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    font-size: 0.875rem;
+    color: var(--color-fore-dim);
+  }
+
+  .message-dream small {
+    color: var(--color-accent);
+  }
+
+  .message-picture {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: min(18rem, 50svh * var(--ratio));
+    min-width: min(8rem, 100%);
+    max-width: 100%;
+    aspect-ratio: var(--ratio);
+    overflow: hidden;
+    border-radius: 10px;
+    background: var(--color-ground-800);
+  }
+
+  .message-picture > img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .message-picture > .icon {
+    width: 2rem;
+    color: var(--color-fore-dim);
+  }
+
+  .message-play {
+    position: absolute;
+    bottom: 0.375rem;
+    left: 0.375rem;
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0.125rem 0.5rem;
+    border-radius: 5px;
+    background: rgb(5 7 12 / 0.8);
+    font-size: var(--text-label);
+  }
+
+  .message-play > .icon {
+    width: 1rem;
+  }
+
+  .message-stage {
+    display: grid;
+    grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+    place-items: center;
+    height: calc(100dvh - 10rem);
+  }
+
+  .message-stage > :is(img, video) {
+    width: 100%;
+    height: 100%;
+  }
+
+  .message-lost {
+    font-size: 0.9375rem;
+    color: var(--color-fore-dim);
+  }
+
+  .message-audio {
+    display: grid;
+    justify-items: start;
+    max-width: 100%;
+  }
+
+  .message-file {
+    max-width: 100%;
+    font-size: var(--text-label);
+    color: var(--color-fore-dim);
+    overflow-wrap: anywhere;
+  }
+
+  .audio-player {
+    display: grid;
+    grid-template-columns: auto minmax(3rem, 1fr) auto;
+    align-items: center;
+    gap: 0.5rem;
+    width: 16rem;
+    max-width: 100%;
+  }
+
+  .audio-player input {
+    width: 100%;
+    height: var(--touch);
+    accent-color: var(--color-accent);
+    cursor: pointer;
+  }
+
+  .file-preview {
+    max-width: 100%;
+    max-height: min(14rem, 30svh);
+    border-radius: 10px;
+  }
+
+  .mail-foot {
+    display: grid;
+    gap: 0.5rem;
+    width: 100%;
+    max-width: 58rem;
+    max-height: 60svh;
+    margin-inline: auto;
+    overflow-y: auto;
+    padding: 0.5rem 1rem 0.625rem;
+  }
+
+  .mail-foot > p:empty {
+    display: none;
+  }
+
+  .mail-hint, .mail-request > p {
+    font-size: 0.875rem;
+    color: var(--color-fore-dim);
+  }
+
+  .mail-request {
+    display: grid;
+    gap: 0.625rem;
+    padding: 0.75rem 0.875rem;
+    border: 1px solid rgb(240 207 133 / 0.35);
+    border-radius: var(--radius-control);
+  }
+
+  .mail-drop {
+    position: absolute;
+    inset: 0.5rem;
+    z-index: 10;
+    display: grid;
+    place-items: center;
+    border: 1px dashed var(--color-accent);
+    border-radius: var(--radius-control);
+    background: rgb(5 7 12 / 0.85);
+    color: var(--color-accent-bright);
+    pointer-events: none;
+  }
+
+  .composer {
+    display: grid;
+    gap: 0.375rem;
+  }
+
+  .composer-row {
+    display: flex;
+    align-items: end;
+    gap: 0.375rem;
+  }
+
+  .composer-row > .field {
+    flex: 1;
+    min-width: 0;
+    max-height: min(9rem, 30svh);
+    line-height: 1.75;
+    resize: none;
+  }
+
+  .composer-recording {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.75rem;
+    min-height: var(--touch);
+    color: var(--color-warn);
+  }
+
+  .composer-file {
+    display: grid;
+    grid-template-columns: minmax(0, auto) minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0.75rem;
+  }
+
+  .composer-file > .file-preview {
+    max-width: 9rem;
+    max-height: min(7rem, 20svh);
+  }
+
+  .composer-file > .audio-player {
+    grid-column: 1 / 3;
+    width: 100%;
+    max-width: 24rem;
+  }
+
+  .composer-file > .audio-player + .message-file {
+    grid-area: 2 / 1 / auto / -1;
+  }
+
+  .composer-file > .audio-player ~ .btn {
+    grid-area: 1 / 3;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .message-more {
+      opacity: 0;
+    }
+
+    .message:is(:hover, :focus-within) > .message-more {
+      opacity: 1;
+    }
+
+    .mail-row:hover {
+      background: rgb(241 235 220 / 0.06);
+    }
+
+    .mail-row[aria-current]:hover {
+      background: rgb(240 207 133 / 0.18);
+    }
+
+    .mail-name > a:hover, .message-link:hover {
+      color: var(--color-accent-bright);
+    }
+
+    .message-dream:hover {
+      border-color: var(--color-accent);
+    }
+  }
+}

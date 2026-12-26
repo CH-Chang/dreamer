@@ -1,3 +1,4 @@
+import type { AttachmentKind } from '@dreamer/core'
 import { ApiError } from './errors'
 import type { ServiceAccount } from './service-account'
 
@@ -7,7 +8,7 @@ export interface MediaStream {
   headers: Record<string, string>
 }
 
-const typePattern = /^(image|video)\/[a-z0-9.+-]+$/
+const typePattern = /^((image|video)\/[a-z0-9.+-]+|audio\/(webm|mp4|mpeg|ogg|wav|aac))$/
 const rangePattern = /^bytes=(\d+-\d*|-\d+)$/
 const thumbnailWidth = 480
 
@@ -102,21 +103,29 @@ export function createMediaClient({ getAccessToken }: ServiceAccount, fetcher: t
       }
       await picture.body?.cancel()
     }
-    if (mimeType?.startsWith('video/')) throw notFound()
+    if (mimeType && /^(video|audio)\//.test(mimeType)) throw notFound()
     return read(id)
   }
 
   // Only someone who may change a file can leave this mark on it.
-  async function isAvatarOf(id: string, userId: string): Promise<boolean> {
-    const response = await askDrive(id, 'fields=mimeType,properties')
-    if (response.status === 404) return false
+  async function readMarked(id: string, mark: 'dreamerAvatar' | 'dreamerMessage', userId: string, fields: string) {
+    const response = await askDrive(id, `fields=${fields}`)
+    if (!response.ok) await response.body?.cancel()
+    if (response.status === 404) return null
     if (!response.ok) throw driveError(response.status)
-    const { mimeType = '', properties } = (await response.json()) as {
+    const { mimeType = '', size, properties } = (await response.json()) as {
       mimeType?: string
+      size?: string
       properties?: Record<string, string>
     }
-    return isMediaType(mimeType) && mimeType.startsWith('image/') && properties?.dreamerAvatar === userId
+    if (!isMediaType(mimeType) || properties?.[mark] !== userId) return null
+    return { kind: mimeType.split('/')[0] as AttachmentKind, size: Number(size) }
   }
 
-  return { read, readThumbnail, exists, isAvatarOf }
+  const isAvatarOf = async (id: string, userId: string) =>
+    (await readMarked(id, 'dreamerAvatar', userId, 'mimeType,properties'))?.kind === 'image'
+
+  const findAttachment = (id: string, userId: string) => readMarked(id, 'dreamerMessage', userId, 'mimeType,size,properties')
+
+  return { read, readThumbnail, exists, isAvatarOf, findAttachment }
 }

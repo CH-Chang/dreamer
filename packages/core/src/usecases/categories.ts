@@ -1,7 +1,8 @@
 import type { Category } from '../domain/entities'
 import { applyPatch, requireString, requireText, requireValid, type Validators } from '../domain/validation'
 import { remove, save } from '../ports/store'
-import { findByHandle, forbidden, notFound, requireUser, requireViewer, type Dependencies, type Viewer } from './context'
+import { forbidden, notFound, requireUser, requireViewer, type Dependencies, type Viewer } from './context'
+import { findPerson } from './people'
 
 export type CategoryView = Omit<Category, 'user_id'>
 
@@ -31,7 +32,7 @@ export function createCategoryUsecases({ store, createId, now }: Dependencies) {
 
   return {
     async list(viewer: Viewer, handle?: string | null): Promise<CategoryView[]> {
-      const user_id = handle ? (await findByHandle(store, handle))?.id : viewer
+      const user_id = handle ? (await findPerson(store, viewer, handle))?.user.id : viewer
       if (!user_id) return []
       const categories = await store.categories.find({
         where: { user_id },

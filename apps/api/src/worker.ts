@@ -5,13 +5,19 @@ import type { Context } from 'hono'
 import { createApp } from './app'
 import { readEnvironment, type Environment } from './environment'
 import { addressKey, createCounterRates, type CheckRate, type Rate } from './limits'
+import { createRealtime, type InboxNamespace } from './realtime'
+
+export { Inbox } from './inbox'
 
 interface Env extends Environment {
   DB: D1Client
+  INBOX?: InboxNamespace
   ASSETS: { fetch(request: Request): Promise<Response> }
 }
 
 type RateBindings = { [K in `RATE_${Uppercase<Rate>}`]?: { limit(options: { key: string }): Promise<{ success: boolean }> } }
+
+type WorkerContext = NonNullable<Parameters<ReturnType<typeof createApp>['fetch']>[2]>
 
 type OpenApp = () => Promise<ReturnType<typeof createApp>>
 
@@ -30,6 +36,7 @@ function createAppOpener(env: Env & RateBindings): OpenApp {
     checkRate,
     addressOf: (c: Context) => addressKey(c.req.header('CF-Connecting-IP') ?? ''),
     secureCookies: true,
+    realtime: env.INBOX && createRealtime(env.INBOX),
   }
   const { SPREADSHEET_ID: spreadsheetId } = env
   if (!spreadsheetId) {
@@ -56,10 +63,10 @@ const servePage = (request: Request, { ASSETS }: Env, { pathname }: URL) =>
     : ASSETS.fetch(new Request(new URL('/', request.url), request))
 
 export default {
-  async fetch(request: Request, env: Env) {
+  async fetch(request: Request, env: Env, context: WorkerContext) {
     const url = new URL(request.url)
     if (!url.pathname.startsWith('/api/')) return servePage(request, env, url)
     openApp ??= createAppOpener(env)
-    return (await openApp()).fetch(request)
+    return (await openApp()).fetch(request, env, context)
   },
 }

@@ -1,4 +1,5 @@
 import type { AuthoredDream, CommentView, PublicAuthor } from '@dreamer/core'
+import { isDomainError } from '../../shared/errors'
 import { changeResource, useResource } from '../../shared/resource'
 import { gateway, useSession } from '../../stores/session'
 import { addToCommentCount } from '../public-dreams/public-dreams'
@@ -23,7 +24,8 @@ function participantsOf(dream: AuthoredDream, comments: CommentView[]): PublicAu
 export function useComments(dream: AuthoredDream) {
   const isSignedIn = useSession((state) => state.user !== null)
   const key = `comments/${dream.id}`
-  const { data: comments, ...resource } = useResource(key, () => gateway().comments.list(dream.id))
+  const { data, ...resource } = useResource(key, () => gateway().comments.list(dream.id))
+  const comments = isDomainError(resource.error, 'not-found') ? undefined : data
 
   return {
     ...resource,

@@ -49,6 +49,16 @@ describe('settings', () => {
     expect(screen.getByRole('radio', { name: '私人' })).toBeChecked()
   })
 
+  it('unblocks a person from the list', async () => {
+    await app.register('bob')
+    await gateway().social.block('bob')
+    renderAt('/', <SettingsPage />)
+    const list = await screen.findByRole('list', { name: '封鎖名單' })
+    await userEvent.click(within(list).getByRole('button', { name: '解除封鎖 bob' }))
+    expect(await within(list).findByRole('button', { name: '關注 bob' })).toBeInTheDocument()
+    await waitFor(async () => expect((await gateway().social.blocked()).items).toEqual([]))
+  })
+
   it('signs out on every device, and stays signed in when the server cannot', async () => {
     renderAt('/', <SettingsPage />)
     const button = screen.getByRole('button', { name: '登出所有裝置' })

@@ -3,15 +3,18 @@ import { finishIntroduction, requestMicrophone, useMicrophone } from '../../plat
 import { DreamButton } from '../../shared/ui/motion'
 import { Phrases } from '../../shared/ui/Phrases'
 import { useAction } from '../../shared/use-action'
+import { useCapabilities } from '../../stores/connection'
 import '../connection/connection.css'
 
 const points = [
-  '只在麥克風按鈕開著時聽，離開 App 就會停。',
-  '手機的語音服務會把聲音轉成文字，通常由 Google 提供。夢貘只收到文字。',
+  '只在你按下麥克風時收音，離開 App 就會停。',
+  '記夢時，手機的語音服務會把聲音轉成文字，通常由 Google 提供。夢貘只收到文字。',
 ]
+const recordingPoint = '在私訊裡也能錄音，傳送前可以先聽。'
 
 export default function MicrophoneIntro() {
   const isKnown = useMicrophone((state) => state.available !== null)
+  const { social } = useCapabilities()
   const { run, busy } = useAction(() => requestMicrophone().finally(finishIntroduction))
   useBackLayer(isKnown, finishIntroduction)
 
@@ -27,7 +30,7 @@ export default function MicrophoneIntro() {
       </header>
       <div className="grid content-start gap-[inherit]">
         <ul className="grid max-w-[34rem] gap-3 text-sm">
-          {points.map((point) => (
+          {(social ? [...points, recordingPoint] : points).map((point) => (
             <li key={point} className="border-l border-line pl-4">
               <Phrases>{point}</Phrases>
             </li>

@@ -169,6 +169,14 @@ export const serverGateway = createGateway((group, method, args) => callServer(`
 
 export const fetchConfig = async (): Promise<ServerConfig> => (await request('config')).json()
 
+export async function fetchRealtimeAddress(): Promise<string | null> {
+  const { ticket } = await callServer<{ ticket: string | null }>('realtime', {})
+  if (!ticket) return null
+  const address = apiUrl(`realtime?${new URLSearchParams({ ticket })}`)
+  address.protocol = address.protocol.replace('http', 'ws')
+  return address.href
+}
+
 export const checkServer = async () => void (await request('health'))
 
 // Google signs the bound value, so a token given to one server is worthless at another.

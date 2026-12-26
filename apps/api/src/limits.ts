@@ -10,9 +10,19 @@ const minute = 60_000
 // The bindings in wrangler.jsonc carry the same numbers.
 export const ratesPerMinute: Record<Rate, number> = { address: 300, session: 20, user: 600, write: 60, ai: 10 }
 
-const dailyWrites: Record<string, number> = { 'dreams/create': 100, 'comments/create': 200, 'artworks/begin': 100 }
+const dailyWrites: Record<string, number> = {
+  'dreams/create': 100,
+  'comments/create': 200,
+  'artworks/begin': 100,
+  'social/follow': 100,
+  'social/block': 100,
+  'social/report': 20,
+  'messages/send': 1000,
+}
 
-export const isWrite = (method: string) => /^(create|update|delete|save|begin|finish|fail|restore|setOperation|exportData)/.test(method)
+export const isWrite = (method: string) =>
+  /^(create|update|delete|save|begin|finish|fail|restore|setOperation|exportData)/.test(method) ||
+  /^(follow|unfollow|block|unblock|report|resolveReport|send|accept|decline|read|unsend|clear)$/.test(method)
 
 export const createCounterRates =
   (counters: Counters, now: () => Date): CheckRate =>

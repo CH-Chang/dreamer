@@ -10,7 +10,7 @@ const compare = <T extends Scalar | null>(a: T, b: T) => {
 }
 
 export function runQuery<T extends { id: string }>(rows: Iterable<T>, query: Query<T> = {}): T[] {
-  const { where = {}, range, orderBy, after, limit } = query
+  const { where = {}, range, without, orderBy, after, limit } = query
   const conditions = Object.entries(where).filter(([, expected]) => expected !== undefined)
   const read = (row: T, field: string) => (row as Record<string, Scalar | null>)[field]
 
@@ -22,6 +22,7 @@ export function runQuery<T extends { id: string }>(rows: Iterable<T>, query: Que
     ) {
       return false
     }
+    if (without?.values.includes(String(read(row, without.field)))) return false
     if (!range) return true
     const value = read(row, range.field)
     return (

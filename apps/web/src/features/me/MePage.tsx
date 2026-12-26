@@ -11,6 +11,8 @@ import { useCapabilities } from '../../stores/connection'
 import { useSession } from '../../stores/session'
 import { FilterChips } from '../explore/FilterChips'
 import { TileGrid } from '../explore/TileGrid'
+import { usePerson } from '../people/use-person'
+import { FollowCounts } from '../social/FollowCounts'
 import { Quotas } from './Quotas'
 import { useMyGallery, visibilityFilters, type DreamCount } from './use-me'
 import { useSharePage } from './use-share-page'
@@ -27,7 +29,7 @@ const menu = [
 export default function MePage() {
   const user = useSession((state) => state.user)
   const { tiles, filter, setFilter, counts, error, reload } = useMyGallery()
-  const { visibility, quotas, admin } = useCapabilities()
+  const { visibility, quotas, admin, social } = useCapabilities()
   if (!user) return null
 
   return (
@@ -44,14 +46,14 @@ export default function MePage() {
           </DreamLink>
         </div>
       )}
-      <Menu isAdmin={admin && user.role === 'admin'} />
+      <Menu isAdmin={admin && user.role === 'admin'} hasFriends={social} />
     </div>
   )
 }
 
 function Identity({ user, counts }: { user: User; counts: DreamCount[] }) {
   const page = useSharePage(user.handle)
-  const { handles, sharing } = useCapabilities()
+  const { handles, sharing, social } = useCapabilities()
 
   return (
     <header className="grid justify-items-center gap-6 py-3 text-center md:grid-cols-[auto_minmax(0,1fr)] md:items-center md:justify-items-start md:gap-14 md:text-left">
@@ -70,6 +72,7 @@ function Identity({ user, counts }: { user: User; counts: DreamCount[] }) {
             </div>
           ))}
         </dl>
+        {social && <MyFollowCounts handle={user.handle} />}
         <div className="flex flex-wrap justify-center gap-2.5 md:justify-start">
           <DreamLink to="/me/edit" variant="ghost">
             編輯個人檔案
@@ -88,16 +91,25 @@ function Identity({ user, counts }: { user: User; counts: DreamCount[] }) {
   )
 }
 
+const MyFollowCounts = ({ handle }: { handle: string }) => (
+  <FollowCounts handle={handle} counts={usePerson(handle).person} />
+)
+
 const menuRow =
   'flex min-h-13 w-full items-center justify-between border-b border-line font-whisper text-[0.9375rem] transition-[color,scale] hover:text-accent active:scale-[0.98]'
 
-function Menu({ isAdmin }: { isAdmin: boolean }) {
+function Menu({ isAdmin, hasFriends }: { isAdmin: boolean; hasFriends: boolean }) {
   const [confirming, setConfirming] = useState(false)
+  const links = [
+    ...(hasFriends ? [{ to: '/me/friends', label: '好友' }] : []),
+    ...menu,
+    ...(isAdmin ? [{ to: '/admin', label: '管理' }] : []),
+  ]
 
   return (
     <nav aria-label="更多" className="mt-6 border-t border-line">
       <ul className="md:grid md:grid-cols-2 md:gap-x-15">
-        {(isAdmin ? [...menu, { to: '/admin', label: '管理' }] : menu).map(({ to, label }) => (
+        {links.map(({ to, label }) => (
           <li key={to}>
             <Link to={to} className={menuRow}>
               {label}

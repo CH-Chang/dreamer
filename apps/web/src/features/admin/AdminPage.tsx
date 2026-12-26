@@ -5,6 +5,7 @@ import './admin.css'
 import { DefaultLimits } from './DefaultLimits'
 import { ModelSettings } from './ModelSettings'
 import { PersonalLimits } from './PersonalLimits'
+import { Reports } from './Reports'
 import { SiteLimits } from './SiteLimits'
 import { useRateLimits } from './use-rate-limits'
 
@@ -18,6 +19,7 @@ export default function AdminPage() {
         <h1 className="font-serif text-title">管理</h1>
         <p className="text-sm text-fore-dim">只有管理員看得到</p>
       </header>
+      <Reports />
       <SiteLimits />
       {!loaded && (error ? <LoadError error={error} onRetry={reload} /> : <Spinner />)}
       {loaded && (

@@ -3,7 +3,7 @@ import worker from '../src/worker'
 
 const open = (path: string) => {
   const fetch = vi.fn(async (request: Request) => new Response(new URL(request.url).pathname))
-  return { fetch, answer: worker.fetch(new Request(`https://dreamer.test${path}`), { ASSETS: { fetch } } as never) }
+  return { fetch, answer: worker.fetch(new Request(`https://dreamer.test${path}`), { ASSETS: { fetch } } as never, {} as never) }
 }
 
 it('serves the page on every address', async () => {

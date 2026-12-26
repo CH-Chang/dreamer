@@ -16,7 +16,10 @@ export interface PublicDreams {
 
 export const noDreams: PublicDreams = { items: [], cursor: null, ended: false, loading: false, error: null }
 
-// One list per author, and '' for everyone, so the gallery and the feed page through the same dreams.
+// No handle looks like this.
+export const FOLLOWING = '@following'
+
+// One list per author, '' for everyone and FOLLOWING for the people one follows, so the gallery and the feed page through the same dreams.
 export const usePublicDreamsStore = create<Record<string, PublicDreams>>()(() => ({}))
 
 const requests = new Map<string, number>()
@@ -34,7 +37,9 @@ export async function loadMorePublicDreams(author: string) {
   change(author, { loading: true, error: null })
   const { dreams } = gateway()
   try {
-    const page = await (author ? dreams.listPublic(author, cursor) : dreams.feed(cursor))
+    const page = await (author && author !== FOLLOWING
+      ? dreams.listPublic(author, cursor)
+      : dreams.feed(cursor, { following: author === FOLLOWING }))
     if (requests.get(author) !== request) return
     const { items } = listOf(author)
     const known = new Set(items.map(({ id }) => id))
@@ -54,12 +59,19 @@ export function resetPublicDreams(author: string) {
   change(author, noDreams)
 }
 
+export function resetAllPublicDreams() {
+  for (const author of Object.keys(usePublicDreamsStore.getState())) resetPublicDreams(author)
+}
+
 const changeItems = (update: (items: FeedItem[]) => FeedItem[]) =>
   usePublicDreamsStore.setState((lists) =>
     Object.fromEntries(Object.entries(lists).map(([author, list]) => [author, { ...list, items: update(list.items) }])),
   )
 
 export const forgetPublicDream = (id: string) => changeItems((items) => items.filter((item) => item.id !== id))
+
+export const forgetAuthor = (handle: string) =>
+  changeItems((items) => items.filter(({ author }) => author?.handle !== handle))
 
 export const addToCommentCount = (id: string, amount: number) =>
   changeItems((items) =>
@@ -71,9 +83,7 @@ export const updatePublicDream = (dream: DreamView) =>
     ? forgetPublicDream(dream.id)
     : changeItems((items) => items.map((item) => (item.id === dream.id ? { ...item, ...dream } : item)))
 
-onAccountChange(() => {
-  for (const author of Object.keys(usePublicDreamsStore.getState())) resetPublicDreams(author)
-})
+onAccountChange(resetAllPublicDreams)
 
 export const coverOf = ({ artworks }: FeedItem, kind?: MediaKind): ArtworkView | undefined =>
   artworks.find((artwork) => isShown(artwork) && (!kind || artwork.kind === kind))

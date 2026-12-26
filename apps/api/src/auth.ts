@@ -53,6 +53,35 @@ export function createSignInNonces(secret: string, origins: string[], counters: 
   }
 }
 
+const ticketLifetime = 60
+
+// Opens one WebSocket, which cannot carry a signature.
+export function createTickets(secret: string, counters: Counters, now: () => Date) {
+  const key = new TextEncoder().encode(secret)
+  const claims = { issuer: 'dreamer', audience: 'dreamer-realtime' }
+
+  return {
+    issue(userId: string): Promise<string> {
+      const issuedAt = Math.floor(now().getTime() / 1000)
+      return new SignJWT()
+        .setProtectedHeader({ alg: 'HS256' })
+        .setJti(crypto.randomUUID())
+        .setSubject(userId)
+        .setIssuer(claims.issuer)
+        .setAudience(claims.audience)
+        .setExpirationTime(issuedAt + ticketLifetime)
+        .sign(key)
+    },
+
+    async use(ticket: string): Promise<string | null> {
+      const verified = await jwtVerify(ticket, key, { ...claims, algorithms: ['HS256'], currentDate: now() }).catch(() => null)
+      const { jti, sub, exp } = verified?.payload ?? {}
+      if (!jti || !sub || !exp) return null
+      return (await counters.take({ id: `ticket:${jti}`, limit: 1, expiresAt: exp * 1000 })) ? sub : null
+    },
+  }
+}
+
 export function createSessions(secret: string, counters: Counters, now: () => Date) {
   if (secret.length < 32) throw new Error('SESSION_SECRET must be at least 32 characters')
   const key = new TextEncoder().encode(secret)

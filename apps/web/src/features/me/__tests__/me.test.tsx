@@ -38,6 +38,8 @@ describe('my page', () => {
     await waitFor(() => expect(within(quota).getAllByText(/^剩 \d+$/)).toHaveLength(4))
     const menu = screen.getByRole('navigation', { name: '更多' })
     expect(within(menu).getByRole('link', { name: '設定' })).toBeInTheDocument()
+    expect(within(menu).getByRole('link', { name: '好友' })).toHaveAttribute('href', '/me/friends')
+    expect(await screen.findByRole('link', { name: '關注者 0' })).toHaveAttribute('href', '/@ann/followers')
     expect(within(menu).getByRole('button', { name: '登出' })).toBeInTheDocument()
     expect(within(menu).queryByRole('link', { name: '管理' })).not.toBeInTheDocument()
   })

@@ -69,6 +69,14 @@ describe('media folder', () => {
     expect(await findUploadFolder('comic')).toBe(home)
   })
 
+  it('keeps the files of messages in a subfolder of their own with every layout', async () => {
+    await saveFirstChoice({ name: '夢貘', layout: 'together' })
+    const home = await findUploadFolder()
+    const messages = await findUploadFolder('message')
+    expect(fileOf(messages)).toMatchObject({ name: '私訊', parents: [home] })
+    expect(await findUploadFolder('message')).toBe(messages)
+  })
+
   it('uses the newest choice', async () => {
     const first = await findUploadFolder()
     vi.advanceTimersByTime(1000)

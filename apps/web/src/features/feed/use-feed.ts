@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { rememberShownDream } from '../public-dreams/shared-picture'
-import { readKind, usePublicDreams } from '../public-dreams/use-public-dreams'
+import { readAuthor, readKind, usePublicDreams } from '../public-dreams/use-public-dreams'
 import { useFeedPager } from './use-feed-pager'
 
 const LOAD_AHEAD = 3
@@ -11,7 +11,7 @@ export function useFeed(paused: boolean) {
   const [params, setParams] = useSearchParams()
   const [startId] = useState(params.get('dream'))
   const kind = readKind(params)
-  const dreams = usePublicDreams({ author: params.get('author') ?? '', kind, keep: startId !== null })
+  const dreams = usePublicDreams({ author: readAuthor(params), kind, keep: startId !== null })
   const { items, loading, error, ended, loadMore } = dreams
   const ids = useMemo(() => items.map(({ id }) => id), [items])
 

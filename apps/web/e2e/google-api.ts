@@ -14,6 +14,25 @@ export const picture =
 const clip =
   'GkXfo59ChoEBQveBAULygQRC84EIQoKEd2VibUKHgQJChYECGFOAZwEAAAAAAAH8EU2bdLpNu4tTq4QVSalmU6yBoU27i1OrhBZUrmtTrIHWTbuMU6uEElTDZ1OsggEjTbuMU6uEHFO7a1OsggHm7AEAAAAAAABZAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAVSalmsCrXsYMPQkBNgIxMYXZmNjIuMy4xMDBXQYxMYXZmNjIuMy4xMDBEiYhAf0AAAAAAABZUrmvIrgEAAAAAAAA/14EBc8WIphUvCM4DNg+cgQAitZyDdW5kiIEAhoVWX1ZQOIOBASPjg4QdzWUA4JCwgRC6gRCagQJVsIRVuYEBElTDZ/tzc59jwIBnyJlFo4dFTkNPREVSRIeMTGF2ZjYyLjMuMTAwc3PWY8CLY8WIphUvCM4DNg9nyKFFo4dFTkNPREVSRIeUTGF2YzYyLjExLjEwMCBsaWJ2cHhnyKFFo4hEVVJBVElPTkSHkzAwOjAwOjAwLjUwMDAwMDAwMAAfQ7Z1vueBAKO5gQAAgHACAJ0BKhAAEAAARwiFhYiFhIgCAgJ1qgIMvc4A/v+N5P/9tA//bQP/20D/7aB/jebzWrEAHFO7a5G7j7OBALeK94EB8YIBo/CBAw=='
 
+// One second of a WAV file.
+export function silence() {
+  const rate = 8000
+  const file = Buffer.alloc(44 + rate, 128)
+  file.write('RIFF', 0)
+  file.writeUInt32LE(36 + rate, 4)
+  file.write('WAVEfmt ', 8)
+  file.writeUInt32LE(16, 16)
+  file.writeUInt16LE(1, 20)
+  file.writeUInt16LE(1, 22)
+  file.writeUInt32LE(rate, 24)
+  file.writeUInt32LE(rate, 28)
+  file.writeUInt16LE(1, 32)
+  file.writeUInt16LE(8, 34)
+  file.write('data', 36)
+  file.writeUInt32LE(rate, 40)
+  return file
+}
+
 interface Script {
   outcomes: Outcome[]
   replaced: Promise<void>
@@ -133,7 +152,7 @@ export function createGoogleApi() {
     if (pathname.startsWith('/upload/')) {
       const uploadId = searchParams.get('upload_id')
       if (uploadId) return Response.json({ id: uploadId })
-      const mimeType = /(?:image|video)\/[\w.+-]+/.exec(`${headers.get('X-Upload-Content-Type')} ${body}`)?.[0]
+      const mimeType = /(?:image|video|audio)\/[\w.+-]+/.exec(`${headers.get('X-Upload-Content-Type')} ${body}`)?.[0]
       const fileId = createFile(mimeType ?? 'application/octet-stream', token, JSON.parse(body).properties)
       if (searchParams.get('uploadType') !== 'resumable') return Response.json({ id: fileId })
       return Response.json(null, {
@@ -159,9 +178,10 @@ export function createGoogleApi() {
       return new Response(null, { status: 204 })
     }
     if (searchParams.get('alt') !== 'media') {
-      return Response.json({ mimeType: file.mimeType, properties: file.properties, thumbnailLink: `https://${thumbnailHost}/${id}=s220` })
+      return Response.json({ mimeType: file.mimeType, size: '1000', properties: file.properties, thumbnailLink: `https://${thumbnailHost}/${id}=s220` })
     }
-    if (!file.mimeType.startsWith('video/')) return sendPicture(file.mimeType)
+    if (file.mimeType.startsWith('image/')) return sendPicture(file.mimeType)
+    if (file.mimeType.startsWith('audio/')) return new Response(silence(), { headers: { 'Content-Type': file.mimeType } })
     return new Response(Buffer.from(clip, 'base64'), { headers: { 'Content-Type': file.mimeType } })
   }
 

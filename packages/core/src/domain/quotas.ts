@@ -20,6 +20,7 @@ export const SITE_LIMITS: Record<ModelKind, LimitAmounts> = {
 }
 
 export const TEXT_DAILY_LIMIT = 20
+export const STRANGER_DAILY_LIMIT = 20
 
 export interface Period {
   name: string

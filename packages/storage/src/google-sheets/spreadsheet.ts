@@ -80,12 +80,16 @@ export async function listTabs(request: GoogleRequest, id: string): Promise<Map<
   )
 }
 
-export async function prepareSpreadsheet(request: GoogleRequest, id: string): Promise<Tabs> {
+export async function prepareSpreadsheet(
+  request: GoogleRequest,
+  id: string,
+  titles: readonly SheetTitle[] = sheetTitles,
+): Promise<Tabs> {
   const tabs = await listTabs(request, id)
   const used = new Set([...tabs.values()].map(({ sheetId }) => sheetId))
   const requests: object[] = []
   let nextId = 1000
-  for (const title of sheetTitles) {
+  for (const title of titles) {
     if (tabs.has(title)) continue
     while (used.has(nextId)) nextId++
     const sheetId = nextId++

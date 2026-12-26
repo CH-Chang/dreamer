@@ -1,7 +1,7 @@
 import { useCallback, useEffect } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { useInView } from '../../shared/use-in-view'
-import type { MediaKind } from '../public-dreams/public-dreams'
+import { FOLLOWING, type MediaKind } from '../public-dreams/public-dreams'
 import { readKind, usePublicDreams } from '../public-dreams/use-public-dreams'
 
 export function useGallery(author: string) {
@@ -18,7 +18,7 @@ export function useGallery(author: string) {
 
   const addressOf = useCallback(
     (dreamId: string) =>
-      `/feed?${new URLSearchParams({ dream: dreamId, ...(author && { author }), ...(kind && { kind }) })}`,
+      `/feed?${new URLSearchParams({ dream: dreamId, ...(author === FOLLOWING ? { following: '1' } : author && { author }), ...(kind && { kind }) })}`,
     [author, kind],
   )
 
@@ -26,7 +26,11 @@ export function useGallery(author: string) {
     ...dreams,
     kind,
     endRef: end.ref,
-    setKind: (value: MediaKind | undefined) => setParams(value ? { kind: value } : {}, { replace: true }),
+    setKind(value: MediaKind | undefined) {
+      if (value) params.set('kind', value)
+      else params.delete('kind')
+      setParams(params, { replace: true })
+    },
     addressOf,
   }
 }

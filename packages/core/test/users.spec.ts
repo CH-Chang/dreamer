@@ -208,8 +208,12 @@ it('allows clearing the avatar and custom project', async () => {
 
 it('shows an author with public fields and the number of public dreams only', async () => {
   const { app } = fixture
-  const author = { handle: 'owner', name: 'owner', avatar_url: '', bio: '', public_dreams: 1 }
-  for (const viewer of [null, OTHER, OWNER]) expect(await app.users.author(viewer, '@Owner')).toEqual(author)
+  const author = { handle: 'owner', name: 'owner', avatar_url: '', bio: '', public_dreams: 1, followers: 0, following: 0 }
+  const relation = { follows: false, followedBy: false, blocked: false }
+  for (const viewer of [null, OWNER]) {
+    expect(await app.users.author(viewer, '@Owner')).toEqual({ ...author, relation: null })
+  }
+  expect(await app.users.author(OTHER, '@Owner')).toEqual({ ...author, relation })
   expect(await app.users.author(null, 'missing')).toBeNull()
   expect(await app.users.author(null, OWNER)).toBeNull()
 })

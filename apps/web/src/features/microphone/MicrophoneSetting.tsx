@@ -5,7 +5,7 @@ import { SettingsSection } from '../settings/SettingsSection'
 
 function describeStatus(available: boolean | null, permission: string | null) {
   if (available === false) return '這台裝置沒有語音辨識服務，不能用語音輸入。'
-  if (permission === 'granted') return '已允許，只在麥克風按鈕開著時聽。'
+  if (permission === 'granted') return '已允許，只在你按下麥克風時收音。'
   return permission === 'denied' ? '麥克風權限已關閉。' : '還沒允許使用麥克風。'
 }
 

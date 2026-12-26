@@ -1,6 +1,7 @@
 import {
   createLocalGateway,
   createUsecases,
+  type AttachmentKind,
   type DreamInput,
   type DreamView,
   type SignInInput,
@@ -20,12 +21,17 @@ export function createLocalApp(store: Store = createMemoryStore()) {
   const openedAt = Date.now()
   const now = () => new Date(openedAt + ++count * 1000)
   const files = new Set<string>()
+  const attachments = new Map<string, AttachmentKind>()
   const usecases = createUsecases({
     store,
     counters: createMemoryCounters(),
     createId: () => `id-${++count}`,
     now,
     hasFile: async (url) => files.has(url),
+    findAttachment: async (_userId, url) => {
+      const kind = attachments.get(url)
+      return kind ? { kind, size: 1000 } : null
+    },
   })
   const ids = new Map<string, string>()
   const as = (name: string) => createLocalGateway(usecases, ids.get(name)!)
@@ -49,6 +55,7 @@ export function createLocalApp(store: Store = createMemoryStore()) {
   return {
     store,
     files,
+    attachments,
     as,
     register,
     async signIn(name: string) {
@@ -60,6 +67,10 @@ export function createLocalApp(store: Store = createMemoryStore()) {
     signOut() {
       useSession.getState().close()
       useSession.setState({ gateway: createLocalGateway(usecases, null) })
+    },
+    async befriend(name: string, other: string) {
+      await as(name).social.follow(other)
+      await as(other).social.follow(name)
     },
     claim: (name: string, artworkId: string) => usecases.artworks.claim(ids.get(name)!, artworkId),
     startVideo: (name: string, artworkId: string) =>

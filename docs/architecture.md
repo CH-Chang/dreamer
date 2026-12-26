@@ -32,8 +32,10 @@ Drive 模式：瀏覽器 → usecases → Store → 使用者自己的 Google Sh
 | `DELETE /api/session` | 登出這個裝置，憑證立即失效 |
 | `POST /api/session/end-all` | 登出所有裝置 |
 | `POST /api/<群組>/<方法>` | 執行 usecase，內容為參數的 JSON 陣列 |
-| `GET /api/media/<檔案 ID>` | 讀取圖片或影片，支援 `Range` |
-| `GET /api/media/<檔案 ID>?size=thumb` | 約 480 像素寬的縮圖；圖片沒有縮圖時回傳原圖，影片則為 404 |
+| `POST /api/realtime` | 取得即時通知的 `{ticket}`，1 分鐘內有效，只能使用一次；伺服器不支援時為 `null` |
+| `GET /api/realtime?ticket=…` | 建立 WebSocket，來源需在 `PUBLIC_ORIGINS` 或 `ALLOWED_ORIGINS` |
+| `GET /api/media/<檔案 ID>` | 讀取圖片、影片或錄音，支援 `Range` |
+| `GET /api/media/<檔案 ID>?size=thumb` | 約 480 像素寬的縮圖；圖片沒有縮圖時回傳原圖，影片與錄音則為 404 |
 | `POST /api/ai/titles` | `{description}` → `{titles}` |
 | `POST /api/ai/polish` | `{text}` → `{text}` |
 | `POST /api/ai/artworks/<作品 ID>` | 漫畫回傳 Vertex 原始內容；影片開始生成並回傳 `{started: true}` |
@@ -49,6 +51,7 @@ Drive 模式：瀏覽器 → usecases → Store → 使用者自己的 Google Sh
 - Email 與 `id` 只出現在本人的資料。其他回應以 `author` 與 `is_mine` 表示作者與擁有者。
 - 留言中的 `@handle` 以使用者 `id` 儲存，顯示時換成目前的 `handle`。
 - 刪除帳號會一次移除所有內容，只留下登入方式的雜湊、使用者 `id`、已用次數與個人額度。重新註冊會接回同一個 `id`，額度不會重設。
+- 刪除帳號後，對方保留私訊的文字，對話顯示為已關閉，附件不再提供。封鎖過這個人的紀錄會留下，重新註冊也不能繞過。
 - 大頭照只接受 Google 的圖片網址，或帶有本人 `dreamerAvatar` 標記的 Drive 圖片。
 
 ## 登入與簽章
@@ -80,6 +83,7 @@ POST
 
 - 每分鐘上限：未登入時每個網路位址 300 次，登入 20 次，登入後每人 600 次，寫入 60 次，AI 10 次。Worker 使用 Cloudflare 的 Rate Limiting，沒有這項綁定時改在記憶體計算。
 - 每人每天最多新增 100 個夢、200 則留言與 100 件作品，每個夢最多 30 件作品。
+- 每人每天最多關注 100 次、封鎖 100 次、檢舉 20 次、傳送 1000 則訊息，其中寫給還沒接受的人最多 20 則。
 - 網站的安全標頭在 `apps/api/_headers`。程式使用新的外部主機時，要同時加入 CSP，`headers.spec.ts` 會比對兩者。GitHub Pages 與 Android 沒有這些標頭；Cloudflare Pages 可連線到任何 HTTPS 伺服器。
 
 ## 圖片與影片
@@ -88,7 +92,29 @@ POST
 
 讀取媒體時 Drive 回答 404，伺服器會再問一次檔案資訊，兩次都是 404 才以 `Store.replace` 一次寫入作品的 `lost` 狀態、夢的私人設定與編輯紀錄。資料在這之間改變時不寫入。找不到與不能看的媒體都回傳 404 與 `gone`，瀏覽器收到後會更新畫面。
 
+私訊的附件只給對話中的兩個人，寄件人收回訊息或刪除帳號後就不再提供。伺服器先向 Drive 確認檔案帶有寄件人的 `dreamerMessage` 標記，種類與大小也以 Drive 的回答為準。附件讀不到時不會更改任何夢。
+
 自訂模式由瀏覽器直接呼叫 Vertex 或 Gemini API，使用者的 Google token 與金鑰不會送到伺服器。金鑰存在裝置的 IndexedDB，以 `x-goog-api-key` 標頭傳送。
+
+## 關注、封鎖與私訊
+
+| 資料表 | 內容 |
+|---|---|
+| `ties` | 兩人之間的關注與封鎖，每個方向一列 |
+| `conversations` | 對話的狀態、未讀數與已讀位置，每人一列 |
+| `messages` | 訊息內容與附件位置 |
+| `reports` | 尚未處理的檢舉，附上被檢舉的訊息或留言的副本，處理後刪除 |
+
+- 兩人的資料列一定同時存在、同時更新。每次寫入都以 `Store.replace` 確認資料沒有改變，否則重新讀取再試，所以同時傳訊息、接受與封鎖不會互相覆蓋。第一次建立時由唯一索引保證只有一組。
+- 訊息時間在同一個對話中一定遞增，因此已讀與「刪除對話」只需要記錄一個時間。
+- 重複的 `clientId` 回傳已傳送的訊息。
+- 被封鎖的人查詢對方時，結果與 ID 不存在相同。原有的對話只顯示為已關閉。
+- 拒絕訊息請求後，寄件人仍看到等待接受，也不會收到通知。
+- 已離開的人以 `~` 開頭的代碼取代 `handle`，只能用來讀取或刪除那個對話。
+
+即時通知由 `Inbox` 傳送，每人一個 Durable Object，閒置時休眠，不儲存任何內容。通知只有種類與對方的 `handle`，瀏覽器收到後再向 API 讀取。通知在回應之後才送出，失敗不影響訊息。Node 伺服器沒有這項功能，由瀏覽器定時查詢。
+
+Google Drive 模式沒有這些功能，日記試算表也不會建立這些工作表。
 
 ## 額度
 

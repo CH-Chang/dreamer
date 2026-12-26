@@ -7,6 +7,23 @@ import { createSqlite } from './stores'
 
 const { DatabaseSync } = process.getBuiltinModule('node:sqlite')
 
+it('adds the social tables to a live database and nothing else', async () => {
+  const database = new DatabaseSync(':memory:')
+  const live = ['0001_init', '0002_counters']
+  for (const name of live) database.exec(migrations[name].join(';'))
+  database.exec('CREATE TABLE "migrations" ("name" TEXT NOT NULL PRIMARY KEY)')
+  for (const name of live) database.prepare('INSERT INTO "migrations" VALUES (?)').run(name)
+  const read = () => database.prepare('SELECT "name", "tbl_name", "sql" FROM sqlite_master ORDER BY "name"').all() as { tbl_name: string }[]
+  const before = read()
+  const driver = createSqliteDriver(database)
+  await createSqlStore(driver).commit([save('users', user('u1'))])
+  await migrate(driver)
+  const added = new Set(['ties', 'conversations', 'messages', 'reports'])
+  expect(read().filter(({ tbl_name }) => !added.has(tbl_name))).toEqual(before)
+  expect(new Set(read().map(({ tbl_name }) => tbl_name)).size).toBe(new Set(before.map(({ tbl_name }) => tbl_name)).size + 4)
+  expect(await createSqlStore(driver).users.count()).toBe(1)
+})
+
 it('upgrades a live database, keeps its rows and counts what was already generated', async () => {
   const database = new DatabaseSync(':memory:')
   database.exec(migrations['0001_init'].join(';'))
@@ -146,8 +163,37 @@ describe('sql store', () => {
     await store.comments.countBy('dream_id', { where: { dream_id: ['a', 'b'] }, range: { field: 'user_id', from: ' ' } })
     await store.users.find({ where: { handle: user('u').handle }, limit: 1 })
     await store.identities.find({ where: { provider: 'google', subject: '1' }, limit: 1 })
+    const page = { after: { value: '1', key: '1' }, limit: 31 }
+    const pair = { user_id: ['a', 'b'], other_id: ['a', 'b'] }
+    const byFollow = { orderBy: { field: 'followed_at', direction: 'desc' }, ...page } as const
+    await store.ties.find({ where: { user_id: 'a', other_id: 'b' }, limit: 1 })
+    await store.ties.find({ where: pair })
+    await store.ties.find({ where: { other_id: 'a', follows: true }, ...byFollow })
+    await store.ties.find({ where: { user_id: 'a', follows: true }, ...byFollow })
+    await store.ties.find({ where: { user_id: 'a', follows: true, followed_by: true }, ...byFollow })
+    await store.ties.find({ where: { user_id: 'a', is_hidden: true, blocks: true }, orderBy: { field: 'hidden_at', direction: 'desc' }, ...page })
+    await store.ties.find({ where: { user_id: 'a', is_hidden: true } })
+    await store.ties.count({ where: { other_id: 'a', follows: true } })
+    await store.conversations.find({ where: pair })
+    await store.conversations.find({ where: { user_id: 'a', box: 'open' }, orderBy: { field: 'last_at', direction: 'desc' }, ...page })
+    await store.conversations.countBy('box', { where: { user_id: 'a', box: ['open', 'requests'] }, range: { field: 'unread', from: '1' } })
+    await store.messages.find({ where: { thread_id: 't' }, range: { field: 'created_at', from: '' }, orderBy: { field: 'created_at', direction: 'desc' }, ...page })
+    await store.messages.find({ where: { user_id: 'a', client_id: 'c' }, limit: 1 })
+    await store.messages.find({ where: { url: 'drive://1' } })
+    await store.reports.find({ orderBy: { field: 'created_at', direction: 'desc' }, ...page })
+    await store.dreams.find({
+      where: { visibility: 'public' },
+      without: { field: 'user_id', values: ['b'] },
+      orderBy: { field: 'created_at', direction: 'desc' },
+      ...page,
+    })
+    await store.dreams.find({
+      where: { visibility: 'public', user_id: ['a', 'b'] },
+      orderBy: { field: 'created_at', direction: 'desc' },
+      ...page,
+    })
     for (const plan of plans) {
-      expect(plan).toContain('USING INDEX')
+      expect(plan).toMatch(/USING (COVERING )?INDEX/)
       expect(plan).not.toMatch(/SCAN (?!json_each)|TEMP B-TREE/)
     }
   })

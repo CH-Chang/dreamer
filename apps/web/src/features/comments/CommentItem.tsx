@@ -1,8 +1,8 @@
 import type { CommentView } from '@dreamer/core'
 import { Link } from 'react-router-dom'
 import { localDate } from '../../shared/dates'
-import { OmenAvatar } from '../../shared/motifs'
-import { DreamButton } from '../../shared/ui/motion'
+import { Icon, OmenAvatar } from '../../shared/motifs'
+import { DreamButton, IconButton } from '../../shared/ui/motion'
 import { personAddress } from '../people/use-person'
 import { splitMentions } from './mentions'
 
@@ -11,9 +11,10 @@ interface Props {
   isNew: boolean
   onReply?: () => void
   onDelete?: () => void
+  onMore?: () => void
 }
 
-export function CommentItem({ comment, isNew, onReply, onDelete }: Props) {
+export function CommentItem({ comment, isNew, onReply, onDelete, onMore }: Props) {
   const { author, content, mentions, created_at } = comment
 
   // Its author has left, and it stays only to hold the replies.
@@ -39,7 +40,7 @@ export function CommentItem({ comment, isNew, onReply, onDelete }: Props) {
           ),
         )}
       </p>
-      {(onReply || onDelete) && (
+      {(onReply || onDelete || onMore) && (
         <div className="note-actions">
           {onReply && (
             <DreamButton type="button" variant="quiet" size="sm" onClick={onReply}>
@@ -50,6 +51,11 @@ export function CommentItem({ comment, isNew, onReply, onDelete }: Props) {
             <DreamButton type="button" variant="quiet" size="sm" onClick={onDelete}>
               刪除
             </DreamButton>
+          )}
+          {onMore && (
+            <IconButton label={`${author.name} 的更多選項`} aria-haspopup="dialog" onClick={onMore} className="ml-auto">
+              <Icon name="more" />
+            </IconButton>
           )}
         </div>
       )}

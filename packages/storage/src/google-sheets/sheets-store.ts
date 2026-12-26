@@ -85,17 +85,22 @@ function toRequests(title: SheetTitle, tab: Tab, values: string[][], changes: Ch
   return requests
 }
 
-export function createSheetsStore(request: GoogleRequest, spreadsheetId: string, cacheMs = 5_000): Store {
+export function createSheetsStore(
+  request: GoogleRequest,
+  spreadsheetId: string,
+  cacheMs = 5_000,
+  usedTitles: readonly SheetTitle[] = sheetTitles,
+): Store {
   let snapshot: Promise<ReturnType<typeof createCollections>> | null = null
   let expiresAt = 0
   let tabs: Promise<Tabs> | null = null
   let writes: Promise<unknown> = Promise.resolve()
 
   const load = async () => {
-    const values = await readTabs(request, spreadsheetId, sheetTitles)
+    const values = await readTabs(request, spreadsheetId, usedTitles)
     const collected = createCollections()
     collected.apply(
-      sheetTitles.flatMap((title, index) =>
+      usedTitles.flatMap((title, index) =>
         readRows(title, values[index]).map(({ entity }) => save(sheets[title].collection, entity as never)),
       ),
     )
@@ -143,8 +148,8 @@ export function createSheetsStore(request: GoogleRequest, spreadsheetId: string,
   }
 
   const write = async (changes: Change[], replacements: readonly Replacement[] = []) => {
-    const titles = sheetTitles.filter((title) => changes.some((change) => isStoredIn(title, change)))
-    tabs ??= prepareSpreadsheet(request, spreadsheetId)
+    const titles = usedTitles.filter((title) => changes.some((change) => isStoredIn(title, change)))
+    tabs ??= prepareSpreadsheet(request, spreadsheetId, usedTitles)
     try {
       const prepared = await tabs
       const values = await readTabs(request, spreadsheetId, titles)
@@ -190,7 +195,7 @@ export function createSheetsStore(request: GoogleRequest, spreadsheetId: string,
       const latest = new Map(changes.map((change) => [`${change.collection} ${keyOfChange(change)}`, change]))
       await enqueue([...latest.values()])
     },
-    replace: (replacements, added = []) =>
-      enqueue([...replacements.map(({ collection, after }) => save(collection, after)), ...added], replacements),
+    replace: (replacements, changes = []) =>
+      enqueue([...replacements.map(({ collection, after }) => save(collection, after)), ...changes], replacements),
   }
 }

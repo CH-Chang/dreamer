@@ -1,0 +1,17 @@
+CREATE TABLE IF NOT EXISTS "ties" ("id" TEXT NOT NULL PRIMARY KEY, "user_id" TEXT NOT NULL, "other_id" TEXT NOT NULL, "follows" INTEGER NOT NULL, "followed_by" INTEGER NOT NULL, "blocks" INTEGER NOT NULL, "blocked_by" INTEGER NOT NULL, "is_hidden" INTEGER NOT NULL, "followed_at" TEXT NOT NULL, "hidden_at" TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS "conversations" ("id" TEXT NOT NULL PRIMARY KEY, "thread_id" TEXT NOT NULL, "user_id" TEXT NOT NULL, "other_id" TEXT NOT NULL, "state" TEXT NOT NULL, "box" TEXT NOT NULL, "is_blocked" INTEGER NOT NULL, "unread" REAL NOT NULL, "last_message_id" TEXT NOT NULL, "last_at" TEXT NOT NULL, "read_at" TEXT NOT NULL, "read_up_to" TEXT NOT NULL, "visible_from" TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS "messages" ("id" TEXT NOT NULL PRIMARY KEY, "thread_id" TEXT NOT NULL, "user_id" TEXT NOT NULL, "client_id" TEXT NOT NULL, "text" TEXT NOT NULL, "url" TEXT NOT NULL, "attachment" TEXT NOT NULL, "created_at" TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS "reports" ("id" TEXT NOT NULL PRIMARY KEY, "user_id" TEXT NOT NULL, "reported_id" TEXT NOT NULL, "type" TEXT NOT NULL, "reason" TEXT NOT NULL, "note" TEXT NOT NULL, "message" TEXT NOT NULL, "comment" TEXT NOT NULL, "created_at" TEXT NOT NULL);
+CREATE UNIQUE INDEX IF NOT EXISTS "ties_user_id_other_id" ON "ties" ("user_id", "other_id");
+CREATE UNIQUE INDEX IF NOT EXISTS "conversations_user_id_other_id" ON "conversations" ("user_id", "other_id");
+CREATE INDEX IF NOT EXISTS "ties_user_id_follows_followed_at_id" ON "ties" ("user_id", "follows", "followed_at", "id");
+CREATE INDEX IF NOT EXISTS "ties_other_id_follows_followed_at_id" ON "ties" ("other_id", "follows", "followed_at", "id");
+CREATE INDEX IF NOT EXISTS "ties_user_id_follows_followed_by_followed_at_id" ON "ties" ("user_id", "follows", "followed_by", "followed_at", "id");
+CREATE INDEX IF NOT EXISTS "ties_user_id_is_hidden_hidden_at_id" ON "ties" ("user_id", "is_hidden", "hidden_at", "id");
+CREATE INDEX IF NOT EXISTS "conversations_user_id_box_last_at_id" ON "conversations" ("user_id", "box", "last_at", "id");
+CREATE INDEX IF NOT EXISTS "conversations_user_id_box_unread" ON "conversations" ("user_id", "box", "unread");
+CREATE INDEX IF NOT EXISTS "messages_thread_id_created_at_id" ON "messages" ("thread_id", "created_at", "id");
+CREATE INDEX IF NOT EXISTS "messages_user_id_client_id" ON "messages" ("user_id", "client_id");
+CREATE INDEX IF NOT EXISTS "messages_url" ON "messages" ("url");
+CREATE INDEX IF NOT EXISTS "reports_created_at_id" ON "reports" ("created_at", "id");
+CREATE INDEX IF NOT EXISTS "reports_user_id" ON "reports" ("user_id");

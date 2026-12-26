@@ -7,7 +7,8 @@ import { PageLoading } from './PageLoading'
 
 export function MainLayout() {
   const { pathname } = useLocation()
-  const fullBleed = pathname === '/feed'
+  const isMessages = /^\/messages(\/|$)/.test(pathname)
+  const fullBleed = pathname === '/feed' || isMessages
   const navigationType = useNavigationType()
   const outlet = useOutlet()
   const mainRef = useRef<HTMLElement>(null)
@@ -34,7 +35,7 @@ export function MainLayout() {
         className={fullBleed ? 'app-main' : 'app-main page-frame safe-x pad-dock'}
       >
         <ErrorBoundary resetKey={pathname}>
-          <PageTransition key={pathname} travel={!fullBleed}>
+          <PageTransition key={isMessages ? '/messages' : pathname} travel={!fullBleed}>
             <Suspense fallback={<PageLoading />}>{outlet}</Suspense>
           </PageTransition>
         </ErrorBoundary>

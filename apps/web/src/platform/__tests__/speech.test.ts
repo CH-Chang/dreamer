@@ -148,3 +148,15 @@ it('stops the previous instance when another starts', async () => {
   expect(firstRecognition.start).toHaveBeenCalledTimes(1)
   expect(mockRecognition.start).toHaveBeenCalledTimes(1)
 })
+
+it('gives the microphone to a voice recording', async () => {
+  const onEnd = vi.fn()
+  const { SpeechService } = await import('../speech')
+  const { takeMicrophone } = await import('../microphone-use')
+  new SpeechService({ onResult: vi.fn(), onEnd }).start()
+  const stopRecording = vi.fn()
+  takeMicrophone(stopRecording)
+  expect(onEnd).toHaveBeenCalledTimes(1)
+  new SpeechService({ onResult: vi.fn() }).start()
+  expect(stopRecording).toHaveBeenCalledTimes(1)
+})

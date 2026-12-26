@@ -93,7 +93,7 @@ class SqlRepository<K extends EntityName> implements Repository<Entities[K]> {
     return new Map(groups.map(({ group, total }) => [group as string, total as number]))
   }
 
-  private match({ where = {}, range }: Filter<Entities[K]>) {
+  private match({ where = {}, range, without }: Filter<Entities[K]>) {
     const conditions: string[] = []
     const params: SqlValue[] = []
 
@@ -121,6 +121,12 @@ class SqlRepository<K extends EntityName> implements Repository<Entities[K]> {
       }
     }
 
+    if (without?.values.length) {
+      this.columnType(without.field)
+      params.push(JSON.stringify(without.values))
+      conditions.push(`${quote(without.field)} NOT IN (SELECT value FROM json_each(?))`)
+    }
+
     return { conditions, params }
   }
 
@@ -140,7 +146,9 @@ class SqlRepository<K extends EntityName> implements Repository<Entities[K]> {
 function toStatement({ type, collection }: Change, values: string[], condition: string): SqlStatement {
   const table = quote(collection)
   const params = [`[${values.join(',')}]`]
-  if (type === 'remove') return { sql: `DELETE FROM ${table} WHERE "id" IN (SELECT value FROM json_each(?))`, params }
+  if (type === 'remove') {
+    return { sql: `DELETE FROM ${table} WHERE ${condition} AND "id" IN (SELECT value FROM json_each(?))`, params }
+  }
   const names = Object.keys(columnsOf(collection)).map(quote)
   const cells = names.map((_, index) => `value ->> ${index}`)
   const updates = names.filter((name) => name !== '"id"').map((name) => `${name} = excluded.${name}`)
@@ -200,6 +208,17 @@ const toUpdate = ({ collection, before, after }: Replacement, index: number, all
   }
 }
 
+async function translateConflicts<T>(write: Promise<T>): Promise<T> {
+  try {
+    return await write
+  } catch (error) {
+    const rule = uniqueRules.find(({ collection, fields }) =>
+      String(error).includes(`UNIQUE constraint failed: ${collection}.${fields[0]}`),
+    )
+    throw rule ? rule.taken() : error
+  }
+}
+
 export const createSqlStore = (driver: SqlDriver): Store => ({
   users: new SqlRepository(driver, 'users'),
   identities: new SqlRepository(driver, 'identities'),
@@ -210,19 +229,17 @@ export const createSqlStore = (driver: SqlDriver): Store => ({
   editLogs: new SqlRepository(driver, 'editLogs'),
   rateLimits: new SqlRepository(driver, 'rateLimits'),
   settings: new SqlRepository(driver, 'settings'),
+  ties: new SqlRepository(driver, 'ties'),
+  conversations: new SqlRepository(driver, 'conversations'),
+  messages: new SqlRepository(driver, 'messages'),
+  reports: new SqlRepository(driver, 'reports'),
   async commit(changes) {
-    if (!changes.length) return
-    try {
-      await driver.batch(toStatements(changes))
-    } catch (error) {
-      const rule = uniqueRules.find(({ collection, fields }) =>
-        String(error).includes(`UNIQUE constraint failed: ${collection}.${fields[0]}`),
-      )
-      throw rule ? rule.taken() : error
-    }
+    if (changes.length) await translateConflicts(driver.batch(toStatements(changes)))
   },
-  async replace(replacements, added = []) {
-    const [replaced] = await driver.batch([...replacements.map(toUpdate), ...toStatements(added, FOLLOWS)])
+  async replace(replacements, changes = []) {
+    const [replaced] = await translateConflicts(
+      driver.batch([...replacements.map(toUpdate), ...toStatements(changes, FOLLOWS)]),
+    )
     return replaced.length > 0
   },
 })

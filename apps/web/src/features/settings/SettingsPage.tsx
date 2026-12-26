@@ -9,6 +9,7 @@ import { MicrophoneSetting } from '../microphone/MicrophoneSetting'
 import { StoragePlace } from '../storage-place/StoragePlace'
 import { AccountDeletion, DataDownload, DriveDeletion, SignedInDevices, SignInMethods } from './AccountPanel'
 import { AiSettings } from './AiSettings'
+import { BlockedPeople } from './BlockedPeople'
 import { ConnectionTest } from './ConnectionTest'
 import { Preferences } from './Preferences'
 
@@ -18,7 +19,7 @@ const AppUpdateSetting = isAndroid ? lazy(() => import('./AppUpdateSetting').the
 
 export default function SettingsPage() {
   const user = useSession((state) => state.user)
-  const { handles, systemAi } = useCapabilities()
+  const { handles, social, systemAi } = useCapabilities()
   const mode = useConnection((state) => state.mode)
   const withKey = useAiKey((state) => state.key !== null)
   if (!user) return null
@@ -37,6 +38,7 @@ export default function SettingsPage() {
         </Suspense>
       )}
       <StoragePlace />
+      {social && <BlockedPeople />}
       <SignInMethods />
       {mode === 'server' && <SignedInDevices />}
       {mode === 'server' && <ConnectionTest />}

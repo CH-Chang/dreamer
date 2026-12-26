@@ -29,4 +29,20 @@ export const dateLabel = (iso: string) =>
 
 export const localDate = (timestamp: string) => new Date(timestamp).toLocaleDateString('zh-TW')
 
+export const dayOf = (timestamp: string) => {
+  const date = new Date(timestamp)
+  return isoDate(monthOf(date), date.getDate())
+}
+
+export const clockTime = (timestamp: string) =>
+  new Date(timestamp).toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit', hour12: false })
+
+export function relativeDay(iso: string) {
+  const now = new Date()
+  if (iso === today()) return '今天'
+  now.setDate(now.getDate() - 1)
+  if (iso === isoDate(monthOf(now), now.getDate())) return '昨天'
+  return iso.slice(0, 4) === today().slice(0, 4) ? dateLabel(iso) : `${iso.slice(0, 4)}年${dateLabel(iso)}`
+}
+
 export const localTime = (timestamp: string) => new Date(timestamp).toLocaleString('zh-TW')

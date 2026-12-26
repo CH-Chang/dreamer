@@ -4,6 +4,7 @@ import { Navigate, Route, Routes, useLocation, useParams } from 'react-router-do
 import { RequireAuth } from '../features/auth/RequireAuth'
 import { SessionGate } from '../features/auth/SessionGate'
 import { VisitorOnly } from '../features/auth/VisitorOnly'
+import { isFollowList } from '../features/social/follow-lists'
 import { NativeApp } from '../platform/native'
 import { DreamScene, sceneBus, type SceneMood } from '../shared/scene'
 import { PageTransition } from '../shared/ui/motion'
@@ -15,12 +16,15 @@ import { Decor } from './Decor'
 import { ErrorBoundary } from './ErrorBoundary'
 import { MainLayout } from './MainLayout'
 import { PageLoading } from './PageLoading'
+import { startRealtime } from './realtime'
 import { SessionNotice } from './SessionNotice'
 
 const LandingPage = lazy(() => import('../features/landing/LandingPage'))
 const FeedPage = lazy(() => import('../features/feed/FeedPage'))
 const ExplorePage = lazy(() => import('../features/explore/ExplorePage'))
 const PersonPage = lazy(() => import('../features/people/PersonPage'))
+const PeoplePage = lazy(() => import('../features/social/PeoplePage'))
+const FriendsPage = lazy(() => import('../features/social/FriendsPage'))
 const AboutPage = lazy(() => import('../features/about/AboutPage'))
 const PrivacyPage = lazy(() => import('../features/legal/PrivacyPage'))
 const TermsPage = lazy(() => import('../features/legal/TermsPage'))
@@ -30,6 +34,7 @@ const CalendarPage = lazy(() => import('../features/calendar/CalendarPage'))
 const CategoriesPage = lazy(() => import('../features/categories/CategoriesPage'))
 const SearchPage = lazy(() => import('../features/search/SearchPage'))
 const MePage = lazy(() => import('../features/me/MePage'))
+const MessagesPage = lazy(() => import('../features/messages/MessagesPage'))
 const AdminPage = lazy(() => import('../features/admin/AdminPage'))
 const EditProfilePage = lazy(() => import('../features/me/EditProfilePage'))
 const DriveNotice = lazy(() => import('../features/connection/DriveNotice'))
@@ -62,9 +67,18 @@ function PersonRoute() {
   return address.startsWith('@') ? <PersonPage key={address} handle={address.slice(1)} /> : <Navigate to="/" replace />
 }
 
+function PeopleRoute() {
+  const { address = '', list = '' } = useParams()
+  return address.startsWith('@') && isFollowList(list) ? (
+    <PeoplePage key={address + list} handle={address.slice(1)} list={list} />
+  ) : (
+    <Navigate to="/" replace />
+  )
+}
+
 export function App() {
   const { pathname } = useLocation()
-  const { community, admin } = useCapabilities()
+  const { community, social, admin } = useCapabilities()
   const mode = useConnection((state) => state.mode)
   const userId = useSession((state) => state.user?.id)
   const isAiStepDone = useConnection(({ mode, aiOffered }) => mode !== 'drive' || aiOffered)
@@ -72,6 +86,7 @@ export function App() {
   const isGuideOpen = useAiGuide((state) => state.isOpen)
 
   useEffect(() => sceneBus.setMood(moodFor(pathname)), [pathname])
+  useEffect(() => (userId && social ? startRealtime() : undefined), [userId, social])
 
   return (
     <MotionConfig reducedMotion="user">
@@ -98,6 +113,7 @@ export function App() {
                   <Route path="/explore" element={<ExplorePage />} />
                   <Route path="/feed" element={<FeedPage />} />
                   <Route path="/:address" element={<PersonRoute />} />
+                  <Route path="/:address/:list" element={<PeopleRoute />} />
                 </>
               )}
               <Route path="/about" element={<AboutPage />} />
@@ -111,7 +127,9 @@ export function App() {
                 <Route path="/search" element={<SearchPage />} />
                 <Route path="/settings" element={<SettingsPage />} />
                 <Route path="/me" element={<MePage />} />
+                {social && <Route path="/messages/:handle?" element={<MessagesPage />} />}
                 <Route path="/me/edit" element={<EditProfilePage />} />
+                {community && <Route path="/me/friends" element={<FriendsPage />} />}
               </Route>
             </Route>
             <Route path="*" element={<Navigate to="/" replace />} />

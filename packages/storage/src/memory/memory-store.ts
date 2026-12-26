@@ -53,6 +53,10 @@ export function createCollections() {
     editLogs: repository<'editLogs'>(),
     rateLimits: repository<'rateLimits'>(),
     settings: repository<'settings'>(),
+    ties: repository<'ties'>(),
+    conversations: repository<'conversations'>(),
+    messages: repository<'messages'>(),
+    reports: repository<'reports'>(),
   }
 
   const apply = (changes: readonly Change[]) => {
@@ -68,18 +72,19 @@ export function createCollections() {
 
 export function createMemoryStore(): Store {
   const { repositories, apply } = createCollections()
+  const commit = async (changes: readonly Change[]) => {
+    assertUnique(changes, (collection) => repositories[collection].rows.values())
+    apply(changes)
+  }
   return {
     ...repositories,
-    async commit(changes) {
-      assertUnique(changes, (collection) => repositories[collection].rows.values())
-      apply(changes)
-    },
-    async replace(replacements, added = []) {
+    commit,
+    async replace(replacements, changes = []) {
       const isStored = replacements.every(
         ({ collection, before }) =>
           JSON.stringify(repositories[collection].rows.get(before.id)) === JSON.stringify(before),
       )
-      if (isStored) apply([...replacements.map(({ collection, after }) => save(collection, after)), ...added])
+      if (isStored) await commit([...replacements.map(({ collection, after }) => save(collection, after)), ...changes])
       return isStored
     },
   }

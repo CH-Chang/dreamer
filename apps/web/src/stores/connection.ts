@@ -38,6 +38,7 @@ export const useConnection = create<ConnectionState>()(
 
 export interface Capabilities {
   community: boolean
+  social: boolean
   comments: boolean
   sharing: boolean
   handles: boolean
@@ -49,6 +50,7 @@ export interface Capabilities {
 
 const all: Capabilities = {
   community: true,
+  social: true,
   comments: true,
   sharing: true,
   handles: true,
@@ -60,6 +62,7 @@ const all: Capabilities = {
 
 const none: Capabilities = {
   community: false,
+  social: false,
   comments: false,
   sharing: false,
   handles: false,

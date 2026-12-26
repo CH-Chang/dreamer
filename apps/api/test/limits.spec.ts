@@ -168,8 +168,8 @@ describe('request rates', () => {
   })
 
   it('know which methods write', () => {
-    expect(['create', 'deleteAccount', 'saveSite', 'setOperation'].every(isWrite)).toBe(true)
-    expect(['list', 'feed', 'get', 'usage', 'profile'].some(isWrite)).toBe(false)
+    expect(['create', 'deleteAccount', 'saveSite', 'setOperation', 'follow', 'send', 'read', 'report', 'resolveReport'].every(isWrite)).toBe(true)
+    expect(['list', 'feed', 'get', 'usage', 'profile', 'followers', 'following', 'blocked', 'reports', 'unread', 'open'].some(isWrite)).toBe(false)
   })
 })
 

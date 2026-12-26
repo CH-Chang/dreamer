@@ -3,6 +3,7 @@ import {
   createGoogleRequest,
   createSheetsStore,
   createSpreadsheet,
+  diaryTitles,
   findSpreadsheet,
   GoogleApiError,
   prepareSpreadsheet,
@@ -98,9 +99,9 @@ export async function openDrive(
   const existing = found && !found.trashed ? found.id : null
   if (!existing && !acceptedTerms) throw needsTerms()
   const spreadsheetId = existing ?? (await createSpreadsheet(request))
-  await prepareSpreadsheet(request, spreadsheetId)
+  await prepareSpreadsheet(request, spreadsheetId, diaryTitles)
 
-  const store = createSheetsStore(request, spreadsheetId, CACHE_MS)
+  const store = createSheetsStore(request, spreadsheetId, CACHE_MS, diaryTitles)
   const counters = createMemoryCounters()
   const now = () => new Date()
   const { displayName, emailAddress, photoLink, permissionId } = getAccount()

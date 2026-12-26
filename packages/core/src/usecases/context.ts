@@ -1,10 +1,16 @@
-import type { Artwork, Dream, User } from '../domain/entities'
+import type { Artwork, AttachmentKind, Dream, Tie, User } from '../domain/entities'
 import { DomainError } from '../domain/errors'
 import { isHandle, normalizeHandle } from '../domain/handles'
 import type { Counters } from '../ports/counters'
 import type { Store } from '../ports/store'
 
 export type Viewer = string | null
+
+// Tells a person that something is new, never what it says.
+export interface Signal {
+  type: 'message' | 'read' | 'unsend' | 'request' | 'follow'
+  handle: string
+}
 
 export interface Dependencies {
   store: Store
@@ -13,6 +19,9 @@ export interface Dependencies {
   now: () => Date
   // Tells whether this person uploaded the file to be the own picture.
   isOwnAvatar?: (userId: string, driveUrl: string) => Promise<boolean>
+  // Answers null unless this person uploaded the file to send it in a message.
+  findAttachment?: (userId: string, driveUrl: string) => Promise<{ kind: AttachmentKind; size: number } | null>
+  notify?: (userId: string, signal: Signal) => void
   // Asks the Drive that holds the works.
   hasFile?: (driveUrl: string) => Promise<boolean>
   // The store belongs to one person, so nobody has to be an admin.
@@ -61,6 +70,17 @@ export async function requireAdmin(store: Store, viewer: Viewer): Promise<void> 
   if ((await requireUser(store, viewer)).role !== 'admin') throw forbidden()
 }
 
+export async function readTie(store: Store, viewer: Viewer, otherId: string): Promise<Tie | undefined> {
+  if (!viewer || viewer === otherId) return undefined
+  return (await store.ties.find({ where: { user_id: viewer, other_id: otherId }, limit: 1 }))[0]
+}
+
+// The people the viewer blocks, and those who block the viewer.
+export async function readHiddenIds(store: Store, viewer: Viewer): Promise<string[]> {
+  if (!viewer) return []
+  return (await store.ties.find({ where: { user_id: viewer, is_hidden: true } })).map(({ other_id }) => other_id)
+}
+
 export const canViewDream = (viewer: Viewer, dream: Dream) => dream.visibility === 'public' || dream.user_id === viewer
 
 export const canViewArtwork = (viewer: Viewer, { status, user_id }: Artwork) => status !== 'lost' || user_id === viewer
@@ -68,6 +88,7 @@ export const canViewArtwork = (viewer: Viewer, { status, user_id }: Artwork) => 
 export async function requireViewableDream(store: Store, viewer: Viewer, id: string, label = '夢境'): Promise<Dream> {
   const dream = await store.dreams.get(id)
   if (!dream || !canViewDream(viewer, dream)) throw notFound(label)
+  if ((await readTie(store, viewer, dream.user_id))?.is_hidden) throw notFound(label)
   return dream
 }
 

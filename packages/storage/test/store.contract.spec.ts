@@ -1,6 +1,21 @@
 import { remove, save, swap, type Change, type Dream, type Repository, type Store } from '@dreamer/core'
 import { beforeEach, describe, expect, it } from 'vitest'
-import { at, artwork, category, comment, dream, editLog, identity, rateLimit, setting, user } from './entities'
+import {
+  at,
+  artwork,
+  category,
+  comment,
+  conversation,
+  dream,
+  editLog,
+  identity,
+  message,
+  rateLimit,
+  report,
+  setting,
+  tie,
+  user,
+} from './entities'
 import { storeFactories } from './stores'
 
 const ids = (rows: { id: string }[]) => rows.map(({ id }) => id)
@@ -19,6 +34,13 @@ const samples: Change[] = [
   save('rateLimits', rateLimit('r1')),
   save('settings', setting('comic')),
   save('settings', setting('text', { options: {} })),
+  save('ties', tie('t1', { blocked_by: true, is_hidden: true })),
+  save('conversations', conversation('w1')),
+  save('messages', message('n1')),
+  save('messages', message('n2', { text: '', url: 'drive://3', attachment: { kind: 'audio', name: '錄音', size: 9, seconds: 1.5 } })),
+  save('reports', report('o1')),
+  save('reports', report('o3', { type: 'comment', comment: { text: '你好', dreamId: 'd1' } })),
+  save('reports', report('o2', { type: 'message', message: { text: '你好', attachment: null } })),
 ]
 
 describe.each(storeFactories)('%s store', (_, create) => {
@@ -86,6 +108,43 @@ describe.each(storeFactories)('%s store', (_, create) => {
     expect(await store.artworks.get('v1')).toEqual({ ...work, status: 'lost' })
     expect(await store.dreams.get('d1')).toEqual({ ...night, visibility: 'private' })
     expect(ids(await store.editLogs.find())).toEqual(['l1'])
+  })
+
+  it('removes together with a replacement, or not at all', async () => {
+    const side = conversation('w1')
+    await store.commit([save('conversations', side), save('messages', message('n1')), save('messages', message('n2'))])
+    const withdraw = (before: typeof side) =>
+      store.replace(
+        [swap('conversations', before, { ...before, unread: 1 })],
+        [save('messages', message('n3')), remove('messages', 'n1')],
+      )
+    expect(await withdraw({ ...side, unread: 9 })).toBe(false)
+    expect(ids(await store.messages.find())).toEqual(['n1', 'n2'])
+    expect(await withdraw(side)).toBe(true)
+    expect(ids(await store.messages.find()).sort()).toEqual(['n2', 'n3'])
+    expect((await store.conversations.get('w1'))?.unread).toBe(1)
+  })
+
+  it('creates the row of a pair only once', async () => {
+    const results = await Promise.allSettled(['a', 'b'].map((id) => store.commit([save('ties', tie(id))])))
+    expect(results.map(({ status }) => status).sort()).toEqual(['fulfilled', 'rejected'])
+    await store.commit([save('users', user('u1')), save('conversations', conversation('w1'))])
+    const again = store.replace(
+      [swap('users', user('u1'), user('u1', { name: 'B' }))],
+      [save('conversations', conversation('w2'))],
+    )
+    await expect(again).rejects.toMatchObject({ code: 'conflict', reason: 'changed' })
+    expect((await store.users.get('u1'))?.name).toBe('A')
+  })
+
+  it('leaves out rows by value and compares numbers', async () => {
+    await saveDreams(dream('a', { user_id: 'u1' }), dream('b', { user_id: 'u2' }), dream('c', { user_id: 'u3' }))
+    const without = (...values: string[]) => ({ without: { field: 'user_id', values } }) as const
+    expect(ids(await store.dreams.find(without('u1', 'u3')))).toEqual(['b'])
+    expect(await store.dreams.count(without())).toBe(3)
+    await store.commit([0, 1, 12].map((unread) => save('conversations', conversation(`w${unread}`, { unread, other_id: `u${unread}` }))))
+    const filter = { where: { user_id: 'u1' }, range: { field: 'unread', from: '1' } } as const
+    expect(await store.conversations.countBy('box', filter)).toEqual(new Map([['open', 2]]))
   })
 
   it('applies the last of several changes to one key', async () => {

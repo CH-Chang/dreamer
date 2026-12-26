@@ -2,7 +2,8 @@ import { NavLink, useLocation } from 'react-router-dom'
 import { rememberReturnTo } from '../features/auth/return-to'
 import { Icon, type IconName } from '../shared/motifs'
 import { BakuMark } from '../shared/scene'
-import { useCapabilities } from '../stores/connection'
+import { useCapabilities, type Capabilities } from '../stores/connection'
+import { useMessages } from '../stores/messages'
 import { useSession } from '../stores/session'
 
 interface Tab {
@@ -16,20 +17,24 @@ const publicTabs: Tab[] = [
   { to: '/feed', label: '夢境', icon: 'feed' },
 ]
 
+const messagesTab: Tab = { to: '/messages', label: '訊息', icon: 'message' }
+
 const searchTab: Tab = { to: '/search', label: '搜尋', icon: 'search' }
 
-const tabsFor = (isSignedIn: boolean, community: boolean): Tab[] =>
+const tabsFor = (isSignedIn: boolean, { community, social }: Capabilities): Tab[] =>
   isSignedIn
     ? [
         { to: '/calendar', label: '日曆', icon: 'calendar' },
         ...(community ? publicTabs : [searchTab]),
+        ...(social ? [messagesTab] : []),
         { to: '/me', label: '我的', icon: 'me' },
       ]
     : [...(community ? publicTabs : []), { to: '/', label: '登入', icon: 'login' }]
 
 export function Navigation() {
   const isSignedIn = useSession((state) => state.user !== null)
-  const { community } = useCapabilities()
+  const capabilities = useCapabilities()
+  const unread = useMessages(({ unread }) => unread.open + unread.requests)
   const { pathname, search } = useLocation()
 
   return (
@@ -38,7 +43,7 @@ export function Navigation() {
         <BakuMark />
       </NavLink>
       <nav aria-label="主選單" className="nav-tabs">
-        {tabsFor(isSignedIn, community).map(({ to, label, icon }) => (
+        {tabsFor(isSignedIn, capabilities).map(({ to, label, icon }) => (
           <NavLink
             key={to}
             to={to}
@@ -47,6 +52,12 @@ export function Navigation() {
           >
             <Icon name={icon} />
             {label}
+            {to === messagesTab.to && unread > 0 && (
+              <span className="nav-badge">
+                {unread > 99 ? '99+' : unread}
+                <span className="sr-only"> 個未讀的對話</span>
+              </span>
+            )}
           </NavLink>
         ))}
       </nav>

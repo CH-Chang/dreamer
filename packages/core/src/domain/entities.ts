@@ -10,6 +10,9 @@ export type ModelKind = 'text' | ArtworkKind
 export type ModelOption = 'size' | 'ratio' | 'seconds' | 'resolution' | 'sound'
 export type ModelOptions = Partial<Record<ModelOption, string>>
 export type CommentTarget = 'dream' | ArtworkKind
+export type AttachmentKind = 'image' | 'video' | 'audio'
+export type ReportType = 'user' | 'message' | 'comment'
+export type ReportReason = 'spam' | 'harassment' | 'sexual' | 'illegal' | 'other'
 
 export interface User {
   id: string
@@ -114,4 +117,69 @@ export interface RateLimit {
 export interface Setting extends ModelChoice {
   id: ModelKind
   updated_at: string
+}
+
+// What one person is to another. The two people always have one row each.
+export interface Tie {
+  id: string
+  user_id: string
+  other_id: string
+  follows: boolean
+  followed_by: boolean
+  blocks: boolean
+  blocked_by: boolean
+  // Either of them blocks the other.
+  is_hidden: boolean
+  followed_at: string
+  hidden_at: string
+}
+
+// One side of a conversation. Both sides change together, so each write sees the last one.
+export interface Conversation {
+  id: string
+  thread_id: string
+  user_id: string
+  other_id: string
+  state: 'new' | 'requested' | 'request' | 'declined' | 'open'
+  box: 'open' | 'requests' | 'hidden'
+  is_blocked: boolean
+  unread: number
+  last_message_id: string
+  last_at: string
+  read_at: string
+  read_up_to: string
+  visible_from: string
+}
+
+export interface Attachment {
+  kind: AttachmentKind
+  url: string
+  name: string
+  size: number
+  width?: number
+  height?: number
+  seconds?: number
+}
+
+export interface Message {
+  id: string
+  thread_id: string
+  user_id: string
+  client_id: string
+  text: string
+  url: string
+  attachment: Omit<Attachment, 'url'> | null
+  created_at: string
+}
+
+export interface Report {
+  id: string
+  user_id: string
+  reported_id: string
+  type: ReportType
+  reason: ReportReason
+  note: string
+  message: { text: string; attachment: Attachment | null } | null
+  comment: { text: string; dreamId: string } | null
+  created_at: string
 }

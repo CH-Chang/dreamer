@@ -11,7 +11,10 @@ const screens = [
 test.describe('by touch', () => {
   test.use({ viewport: screens[0], isMobile: true, hasTouch: true })
 
-  test('fits phones, tablets and landscape', { tag: '@desktop' }, async ({ signedInPage: page, member, phrase }) => {
+  test('fits phones, tablets and landscape', { tag: '@desktop' }, async ({ signedInPage: page, member, newMember, phrase }) => {
+    const author = await newMember()
+    await member.gateway.social.follow(author.name)
+    await author.gateway.social.follow(member.name)
     const { id } = await member.gateway.dreams.create({ date: today, title: phrase, description: '海', visibility: 'public' })
     for (const path of [
       '/calendar',
@@ -20,6 +23,11 @@ test.describe('by touch', () => {
       `/dream/${id}`,
       '/me',
       '/me/edit',
+      '/me/friends',
+      '/messages',
+      `/messages/${author.name}`,
+      `/@${author.name}`,
+      `/@${author.name}/followers`,
       '/settings',
       '/categories',
       '/search',

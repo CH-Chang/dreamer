@@ -28,9 +28,14 @@ import {
   type PublicAuthor,
   type Viewer,
 } from './context'
+import { findPerson, toRelation, type Relation } from './people'
 
 export interface Author extends PublicAuthor {
   public_dreams: number
+  followers: number
+  following: number
+  // Null when signed out or oneself.
+  relation: Relation | null
 }
 
 export type IdentityView = Pick<Identity, 'id' | 'provider' | 'email' | 'created_at'>
@@ -168,11 +173,17 @@ export function createUserUsecases({ store, createId, now, isOwnAvatar }: Depend
 
     profile: async (viewer: Viewer): Promise<User | null> => (viewer ? store.users.get(viewer) : null),
 
-    async author(_viewer: Viewer, handle: string): Promise<Author | null> {
-      const user = await findByHandle(store, handle)
-      if (!user) return null
-      const public_dreams = await store.dreams.count({ where: { user_id: user.id, visibility: 'public' } })
-      return { ...toPublicAuthor(user), public_dreams }
+    async author(viewer: Viewer, handle: string): Promise<Author | null> {
+      const found = await findPerson(store, viewer, handle)
+      if (!found) return null
+      const { user, tie } = found
+      const [public_dreams, followers, following] = await Promise.all([
+        tie?.is_hidden ? 0 : store.dreams.count({ where: { user_id: user.id, visibility: 'public' } }),
+        store.ties.count({ where: { other_id: user.id, follows: true } }),
+        store.ties.count({ where: { user_id: user.id, follows: true } }),
+      ])
+      const relation = viewer && viewer !== user.id ? toRelation(tie) : null
+      return { ...toPublicAuthor(user), public_dreams, followers, following, relation }
     },
 
     async update(viewer: Viewer, patch: UserPatch): Promise<User> {

@@ -1,4 +1,18 @@
-import type { Artwork, Category, Comment, Dream, EditLog, Identity, RateLimit, Setting, User } from '@dreamer/core'
+import type {
+  Artwork,
+  Category,
+  Comment,
+  Conversation,
+  Dream,
+  EditLog,
+  Identity,
+  Message,
+  RateLimit,
+  Report,
+  Setting,
+  Tie,
+  User,
+} from '@dreamer/core'
 
 export const at = '2026-08-10T00:00:00.000Z'
 
@@ -103,6 +117,62 @@ export const rateLimit = (id: string, patch: Partial<RateLimit> = {}): RateLimit
   monthly_limit: 30,
   created_at: at,
   updated_at: '',
+  ...patch,
+})
+
+export const tie = (id: string, patch: Partial<Tie> = {}): Tie => ({
+  id,
+  user_id: 'u1',
+  other_id: 'u2',
+  follows: true,
+  followed_by: false,
+  blocks: false,
+  blocked_by: false,
+  is_hidden: false,
+  followed_at: at,
+  hidden_at: '',
+  ...patch,
+})
+
+export const conversation = (id: string, patch: Partial<Conversation> = {}): Conversation => ({
+  id,
+  thread_id: 't1',
+  user_id: 'u1',
+  other_id: 'u2',
+  state: 'open',
+  box: 'open',
+  is_blocked: false,
+  unread: 2,
+  last_message_id: 'w1',
+  last_at: at,
+  read_at: '',
+  read_up_to: '',
+  visible_from: '',
+  ...patch,
+})
+
+export const message = (id: string, patch: Partial<Message> = {}): Message => ({
+  id,
+  thread_id: 't1',
+  user_id: 'u2',
+  client_id: id,
+  text: '你好',
+  url: '',
+  attachment: null,
+  created_at: at,
+  ...patch,
+})
+
+export const report = (id: string, patch: Partial<Report> = {}): Report => ({
+  id,
+  user_id: 'u1',
+  reported_id: 'u2',
+  type: 'user',
+  reason: 'spam',
+  note: '',
+  message: null,
+  comment: null,
+  created_at: at,
   ...patch,
 })
 

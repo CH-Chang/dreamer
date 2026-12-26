@@ -18,4 +18,6 @@ export const needsTerms = () => new DomainError('conflict', '請先確認年齡�
 
 export const needsConsent = () => new DomainError('conflict', '請先確認年齡並同意服務條款', 'needs_consent')
 
+export const changedMeanwhile = () => new DomainError('conflict', '剛剛有其他變動，請再試一次', 'changed')
+
 export const identityTaken = () => new DomainError('conflict', '這個登入方式已連結其他帳號', 'identity_taken')

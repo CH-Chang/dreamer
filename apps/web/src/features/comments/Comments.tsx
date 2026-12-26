@@ -6,7 +6,9 @@ import { MessageBox } from '../../shared/ui/MessageBox'
 import { DreamLink } from '../../shared/ui/motion'
 import { LoadError } from '../../shared/ui/Notice'
 import { CommentListSkeleton } from '../../shared/ui/Skeleton'
+import { useCapabilities } from '../../stores/connection'
 import { rememberReturnTo } from '../auth/return-to'
+import { PersonDialog } from '../social/PersonDialog'
 import './comments.css'
 import { CommentForm } from './CommentForm'
 import { CommentItem } from './CommentItem'
@@ -17,6 +19,8 @@ export function Comments({ dream }: { dream: AuthoredDream }) {
   const { pathname, search } = useLocation()
   const [replyTo, setReplyTo] = useState<string | null>(null)
   const [deleting, setDeleting] = useState<string | null>(null)
+  const [chosen, setChosen] = useState<CommentView | null>(null)
+  const { social } = useCapabilities()
   const [newest, setNewest] = useState<string | null>(null)
   const deletion = useAction(async (id: string) => {
     await remove(id)
@@ -32,6 +36,7 @@ export function Comments({ dream }: { dream: AuthoredDream }) {
     comment,
     isNew: comment.id === newest,
     onDelete: canDelete(comment) ? () => setDeleting(comment.id) : undefined,
+    onMore: social && isSignedIn && !comment.is_mine ? () => setChosen(comment) : undefined,
   })
 
   return (
@@ -78,6 +83,7 @@ export function Comments({ dream }: { dream: AuthoredDream }) {
           登入後留言
         </DreamLink>
       )}
+      <PersonDialog person={chosen?.author ?? null} commentId={chosen?.id} onClose={() => setChosen(null)} />
       <MessageBox
         open={deleting !== null}
         title="刪除留言"

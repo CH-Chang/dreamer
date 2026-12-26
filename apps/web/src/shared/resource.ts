@@ -97,6 +97,15 @@ export function changeResource<T>(key: string, change: (data: T) => T) {
   if (loading && entry.load) void start(entry)
 }
 
+// Lists on screen keep their rows, the others load again when they open.
+export function changeResources<T>(prefix: string, change: (data: T) => T) {
+  for (const [key, entry] of entries) {
+    if (!key.startsWith(prefix)) continue
+    if (entry.listeners.size) changeResource(key, change)
+    else entries.delete(key)
+  }
+}
+
 export function setResource<T>(key: string, data: T) {
   const entry = entryOf(key)
   entry.request++

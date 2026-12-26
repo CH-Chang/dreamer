@@ -86,6 +86,30 @@ describe('administration', () => {
     ).rejects.toThrow('本月全站的 AI 額度用完了，下個月再來')
   })
 
+  it('shows a reported comment with a way to its dream', async () => {
+    const { id } = await app.dream('ann')
+    const comment = await app.as('bob').comments.create({ target_type: 'dream', target_id: id, content: '討厭的留言' })
+    await app.as('ann').social.report({ type: 'comment', target: comment.id, reason: 'harassment', note: '' })
+    await openAdministration()
+    const report = within(await screen.findByRole('list', { name: '檢舉' })).getByRole('listitem')
+    expect(report).toHaveTextContent(/留言，騷擾或霸凌.*@bob.*討厭的留言/)
+    expect(within(report).getByRole('link', { name: '前往夢境' })).toHaveAttribute('href', `/dream/${id}`)
+  })
+
+  it('resolves a report, and brings it back when that fails', async () => {
+    await app.as('ann').social.report({ type: 'user', target: 'bob', reason: 'spam', note: '一直貼廣告' })
+    await openAdministration()
+    const reports = await screen.findByRole('list', { name: '檢舉' })
+    expect(within(reports).getByRole('listitem')).toHaveTextContent(/使用者，垃圾訊息或廣告.*@bob.*@ann.*一直貼廣告/)
+    const name = '處理完成 @bob 的檢舉'
+    vi.spyOn(app.store, 'commit').mockRejectedValueOnce(new Error('down'))
+    await userEvent.click(screen.getByRole('button', { name }))
+    expect(await screen.findByText('發生錯誤，請稍後再試')).toBeInTheDocument()
+    await userEvent.click(await screen.findByRole('button', { name }))
+    expect(await screen.findByText('沒有待處理的檢舉')).toBeInTheDocument()
+    await waitFor(async () => expect((await gateway().social.reports()).items).toEqual([]))
+  })
+
   it('changes the models and offers only their options', async () => {
     await openAdministration()
     const video = await screen.findByRole('region', { name: '影片' })

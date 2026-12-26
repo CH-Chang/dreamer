@@ -81,6 +81,11 @@ const options = {
   encode: (value: object) => (Object.keys(value).length ? JSON.stringify(value) : ''),
 }
 
+const nullableJson = {
+  decode: (cell: string) => parseJson(cell),
+  encode: (value: object | null) => (value ? JSON.stringify(value) : ''),
+}
+
 const changes = { decode: (cell: string) => parseJson(cell) ?? {}, encode: JSON.stringify }
 
 // A limit of 0 blocks everyone, so an unreadable limit becomes the default.
@@ -213,6 +218,54 @@ export const sheets = {
     ['options', 'options', options],
     ['updated_at', 'updated_at', text],
   ]),
+  ties: sheet('ties', [
+    ['id', 'id', text],
+    ['user_id', 'user_id', text],
+    ['other_id', 'other_id', text],
+    ['follows', 'follows', flag],
+    ['followed_by', 'followed_by', flag],
+    ['blocks', 'blocks', flag],
+    ['blocked_by', 'blocked_by', flag],
+    ['is_hidden', 'is_hidden', flag],
+    ['followed_at', 'followed_at', text],
+    ['hidden_at', 'hidden_at', text],
+  ]),
+  conversations: sheet('conversations', [
+    ['id', 'id', text],
+    ['thread_id', 'thread_id', text],
+    ['user_id', 'user_id', text],
+    ['other_id', 'other_id', text],
+    ['state', 'state', text],
+    ['box', 'box', text],
+    ['is_blocked', 'is_blocked', flag],
+    ['unread', 'unread', number],
+    ['last_message_id', 'last_message_id', text],
+    ['last_at', 'last_at', text],
+    ['read_at', 'read_at', text],
+    ['read_up_to', 'read_up_to', text],
+    ['visible_from', 'visible_from', text],
+  ]),
+  messages: sheet('messages', [
+    ['id', 'id', text],
+    ['thread_id', 'thread_id', text],
+    ['user_id', 'user_id', text],
+    ['client_id', 'client_id', text],
+    ['text', 'text', text],
+    ['url', 'url', text],
+    ['attachment', 'attachment', nullableJson],
+    ['created_at', 'created_at', text],
+  ]),
+  reports: sheet('reports', [
+    ['id', 'id', text],
+    ['user_id', 'user_id', text],
+    ['reported_id', 'reported_id', text],
+    ['type', 'type', text],
+    ['reason', 'reason', text],
+    ['note', 'note', text],
+    ['message', 'message', nullableJson],
+    ['comment', 'comment', nullableJson],
+    ['created_at', 'created_at', text],
+  ]),
 }
 
 export type SheetTitle = keyof typeof sheets
@@ -226,6 +279,9 @@ export interface SheetRow {
 }
 
 export const sheetTitles = Object.keys(sheets) as SheetTitle[]
+
+// A diary of one person has nobody to follow or write to.
+export const diaryTitles = sheetTitles.filter((title) => !['ties', 'conversations', 'messages', 'reports'].includes(title))
 
 export const headersOf = (values: string[][]) => (values[0] ?? []).map((header) => header.trim())
 

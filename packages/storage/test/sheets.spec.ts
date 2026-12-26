@@ -1,5 +1,6 @@
 import { remove, save } from '@dreamer/core'
 import { describe, expect, it } from 'vitest'
+import { createSheetsStore, diaryTitles, prepareSpreadsheet } from '../src/google-sheets'
 import { at, artwork, comment, dream, editLog, identity, rateLimit, user } from './entities'
 import { openSheets } from './stores'
 
@@ -14,6 +15,10 @@ const headers = {
   edit_logs: ['id', 'dream_id', 'edited_at', 'changes', 'created_at'],
   identities: ['id', 'user_id', 'provider', 'subject', 'email', 'created_at'],
   settings: ['id', 'model', 'options', 'updated_at'],
+  ties: ['id', 'user_id', 'other_id', 'follows', 'followed_by', 'blocks', 'blocked_by', 'is_hidden', 'followed_at', 'hidden_at'],
+  conversations: ['id', 'thread_id', 'user_id', 'other_id', 'state', 'box', 'is_blocked', 'unread', 'last_message_id', 'last_at', 'read_at', 'read_up_to', 'visible_from'],
+  messages: ['id', 'thread_id', 'user_id', 'client_id', 'text', 'url', 'attachment', 'created_at'],
+  reports: ['id', 'user_id', 'reported_id', 'type', 'reason', 'note', 'message', 'comment', 'created_at'],
 }
 
 const dreamRow = (id: string, title = id) => [id, 'a@x.com', '2026-08-10', 'text', title, '[]', 'public', '[]', at, at]
@@ -229,6 +234,16 @@ describe('concurrency and failures', () => {
     await store.commit([save('dreams', dream('d1'))])
     expect(rowsOf('Notes')).toEqual([['mine']])
     expect(await store.dreams.find()).toEqual([dream('d1')])
+    expect(state.updates.filter(({ addSheet }) => addSheet)).toHaveLength(14)
+  })
+
+  it('leaves the sheets for other people out of a diary', async () => {
+    const { request, state } = openSheets()
+    await prepareSpreadsheet(request, 'sheet', diaryTitles)
+    const store = createSheetsStore(request, 'sheet', 0, diaryTitles)
+    await store.commit([save('dreams', dream('d1'))])
+    expect(await store.dreams.count()).toBe(1)
+    expect([await store.ties.find(), await store.messages.count()]).toEqual([[], 0])
     expect(state.updates.filter(({ addSheet }) => addSheet)).toHaveLength(10)
   })
 })

@@ -7,7 +7,7 @@ interface BackActions {
   askToLeave: () => void
 }
 
-const mainTabs = ['/calendar', '/explore', '/feed', '/search', '/me']
+const mainTabs = ['/calendar', '/explore', '/feed', '/messages', '/search', '/me']
 
 // React Router numbers its history entries here.
 const historyIndex = (): number => history.state?.idx ?? 0

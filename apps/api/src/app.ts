@@ -15,6 +15,7 @@ import {
   videoCheckCall,
   VIDEO_EXPIRED,
   type DomainErrorCode,
+  type Dependencies,
   type Gateway,
   type Counters,
   type Store,
@@ -28,11 +29,12 @@ import { cors } from 'hono/cors'
 import { secureHeaders } from 'hono/secure-headers'
 import type { ContentfulStatusCode } from 'hono/utils/http-status'
 import { z } from 'zod'
-import { createSessions, createSignInNonces, sessionLifetime, type Session, type VerifyIdentity } from './auth'
+import { createSessions, createSignInNonces, createTickets, sessionLifetime, type Session, type VerifyIdentity } from './auth'
 import { ApiError } from './errors'
 import { createLimits, isWrite, type CheckRate } from './limits'
 import { createMediaClient, mediaIdPattern, MissingMediaError, rangeHeaders } from './media'
 import { findProcedure, handle, language } from './procedures'
+import type { Realtime } from './realtime'
 import { checkSignature, type SignatureResult } from './request-signature'
 import type { ServiceAccount } from './service-account'
 import { createVertexClient } from './vertex'
@@ -50,6 +52,8 @@ export interface AppOptions {
   sessionSecret: string
   googleClientId: string
   secureCookies: boolean
+  // Without it people ask for news from time to time.
+  realtime?: Realtime
   // The addresses under which people reach this server, never read from a request.
   publicOrigins: string[]
   allowedOrigins: string[]
@@ -112,6 +116,7 @@ export function createApp({
   sessionSecret,
   googleClientId,
   secureCookies,
+  realtime,
   publicOrigins,
   allowedOrigins,
 }: AppOptions) {
@@ -119,17 +124,28 @@ export function createApp({
 
   const sessions = createSessions(sessionSecret, counters, now)
   const signInNonces = createSignInNonces(sessionSecret, publicOrigins, counters, now)
+  const tickets = createTickets(sessionSecret, counters, now)
   const { requireRate, requireDailyWrite } = createLimits(counters, checkRate, now)
   const callVertex = createVertexClient(serviceAccount, fetch)
   const media = createMediaClient(serviceAccount, fetch)
-  const usecases = createUsecases({
+  const dependencies: Dependencies = {
     store,
     counters,
     createId: () => crypto.randomUUID(),
     now,
     hasFile: (driveUrl) => media.exists(driveUrl.replace('drive://', '')),
     isOwnAvatar: (userId, driveUrl) => media.isAvatarOf(driveUrl.replace('drive://', ''), userId),
-  })
+    findAttachment: (userId, driveUrl) => media.findAttachment(driveUrl.replace('drive://', ''), userId),
+  }
+  const usecases = createUsecases(dependencies)
+
+  const runLater = (c: Context, work: Promise<unknown>) => c.executionCtx.waitUntil(work.catch(console.error))
+
+  // Signals must outlive the answer, so they belong to one request.
+  const usecasesFor = (c: Context) =>
+    realtime
+      ? createUsecases({ ...dependencies, notify: (userId, signal) => runLater(c, realtime.signal(userId, signal)) })
+      : usecases
   const cookieName = secureCookies ? '__Host-session' : 'session'
   const cookie = { path: '/', httpOnly: true, sameSite: 'Lax', secure: secureCookies } as const
 
@@ -180,7 +196,26 @@ export function createApp({
   const streamJson = (c: Context, response: Response) =>
     c.body(response.body as ReadableStream, 200, { 'Content-Type': 'application/json' })
 
+  const endSessions = async (c: Context, userId: string) => {
+    await sessions.endAll(userId)
+    deleteCookie(c, cookieName, cookie)
+    if (realtime) runLater(c, realtime.close(userId))
+  }
+
   const app = new Hono().basePath('/api')
+
+  // Comes before the headers below, which an accepted WebSocket cannot take.
+  app.get('/realtime', async (c) => {
+    await requireRate('address', addressOf(c))
+    if (!realtime) return c.notFound()
+    if (c.req.header('Upgrade')?.toLowerCase() !== 'websocket') throw new ApiError(426, '僅接受 WebSocket')
+    if (![...publicOrigins, ...allowedOrigins].includes(c.req.header('Origin') ?? '')) {
+      throw new ApiError(403, '不接受這個來源的連線')
+    }
+    const userId = await tickets.use(c.req.query('ticket') ?? '')
+    if (!userId) throw new ApiError(401, '連線已逾時，請再試一次')
+    return realtime.connect(userId, c.req.raw)
+  })
 
   app.use(
     secureHeaders({
@@ -246,9 +281,13 @@ export function createApp({
 
   app.post('/session/end-all', async (c) => {
     const { session } = await requireSession(c)
-    await sessions.endAll(session.userId)
-    deleteCookie(c, cookieName, cookie)
+    await endSessions(c, session.userId)
     return c.json(null)
+  })
+
+  app.post('/realtime', async (c) => {
+    const { session } = await requireSession(c)
+    return c.json({ ticket: realtime ? await tickets.issue(session.userId) : null })
   })
 
   // Works without a signature, so a wrong clock or a lost key cannot keep anyone signed in.
@@ -265,10 +304,12 @@ export function createApp({
     if (!mediaIdPattern.test(id)) throw new ApiError(400, '媒體代碼不正確')
     const { session } = await authenticate(c)
     const driveUrl = `drive://${id}`
-    if (!(await usecases.artworks.canView(session?.userId ?? null, driveUrl))) throw new MissingMediaError()
+    const viewer = session?.userId ?? null
+    const isArtwork = await usecases.artworks.canView(viewer, driveUrl)
+    if (!isArtwork && !(await usecases.messages.canView(viewer, driveUrl))) throw new MissingMediaError()
     const reading = c.req.query('size') === 'thumb' ? media.readThumbnail(id) : media.read(id, c.req.header('Range'))
     const { body, status, headers } = await reading.catch(async (error) => {
-      if (error instanceof MissingMediaError) await usecases.artworks.markLost(driveUrl)
+      if (isArtwork && error instanceof MissingMediaError) await usecases.artworks.markLost(driveUrl)
       throw error
     })
     for (const [name, value] of Object.entries(headers)) c.header(name, value)
@@ -320,7 +361,7 @@ export function createApp({
     const { group, method } = c.req.param()
     const schema = findProcedure(group, method)
     if (!schema) return c.notFound()
-    const gateway = createLocalGateway(usecases, session?.userId ?? null)
+    const gateway = createLocalGateway(usecasesFor(c), session?.userId ?? null)
     const methods = gateway[group as keyof Gateway] as unknown as Record<
       string,
       (...args: unknown[]) => Promise<unknown>
@@ -332,8 +373,7 @@ export function createApp({
     }
     const result = await methods[method](...args)
     if (session && group === 'users' && method === 'deleteAccount') {
-      await sessions.endAll(session.userId)
-      deleteCookie(c, cookieName, cookie)
+      await endSessions(c, session.userId)
     }
     return c.json(result ?? null)
   })

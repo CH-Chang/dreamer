@@ -152,6 +152,8 @@ debug APK 每次使用不同的金鑰，無法登入 Google，也不能更新已
 
 免費方案每日有 10 萬次 Worker 請求，每次 10 毫秒 CPU。D1 每日可讀 500 萬列、寫入 10 萬列。不需要 R2。
 
+即時通知使用 Durable Object `Inbox`，第一次部署時依 `wrangler.jsonc` 的 `migrations` 自動建立，不需要其他設定。已部署的 `tag` 不可修改。免費方案每日另有 10 萬次 Durable Object 請求，收到的 WebSocket 訊息每 20 則算 1 次，休眠的連線不計時間。從設定移除 `durable_objects` 的綁定時，瀏覽器會改為定時查詢。依據：[計價](https://developers.cloudflare.com/durable-objects/platform/pricing/)、[WebSocket](https://developers.cloudflare.com/durable-objects/best-practices/websockets/)。
+
 ## 7. 第一位管理員
 
 管理員可以調整 AI 額度上限與選擇模型。身分只能直接在資料庫設定，沒有任何 API 可以更改。從試算表匯入的管理員會保留身分與個人額度，不需要這一步。
@@ -201,6 +203,8 @@ npm run dev:worker
 ```sh
 docker compose -f apps/api/docker-compose.yml up -d --build
 ```
+
+Docker 沒有即時通知，私訊由瀏覽器定時查詢。
 
 服務位於 `http://localhost:3001`，使用其他網址時設定 `PUBLIC_ORIGINS`。SQLite 存放在 `app_data` volume。正式使用需在前方加上 HTTPS，否則登入 cookie 無法使用；`localhost` 除外。
 

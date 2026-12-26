@@ -1,4 +1,18 @@
-import type { Artwork, Category, Comment, Dream, EditLog, Identity, RateLimit, Setting, User } from '../domain/entities'
+import type {
+  Artwork,
+  Category,
+  Comment,
+  Conversation,
+  Dream,
+  EditLog,
+  Identity,
+  Message,
+  RateLimit,
+  Report,
+  Setting,
+  Tie,
+  User,
+} from '../domain/entities'
 
 export interface Entities {
   users: User
@@ -10,6 +24,10 @@ export interface Entities {
   editLogs: EditLog
   rateLimits: RateLimit
   settings: Setting
+  ties: Tie
+  conversations: Conversation
+  messages: Message
+  reports: Report
 }
 
 export type EntityName = keyof Entities
@@ -22,6 +40,7 @@ export type GroupKey<T> = { [K in keyof T]-?: T[K] extends string | string[] ? K
 export interface Filter<T> {
   where?: { [K in ScalarKey<T>]?: T[K] | readonly T[K][] }
   range?: { field: ScalarKey<T>; from?: string; to?: string }
+  without?: { field: ScalarKey<T>; values: readonly string[] }
 }
 
 export interface Query<T> extends Filter<T> {
@@ -54,7 +73,7 @@ export type Replacement = {
 export type Store = { readonly [K in EntityName]: Repository<Entities[K]> } & {
   commit(changes: readonly Change[]): Promise<void>
   // Resolves to false, and changes nothing, when one of the stored entities is no longer the one before.
-  replace(replacements: readonly Replacement[], added?: readonly Saving[]): Promise<boolean>
+  replace(replacements: readonly Replacement[], changes?: readonly Change[]): Promise<boolean>
 }
 
 export const save = <K extends EntityName>(collection: K, entity: Entities[K]) =>
