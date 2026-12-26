@@ -135,7 +135,7 @@ export function createApp({
 
   const sessions = createSessions(sessionSecret, counters, now)
   const signInNonces = createSignInNonces(sessionSecret, publicOrigins, counters, now)
-  const tickets = createTickets(sessionSecret, counters, now)
+  const tickets = createTickets(sessionSecret, counters, sessions.isActive, now)
   const security = createSecurity({ store, counters, now })
   const passkeys = createPasskeys({
     secret: sessionSecret,
@@ -201,8 +201,8 @@ export function createApp({
     return { session, user, input }
   }
 
-  async function startSession(c: Context, userId: string, bearer = false, renewed?: Session) {
-    const { token, signingKey } = await sessions.issue(userId, renewed)
+  async function startSession(c: Context, userId: string, bearer = false, known?: Partial<Session>) {
+    const { token, signingKey } = await sessions.issue(userId, known)
     if (bearer) return { signingKey, token }
     setCookie(c, cookieName, token, { ...cookie, maxAge: sessionLifetime })
     return { signingKey }
@@ -247,10 +247,14 @@ export function createApp({
   const streamJson = (c: Context, response: Response) =>
     c.body(response.body as ReadableStream, 200, { 'Content-Type': 'application/json' })
 
-  const endSessions = async (c: Context, userId: string) => {
-    await sessions.endAll(userId)
-    deleteCookie(c, cookieName, cookie)
+  const endOthers = async (c: Context, userId: string, kept?: Session) => {
+    await sessions.endAll(userId, kept)
     if (realtime) runLater(c, realtime.close(userId))
+  }
+
+  const endSessions = async (c: Context, userId: string) => {
+    await endOthers(c, userId)
+    deleteCookie(c, cookieName, cookie)
   }
 
   const app = new Hono().basePath('/api')
@@ -318,12 +322,14 @@ export function createApp({
       await signInNonces.giveBack(nonce)
       throw error
     })
+    // Read first, so switching two steps on meanwhile ends this session too.
+    const generation = await sessions.generationOf(user.id)
     const asked = await secondStep.ask(user.id)
     if (asked) {
       const message = '這個帳號開啟了兩步驟驗證，請更新到最新版本再登入'
       throw new ApiError(409, message, { reason: 'needs_second_step', secondStep: asked })
     }
-    return c.json({ user, ...(await startSession(c, user.id, bearer)) })
+    return c.json({ user, ...(await startSession(c, user.id, bearer, { generation })) })
   })
 
   addSecurityRoutes(app, {
@@ -335,6 +341,7 @@ export function createApp({
     requireSession,
     welcome,
     requireOwn,
+    endOthers,
     parse,
   })
 
@@ -351,7 +358,7 @@ export function createApp({
 
   app.post('/realtime', async (c) => {
     const { session } = await requireSession(c)
-    return c.json({ ticket: realtime ? await tickets.issue(session.userId) : null })
+    return c.json({ ticket: realtime ? await tickets.issue(session) : null })
   })
 
   // Works without a signature, so a wrong clock or a lost key cannot keep anyone signed in.
@@ -437,8 +444,12 @@ export function createApp({
       await requireRate('write', session.userId)
       await requireDailyWrite(session.userId, `${group}/${method}`)
     }
+    const isDeletion = group === 'users' && method === 'deleteAccount'
+    if (session && isDeletion && (await security.isOn(session.userId))) {
+      await secondStep.requireConfirmation(session, String(args[1] ?? ''))
+    }
     const result = await methods[method](...args)
-    if (session && group === 'users' && method === 'deleteAccount') {
+    if (session && isDeletion) {
       await endSessions(c, session.userId)
       await security.forget(session.userId)
     }

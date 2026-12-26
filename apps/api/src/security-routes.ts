@@ -1,4 +1,4 @@
-import type { SecurityUsecases, User } from '@dreamer/core'
+import type { SecurityChange, SecurityUsecases, User } from '@dreamer/core'
 import type { AuthenticationResponseJSON, RegistrationResponseJSON } from '@simplewebauthn/server'
 import type { Context, Hono } from 'hono'
 import { z } from 'zod'
@@ -26,6 +26,7 @@ interface Options {
   welcome: (c: Context, userId: string, bearer?: boolean) => Promise<Response>
   // Rejects a sign-in that is not fresh, or not of this person.
   requireOwn: (userId: string, credential: Credential) => Promise<void>
+  endOthers: (c: Context, userId: string, kept: Session) => Promise<void>
   parse: <T>(schema: z.ZodType<T>, input: unknown) => T
 }
 
@@ -76,7 +77,7 @@ const SIGN_IN = 'sign-in'
 
 export function addSecurityRoutes(
   app: Hono,
-  { security, passkeys, secondStep, requireRate, addressOf, requireSession, welcome, requireOwn, parse }: Options,
+  { security, passkeys, secondStep, requireRate, addressOf, requireSession, welcome, requireOwn, endOthers, parse }: Options,
 ) {
   const readJson = (c: Context): Promise<unknown> => c.req.json().catch(() => null)
 
@@ -129,6 +130,12 @@ export function addSecurityRoutes(
     return { session, user, proof, ...fields }
   }
 
+  // The other sessions may have started without a second step.
+  const answerSwitch = async (c: Context, session: Session, change: SecurityChange) => {
+    if (change.recoveryCodes) await endOthers(c, session.userId, session)
+    return c.json(change)
+  }
+
   app.post('/security/totp/begin', async (c) => {
     const { session, user } = await requireConfirmed(c, schemas.confirmed)
     const { secret, pending } = await secondStep.beginTotp(session)
@@ -137,7 +144,8 @@ export function addSecurityRoutes(
 
   app.post('/security/totp/finish', async (c) => {
     const { session, user, proof, pending, code } = await requireConfirmed(c, schemas.totp)
-    return c.json(await security.setTotp(user.id, proof, await secondStep.finishTotp(session, pending, code)))
+    const sealed = await secondStep.finishTotp(session, pending, code)
+    return answerSwitch(c, session, await security.setTotp(user.id, proof, sealed))
   })
 
   app.post('/security/totp/remove', async (c) => {
@@ -169,8 +177,8 @@ export function addSecurityRoutes(
   })
 
   app.post('/security/two-step', async (c) => {
-    const { user, proof, on } = await requireConfirmed(c, schemas.twoStep)
-    return c.json(await security.setTwoStep(user.id, proof, on))
+    const { session, user, proof, on } = await requireConfirmed(c, schemas.twoStep)
+    return answerSwitch(c, session, await security.setTwoStep(user.id, proof, on))
   })
 
   app.post('/security/recovery-codes', async (c) => {

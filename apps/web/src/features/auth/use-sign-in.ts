@@ -8,7 +8,7 @@ import {
 } from '../../app/server-gateway'
 import { signOut } from '../../app/sign-out'
 import type { PasskeyAnswer } from '../../platform/passkeys'
-import { asksForConsent, hasReason, messageOf, SecondStepError } from '../../shared/errors'
+import { asksForConsent, isDomainError, SecondStepError } from '../../shared/errors'
 import { useAction } from '../../shared/use-action'
 import { useSession } from '../../stores/session'
 import type { SignInIdentity } from './sign-in-providers'
@@ -16,6 +16,11 @@ import type { SignInIdentity } from './sign-in-providers'
 export interface Registration {
   handle: string
   language: Language
+}
+
+const refusals: Record<string, string> = {
+  ticket_expired: '登入已逾時，請重新登入',
+  too_many_tries: '試了太多次。請晚點再登入，或使用通行密鑰。',
 }
 
 type Credential = SignInIdentity & { provider: string }
@@ -55,9 +60,10 @@ export function useSignIn() {
     try {
       await enter(finishSecondStep(ticket, given))
     } catch (error) {
-      if (!hasReason(error, 'ticket_expired')) throw error
+      const refusal = isDomainError(error, 'unauthenticated', 'quota') && refusals[error.reason ?? '']
+      if (!refusal) throw error
       setSecondStep(null)
-      setNotice(messageOf(error))
+      setNotice(refusal)
     } finally {
       answering.current = false
     }

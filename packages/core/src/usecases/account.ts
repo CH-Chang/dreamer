@@ -101,7 +101,8 @@ export const createAccountUsecases = ({ store, now }: Dependencies) => ({
     }
   },
 
-  async deleteAccount(viewer: Viewer, handle: string): Promise<void> {
+  // The server checks the confirmation, which it wants while two steps are on.
+  async deleteAccount(viewer: Viewer, handle: string, _confirmation?: string): Promise<void> {
     await settle(async () => {
       const user = await requireUser(store, viewer)
       if (normalizeHandle(handle) !== user.handle) throw new DomainError('invalid', '輸入的 ID 與帳號不符')

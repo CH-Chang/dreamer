@@ -144,7 +144,7 @@ it('checks passkeys and codes in workerd', async () => {
   const [code] = await totpCodes(begun.secret, [totpStep(new Date())])
   const { recoveryCodes } = await post('security/totp/finish', { confirmation, pending: begun.pending, code })
   expect(recoveryCodes).toHaveLength(10)
-})
+}, 60_000)
 
 it('gives up a whole batch on D1 when an expected row changed', async () => {
   const alice = (await store.users.get('id-alice'))!

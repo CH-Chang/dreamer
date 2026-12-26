@@ -158,15 +158,18 @@ describe('second step at sign-in', () => {
     expect(fetchPasskeyRequest).toHaveBeenLastCalledWith('ticket')
   })
 
-  it('goes back to signing in when the ticket is too old', async () => {
+  it.each([
+    [new DomainError('unauthenticated', '逾時', 'ticket_expired'), '登入已逾時'],
+    [new DomainError('quota', '太多次', 'too_many_tries'), '試了太多次'],
+  ])('goes back to signing in after %s', async (error, words) => {
     startServerSession.mockRejectedValueOnce(twoSteps('totp'))
-    finishSecondStep.mockRejectedValueOnce(new DomainError('unauthenticated', '時間過了，請重新登入', 'ticket_expired'))
+    finishSecondStep.mockRejectedValueOnce(error)
     renderAt('/', <SignInPanel />)
     await press('登入')
     await step()
     await userEvent.type(screen.getByRole('textbox'), '123456')
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
-    expect(screen.getByRole('alert')).toHaveTextContent('時間過了')
+    expect(screen.getByRole('alert')).toHaveTextContent(words)
   })
 
   it('can be left, which forgets the person', async () => {

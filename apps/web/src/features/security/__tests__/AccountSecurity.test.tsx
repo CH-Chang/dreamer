@@ -2,6 +2,7 @@ import { DomainError, type SecurityView } from '@dreamer/core'
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { RequestError } from '../../../shared/errors'
 import { createLocalApp, renderAt } from '../../../test/local-app'
 import { AccountSecurity } from '../AccountSecurity'
 
@@ -34,6 +35,7 @@ describe('account security', () => {
   const called = (path: string) => callServer.mock.calls.filter(([name]) => name === `security/${path}`)
 
   beforeEach(async () => {
+    sessionStorage.clear()
     await createLocalApp().signIn('ann')
     view = { twoStep: false, totp: false, recoveryCodesLeft: 0, passkeys: [] }
     answers = {
@@ -130,6 +132,45 @@ describe('account security', () => {
     await waitFor(() => expect(called('two-step')).toEqual([['security/two-step', { on: false, confirmation: 'sure' }]]))
     expect(called('confirm')).toEqual([['security/confirm', { method: 'recovery', code: 'abcd-efgh-jkmn' }]])
     expect(await screen.findByText('未開啟')).toBeInTheDocument()
+  })
+
+  it('leads to new codes when the answer to switching on is lost', async () => {
+    answers['security/totp/finish'] = () => {
+      view = { twoStep: true, totp: true, recoveryCodesLeft: 10, passkeys: [] }
+      throw new RequestError(0, '無法連線')
+    }
+    let confirmation = 'google'
+    answers['security/confirm'] = ({ method }: { method: string }) => ({ confirmation: (confirmation = method) })
+    answers['security/recovery-codes'] = () => {
+      if (confirmation === 'google') throw new DomainError('forbidden', '請先確認', 'needs_confirmation')
+      return { security: view, recoveryCodes: codes }
+    }
+    renderAt('/', <AccountSecurity />)
+    await press('設定驗證器 App')
+    await press('使用 Google 登入')
+    await userEvent.type(await screen.findByRole('textbox'), '123456')
+    await screen.findByRole('alertdialog', { name: '備用碼還沒存好' })
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+
+    await press('產生備用碼')
+    const confirming = await screen.findByRole('dialog', { name: '確認是你' })
+    expect(within(confirming).queryByRole('button', { name: '使用 Google 登入' })).not.toBeInTheDocument()
+    await userEvent.type(within(confirming).getByRole('textbox'), '654321')
+    const saving = await screen.findByRole('alertdialog', { name: '存好備用碼' })
+    await userEvent.click(within(saving).getByRole('button', { name: '我已經存好' }))
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument())
+  })
+
+  it('offers the methods that count once the server refuses Google', async () => {
+    renderAt('/', <AccountSecurity />)
+    await press('新增通行密鑰')
+    const confirming = await screen.findByRole('dialog', { name: '確認是你' })
+    answers['security/confirm'] = () => {
+      view = { twoStep: true, totp: true, recoveryCodesLeft: 10, passkeys: [] }
+      throw new DomainError('forbidden', '請改用其他方式確認', 'method_refused')
+    }
+    await press('使用 Google 登入')
+    expect(await within(confirming).findByRole('textbox', { name: '驗證器上的六位數字' })).toBeInTheDocument()
   })
 
   it('warns that the last method takes two steps with it', async () => {
