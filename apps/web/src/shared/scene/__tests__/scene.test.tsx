@@ -5,7 +5,7 @@ import { moodFor } from '../moods'
 import { createPace, QUALITY } from '../pace'
 
 describe('sceneBus', () => {
-  const actor = { mood: vi.fn(), pulse: vi.fn(), dive: vi.fn(async () => {}), fly: vi.fn(async () => {}) }
+  const actor = { mood: vi.fn(), theme: vi.fn(), pulse: vi.fn(), dive: vi.fn(async () => {}), fly: vi.fn(async () => {}) }
   let detach = () => {}
 
   afterEach(() => {
@@ -67,7 +67,7 @@ describe('createPace', () => {
       if (pace.advance(i * interval, false)) drawn++
       pace.stepDown()
     }
-    return { grade: pace.grade, drawn }
+    return { grade: pace.grade, drawn, isExhausted: pace.isExhausted() }
   }
 
   it('draws every frame after input and half of them when idle', () => {
@@ -81,6 +81,13 @@ describe('createPace', () => {
 
   it('steps down to the lowest grade when frames stay late', () => {
     expect(run(80, 200).grade).toBe(QUALITY.length - 1)
+  })
+
+  it('gives up after some seconds of late frames at the lowest grade', () => {
+    expect(run(80, 60).isExhausted).toBe(false)
+    expect(run(80, 200).isExhausted).toBe(true)
+    expect(run(1500, 20).isExhausted).toBe(true)
+    expect(run(40, 600, { grade: QUALITY.length - 1 }).isExhausted).toBe(false)
   })
 
   it('stays at the middle grade on a screen limited to 30 frames', () => {

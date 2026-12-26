@@ -6,6 +6,7 @@ import {
   type Artwork,
   type ArtworkInput,
   type AttachmentKind,
+  type Dependencies,
   type DomainErrorCode,
   type Dream,
   type Signal,
@@ -28,7 +29,7 @@ export const google = (name: string, fields: Partial<SignInInput> = {}): SignInI
 export const rejects = (promise: Promise<unknown>, code: DomainErrorCode) =>
   expect(promise).rejects.toMatchObject({ name: 'DomainError', code })
 
-export async function setup() {
+export async function setup(overrides: Partial<Dependencies> = {}) {
   let sequence = 0
   let nextId = ''
   const clock = { now: '2026-08-10T04:00:00.000Z' }
@@ -37,9 +38,10 @@ export async function setup() {
   const files = new Set<string>()
   const attachments = new Map<string, { kind: AttachmentKind; size: number }>()
   const signals: (Signal & { to: string })[] = []
+  const counters = createMemoryCounters()
   const app = createUsecases({
     store,
-    counters: createMemoryCounters(),
+    counters,
     isOwnAvatar: async (userId, url) => avatars.has(`${userId} ${url}`),
     hasFile: async (url) => files.has(url),
     findAttachment: async (userId, url) => attachments.get(`${userId} ${url}`) ?? null,
@@ -50,6 +52,7 @@ export async function setup() {
       return id
     },
     now: () => new Date(clock.now),
+    ...overrides,
   })
   for (const id of [OWNER, OTHER, ADMIN]) {
     const handle = id.replace('user-', '')
@@ -90,7 +93,7 @@ export async function setup() {
     await store.commit([save('artworks', artwork)])
     return artwork
   }
-  return { app, store, clock, secret, open, dream, avatars, files, attachments, signals, begin, draw, addArtwork }
+  return { app, store, counters, clock, secret, open, dream, avatars, files, attachments, signals, begin, draw, addArtwork }
 }
 
 export type Fixture = Awaited<ReturnType<typeof setup>>

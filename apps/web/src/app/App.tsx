@@ -1,5 +1,5 @@
 import { MotionConfig } from 'framer-motion'
-import { lazy, Suspense, useEffect } from 'react'
+import { lazy, Suspense, useEffect, useLayoutEffect } from 'react'
 import { Navigate, Route, Routes, useLocation, useParams } from 'react-router-dom'
 import { RequireAuth } from '../features/auth/RequireAuth'
 import { SessionGate } from '../features/auth/SessionGate'
@@ -12,6 +12,7 @@ import { useAiGuide } from '../stores/ai-guide'
 import { useCapabilities, useConnection } from '../stores/connection'
 import { useSession } from '../stores/session'
 import { useStoragePlace } from '../stores/storage-place'
+import { setCinema } from '../stores/theme'
 import { Decor } from './Decor'
 import { ErrorBoundary } from './ErrorBoundary'
 import { MainLayout } from './MainLayout'
@@ -35,6 +36,7 @@ const CategoriesPage = lazy(() => import('../features/categories/CategoriesPage'
 const SearchPage = lazy(() => import('../features/search/SearchPage'))
 const MePage = lazy(() => import('../features/me/MePage'))
 const MessagesPage = lazy(() => import('../features/messages/MessagesPage'))
+const MatchingPage = lazy(() => import('../features/matching/MatchingPage'))
 const AdminPage = lazy(() => import('../features/admin/AdminPage'))
 const EditProfilePage = lazy(() => import('../features/me/EditProfilePage'))
 const DriveNotice = lazy(() => import('../features/connection/DriveNotice'))
@@ -85,6 +87,7 @@ export function App() {
   const hasDrive = useStoragePlace((state) => state.isGranted)
   const isGuideOpen = useAiGuide((state) => state.isOpen)
 
+  useLayoutEffect(() => setCinema(pathname === '/feed'), [pathname])
   useEffect(() => sceneBus.setMood(moodFor(pathname)), [pathname])
   useEffect(() => (userId && social ? startRealtime() : undefined), [userId, social])
 
@@ -128,6 +131,7 @@ export function App() {
                 <Route path="/settings" element={<SettingsPage />} />
                 <Route path="/me" element={<MePage />} />
                 {social && <Route path="/messages/:handle?" element={<MessagesPage />} />}
+                {social && <Route path="/messages/dream-friends/:code?" element={<MatchingPage />} />}
                 <Route path="/me/edit" element={<EditProfilePage />} />
                 {community && <Route path="/me/friends" element={<FriendsPage />} />}
               </Route>

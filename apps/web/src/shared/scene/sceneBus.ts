@@ -3,6 +3,7 @@ export type FlightKind = 'public' | 'private'
 
 export interface SceneActor {
   mood: () => void
+  theme: () => void
   pulse: (x: number, y: number, strength: number) => void
   dive: (x: number, y: number) => Promise<void>
   fly: (from: DOMRect, kind: FlightKind) => Promise<void>
@@ -17,6 +18,9 @@ export const sceneBus = {
     if (next === mood) return
     mood = next
     actor?.mood()
+  },
+  changeTheme() {
+    actor?.theme()
   },
   pulse(x = innerWidth / 2, y = innerHeight / 2, strength = 1) {
     actor?.pulse(x, y, strength)

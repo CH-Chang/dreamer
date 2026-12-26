@@ -34,7 +34,7 @@ const tabsFor = (isSignedIn: boolean, { community, social }: Capabilities): Tab[
 export function Navigation() {
   const isSignedIn = useSession((state) => state.user !== null)
   const capabilities = useCapabilities()
-  const unread = useMessages(({ unread }) => unread.open + unread.requests)
+  const unread = useMessages(({ unread }) => unread.open + unread.requests + unread.matches)
   const { pathname, search } = useLocation()
 
   return (

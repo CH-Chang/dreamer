@@ -37,9 +37,21 @@
   }
 
   .moon circle {
-    fill: rgb(20 27 40 / 0.9);
-    stroke: rgb(196 191 176 / 0.34);
+    fill: var(--moon-dark);
+    stroke: var(--moon-rim);
     stroke-width: 0.7;
+  }
+
+  .moon stop {
+    stop-color: var(--moon-high);
+  }
+
+  .moon stop:nth-child(2) {
+    stop-color: var(--moon-lit);
+  }
+
+  .moon stop:nth-child(3) {
+    stop-color: var(--moon-low);
   }
 
   .moon-orbit {
@@ -71,7 +83,7 @@
     margin-left: -13.5%;
     translate: 0 -30%;
     border-radius: 50%;
-    background: radial-gradient(circle at 35% 35%, #fff, var(--color-calm) 60%, #8aa334);
+    background: radial-gradient(circle at 35% 35%, #fff, var(--color-calm) 60%, var(--calm-deep));
     box-shadow: 0 0 0 1.5px var(--color-ground-950);
   }
 
@@ -85,7 +97,7 @@
     content: "";
     width: 72px;
     height: 1px;
-    background: linear-gradient(90deg, rgb(240 207 133 / 0.55), transparent);
+    background: linear-gradient(90deg, rgb(var(--gold) / 0.55), transparent);
   }
 
   .omen-avatar {
@@ -95,8 +107,8 @@
     aspect-ratio: 1;
     overflow: hidden;
     border-radius: 50%;
-    background: radial-gradient(circle at 40% 30%, #26324a, #0b0f18);
-    box-shadow: 0 0 0 1px rgb(240 207 133 / 0.5);
+    background: radial-gradient(circle at 40% 30%, var(--color-ground-600), var(--card));
+    box-shadow: 0 0 0 1px rgb(var(--gold) / 0.5);
     color: var(--color-accent);
   }
 
@@ -143,7 +155,7 @@
   }
 
   .moon-wheel {
-    stroke: rgb(240 207 133 / 0.4);
+    stroke: rgb(var(--gold) / 0.4);
     stroke-width: 0.25;
     pointer-events: none;
   }
@@ -160,7 +172,7 @@
     margin-bottom: 20px;
     padding: 18px 20px 34px;
     background: linear-gradient(160deg, #ece4cf, #d9cfb4);
-    box-shadow: 0 14px 26px -12px #000;
+    box-shadow: 0 14px 26px -12px var(--shadow);
     color: #221d12;
   }
 
@@ -256,8 +268,8 @@
     place-items: center;
     overflow: hidden;
     border-radius: 12px;
-    background: #0b0f18;
-    box-shadow: 0 0 0 1px var(--color-accent), 0 30px 60px -20px #000;
+    background: var(--card);
+    box-shadow: 0 0 0 1px var(--color-accent), 0 30px 60px -20px var(--shadow);
     backface-visibility: hidden;
   }
 
@@ -265,7 +277,7 @@
     content: "";
     position: absolute;
     inset: 7px;
-    border: 1px solid rgb(240 207 133 / 0.35);
+    border: 1px solid rgb(var(--gold) / 0.35);
     border-radius: 7px;
     pointer-events: none;
   }

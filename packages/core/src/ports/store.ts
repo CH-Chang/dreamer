@@ -6,6 +6,10 @@ import type {
   Dream,
   EditLog,
   Identity,
+  Match,
+  MatchList,
+  MatchDetails,
+  MatchTraits,
   Message,
   RateLimit,
   Report,
@@ -28,6 +32,10 @@ export interface Entities {
   conversations: Conversation
   messages: Message
   reports: Report
+  matchProfiles: MatchDetails
+  matchTraits: MatchTraits
+  matchLists: MatchList
+  matches: Match
 }
 
 export type EntityName = keyof Entities
@@ -35,11 +43,21 @@ export type EntityName = keyof Entities
 type Scalar = string | number | boolean | null
 type ScalarKey<T> = { [K in keyof T]-?: T[K] extends Scalar ? K : never }[keyof T] & string
 
+type ListKey<T> = { [K in keyof T]-?: T[K] extends string[] ? K : never }[keyof T] & string
+
+export interface Range<T> {
+  field: ScalarKey<T>
+  from?: string | number
+  to?: string | number
+}
+
 export type GroupKey<T> = { [K in keyof T]-?: T[K] extends string | string[] ? K : never }[keyof T] & string
 
 export interface Filter<T> {
   where?: { [K in ScalarKey<T>]?: T[K] | readonly T[K][] }
-  range?: { field: ScalarKey<T>; from?: string; to?: string }
+  range?: Range<T> | readonly Range<T>[]
+  // Lists that have at least one of these values.
+  overlaps?: { [K in ListKey<T>]?: readonly string[] }
   without?: { field: ScalarKey<T>; values: readonly string[] }
 }
 

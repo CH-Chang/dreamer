@@ -93,7 +93,7 @@ class SqlRepository<K extends EntityName> implements Repository<Entities[K]> {
     return new Map(groups.map(({ group, total }) => [group as string, total as number]))
   }
 
-  private match({ where = {}, range, without }: Filter<Entities[K]>) {
+  private match({ where = {}, range = [], overlaps = {}, without }: Filter<Entities[K]>) {
     const conditions: string[] = []
     const params: SqlValue[] = []
 
@@ -112,13 +112,21 @@ class SqlRepository<K extends EntityName> implements Repository<Entities[K]> {
       }
     }
 
-    if (range) {
-      this.columnType(range.field)
-      for (const [operator, bound] of [['>=', range.from], ['<=', range.to]] as const) {
+    for (const { field, from, to } of [range].flat()) {
+      this.columnType(field)
+      for (const [operator, bound] of [['>=', from], ['<=', to]] as const) {
         if (bound === undefined) continue
         params.push(bound)
-        conditions.push(`${quote(range.field)} ${operator} ?`)
+        conditions.push(`${quote(field)} ${operator} ?`)
       }
+    }
+
+    for (const [field, values] of Object.entries(overlaps)) {
+      if (this.columnType(field) !== 'json') throw new Error(`Not a list: ${this.table}.${field}`)
+      params.push(JSON.stringify(values))
+      conditions.push(
+        `EXISTS (SELECT 1 FROM json_each(${quote(field)}) WHERE value IN (SELECT value FROM json_each(?)))`,
+      )
     }
 
     if (without?.values.length) {
@@ -233,6 +241,10 @@ export const createSqlStore = (driver: SqlDriver): Store => ({
   conversations: new SqlRepository(driver, 'conversations'),
   messages: new SqlRepository(driver, 'messages'),
   reports: new SqlRepository(driver, 'reports'),
+  matchProfiles: new SqlRepository(driver, 'matchProfiles'),
+  matchTraits: new SqlRepository(driver, 'matchTraits'),
+  matchLists: new SqlRepository(driver, 'matchLists'),
+  matches: new SqlRepository(driver, 'matches'),
   async commit(changes) {
     if (changes.length) await translateConflicts(driver.batch(toStatements(changes)))
   },

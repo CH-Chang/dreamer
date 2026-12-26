@@ -19,6 +19,10 @@ const headers = {
   conversations: ['id', 'thread_id', 'user_id', 'other_id', 'state', 'box', 'is_blocked', 'unread', 'last_message_id', 'last_at', 'read_at', 'read_up_to', 'visible_from'],
   messages: ['id', 'thread_id', 'user_id', 'client_id', 'text', 'url', 'attachment', 'created_at'],
   reports: ['id', 'user_id', 'reported_id', 'type', 'reason', 'note', 'message', 'comment', 'created_at'],
+  match_profiles: ['id', 'gender', 'birth_year', 'region', 'fits', 'regions', 'min_age', 'max_age', 'dreams', 'omens', 'signs', 'starts_on', 'seen_on', 'gender_changed_at', 'joined_at'],
+  match_traits: ['id', 'user_id', 'date', 'omens', 'signs', 'updated_at'],
+  match_lists: ['id', 'day', 'items'],
+  matches: ['id', 'code', 'seed', 'user_id', 'other_id', 'state', 'likeness', 'omens', 'dream_id', 'other_dream_id', 'blocks', 'has_written', 'exchanges', 'wants_reveal', 'other_wants_reveal', 'unread', 'last_message_id', 'last_at', 'read_at', 'read_up_to'],
 }
 
 const dreamRow = (id: string, title = id) => [id, 'a@x.com', '2026-08-10', 'text', title, '[]', 'public', '[]', at, at]
@@ -234,7 +238,7 @@ describe('concurrency and failures', () => {
     await store.commit([save('dreams', dream('d1'))])
     expect(rowsOf('Notes')).toEqual([['mine']])
     expect(await store.dreams.find()).toEqual([dream('d1')])
-    expect(state.updates.filter(({ addSheet }) => addSheet)).toHaveLength(14)
+    expect(state.updates.filter(({ addSheet }) => addSheet)).toHaveLength(18)
   })
 
   it('leaves the sheets for other people out of a diary', async () => {

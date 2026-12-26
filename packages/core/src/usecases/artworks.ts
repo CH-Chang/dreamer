@@ -17,6 +17,7 @@ import {
   type Dependencies,
   type Viewer,
 } from './context'
+import { createMatchTraits } from './match-traits'
 import { createQuotas, type Usage } from './quotas'
 
 export interface ArtworkInput {
@@ -52,6 +53,7 @@ export interface ClaimedRun {
 
 export function createArtworkUsecases(dependencies: Dependencies) {
   const { store, createId, now, hasFile } = dependencies
+  const { refreshLater } = createMatchTraits(dependencies)
   const quotas = createQuotas(dependencies)
 
   const requireOwn = async (viewer: Viewer, id: string): Promise<Artwork> => {
@@ -127,9 +129,12 @@ export function createArtworkUsecases(dependencies: Dependencies) {
       replacements.push(swap('dreams', dream, { ...dream, visibility: 'private', updated_at: time }))
       changes.visibility = { from: 'public', to: 'private' }
     }
-    return store.replace(replacements, [
+    const isWritten = await store.replace(replacements, [
       save('editLogs', { id: createId(), dream_id: dream.id, changes, created_at: time }),
+      ...(changes.visibility ? [remove('matchTraits', dream.id)] : []),
     ])
+    if (isWritten && changes.visibility) await refreshLater(dream.user_id)
+    return isWritten
   }
 
   return {

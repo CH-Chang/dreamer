@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const messages = vi.hoisted(() => ({
+  matchKey: (code: string) => `match:${code}`,
   openConversation: vi.fn((): string | null => null),
   refreshAfterUnsend: vi.fn(),
   refreshConversation: vi.fn(),
@@ -80,6 +81,13 @@ describe('realtime', () => {
     expect(messages.refreshThread).toHaveBeenCalledWith('bob')
     send('follow')
     expect(refreshResources).toHaveBeenCalledWith('author/', 'social/')
+  })
+
+  it('asks for an anonymous chat by its code', async () => {
+    const socket = await open()
+    socket.onmessage!({ data: JSON.stringify({ type: 'match', code: 'c1' }) })
+    expect(messages.refreshUnread).toHaveBeenCalledTimes(1)
+    expect(messages.refreshConversation).toHaveBeenCalledWith('match:c1')
   })
 
   it('does not poll while connected', async () => {

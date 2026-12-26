@@ -22,10 +22,10 @@ export function Eye({ className = '' }: { className?: string }) {
   return (
     <svg ref={eyeRef} className={className} viewBox="-50 -30 100 60" aria-hidden="true">
       <g className="eyelid">
-        <path d="M-48 4Q-20 -28 6 -26Q32 -24 48 -8Q30 22 0 22Q-28 22 -48 4Z" fill="#05070c" stroke="#f0cf85" strokeWidth="2" />
+        <path d="M-48 4Q-20 -28 6 -26Q32 -24 48 -8Q30 22 0 22Q-28 22 -48 4Z" fill="var(--color-ground-950)" stroke="var(--color-accent)" strokeWidth="2" />
         <g ref={gazeRef}>
-          <circle r="19" cy="-2" fill="#f0cf85" stroke="#bfdc55" strokeWidth="4" />
-          <path d="M0 -19Q7 -2 0 15Q-7 -2 0 -19Z" fill="#05070c" />
+          <circle r="19" cy="-2" fill="var(--iris)" stroke="var(--color-calm)" strokeWidth="4" />
+          <path d="M0 -19Q7 -2 0 15Q-7 -2 0 -19Z" fill="var(--pupil)" />
           <circle cx="6" cy="-10" r="3" fill="#fff" />
         </g>
       </g>

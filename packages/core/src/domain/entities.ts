@@ -1,3 +1,7 @@
+import type { Likeness } from './likeness'
+import type { OmenKey } from './omens'
+import type { Region } from './regions'
+
 export type Role = 'user' | 'admin'
 export type Language = 'zh-TW' | 'en-US' | 'zh-CN'
 export type AiMode = 'system' | 'custom'
@@ -11,7 +15,8 @@ export type ModelOption = 'size' | 'ratio' | 'seconds' | 'resolution' | 'sound'
 export type ModelOptions = Partial<Record<ModelOption, string>>
 export type CommentTarget = 'dream' | ArtworkKind
 export type AttachmentKind = 'image' | 'video' | 'audio'
-export type ReportType = 'user' | 'message' | 'comment'
+export type ReportType = 'user' | 'message' | 'comment' | 'match'
+export type Gender = 'female' | 'male' | 'nonbinary' | 'private'
 export type ReportReason = 'spam' | 'harassment' | 'sexual' | 'illegal' | 'other'
 
 export interface User {
@@ -170,6 +175,70 @@ export interface Message {
   url: string
   attachment: Omit<Attachment, 'url'> | null
   created_at: string
+}
+
+// What a person who joined matching told, and all public dreams together. The id is the user id.
+export interface MatchDetails {
+  id: string
+  gender: Gender
+  birth_year: number
+  region: Region
+  // Who to meet and why, see toFits.
+  fits: string[]
+  regions: string[]
+  min_age: number
+  max_age: number
+  dreams: number
+  omens: OmenKey[]
+  signs: string
+  starts_on: string
+  seen_on: string
+  gender_changed_at: string
+  joined_at: string
+}
+
+export interface MatchTraits {
+  id: string
+  user_id: string
+  date: string
+  omens: OmenKey[]
+  // Empty until the text was compared by the AI.
+  signs: string
+  updated_at: string
+}
+
+export interface Suggestion {
+  code: string
+  seed: string
+  other_id: string
+  likeness: Likeness
+  omens: OmenKey[]
+  dream_id: string
+  other_dream_id: string
+}
+
+// The suggestions of one day. The id is the user id.
+export interface MatchList {
+  id: string
+  day: string
+  items: Suggestion[]
+}
+
+// One side of a match. Once both sides have the same code they change together.
+export interface Match extends Suggestion {
+  id: string
+  user_id: string
+  state: 'skipped' | 'invited' | 'invitation' | 'declined' | 'open' | 'closed' | 'revealed'
+  blocks: boolean
+  has_written: boolean
+  exchanges: number
+  wants_reveal: boolean
+  other_wants_reveal: boolean
+  unread: number
+  last_message_id: string
+  last_at: string
+  read_at: string
+  read_up_to: string
 }
 
 export interface Report {

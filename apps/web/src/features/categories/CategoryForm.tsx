@@ -1,5 +1,5 @@
 import type { CategoryView } from '@dreamer/core'
-import { useId } from 'react'
+import { useId, type CSSProperties } from 'react'
 import { isComposing } from '../../shared/ui/isComposing'
 import { DreamButton } from '../../shared/ui/motion'
 import { ErrorText } from '../../shared/ui/Notice'
@@ -70,8 +70,8 @@ export function CategoryForm({ nameLabel, submitText, category, onSubmit, onCanc
               aria-label={label}
               aria-pressed={active}
               onClick={() => change({ icon: key })}
-              style={active ? { color: fields.color } : undefined}
-              className={`${choice} ${active ? 'bg-accent/15 ring-1 ring-accent/40' : 'text-fore-dim hover:text-fore'}`}
+              style={active ? ({ '--hue': fields.color } as CSSProperties) : undefined}
+              className={`${choice} ${active ? 'hued bg-accent/15 ring-1 ring-accent/40' : 'text-fore-dim hover:text-fore'}`}
             >
               <CategoryIcon icon={key} name={label} />
             </button>

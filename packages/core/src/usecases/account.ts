@@ -8,6 +8,7 @@ import { toCategoryView, type CategoryView } from './categories'
 import { viewComments, type CommentView } from './comments'
 import { requireUser, type Dependencies, type PublicAuthor, type Viewer } from './context'
 import { toDreamView, type DreamView } from './dreams'
+import { deleteMatching, exportMatching, type SavedMatching } from './matches'
 import { readPeople } from './people'
 import { canSee, leaveThreads, toMessageView, type MessageView } from './threads'
 
@@ -27,6 +28,7 @@ export interface AccountData {
   following: PublicAuthor[]
   blocked: PublicAuthor[]
   conversations: SavedConversation[]
+  matching: SavedMatching
 }
 
 // A block stays in place, because signing up again brings back the same user id.
@@ -91,6 +93,7 @@ export const createAccountUsecases = ({ store, now }: Dependencies) => ({
             .map((message) => toMessageView(message, viewer)),
         }))
         .filter(({ messages }) => messages.length),
+      matching: await exportMatching(store, user.id, time),
     }
   },
 
@@ -109,10 +112,11 @@ export const createAccountUsecases = ({ store, now }: Dependencies) => ({
     const own = new Set(dreams)
     const elsewhere = comments.filter(({ dream_id }) => !own.has(dream_id))
     const roots = elsewhere.filter(({ parent_id }) => !parent_id)
-    const [received, editLogs, people, threads, reports, replies] = await Promise.all([
+    const [received, editLogs, people, matches, threads, reports, replies] = await Promise.all([
       store.comments.keys({ where: { dream_id: dreams } }),
       store.editLogs.keys({ where: { dream_id: dreams } }),
       leavePeople(store, user.id),
+      deleteMatching(store, user.id),
       leaveThreads(store, user.id),
       store.reports.find({ where }),
       store.comments.find({
@@ -129,6 +133,7 @@ export const createAccountUsecases = ({ store, now }: Dependencies) => ({
     await store.commit([
       ...marks,
       ...people,
+      ...matches,
       ...threads,
       ...reports.map((report) => save('reports', { ...report, user_id: '' })),
       ...artworks.map((key) => remove('artworks', key)),

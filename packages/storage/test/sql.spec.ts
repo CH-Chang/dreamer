@@ -7,7 +7,7 @@ import { createSqlite } from './stores'
 
 const { DatabaseSync } = process.getBuiltinModule('node:sqlite')
 
-it('adds the social tables to a live database and nothing else', async () => {
+it('adds the later tables to a live database and nothing else', async () => {
   const database = new DatabaseSync(':memory:')
   const live = ['0001_init', '0002_counters']
   for (const name of live) database.exec(migrations[name].join(';'))
@@ -18,9 +18,9 @@ it('adds the social tables to a live database and nothing else', async () => {
   const driver = createSqliteDriver(database)
   await createSqlStore(driver).commit([save('users', user('u1'))])
   await migrate(driver)
-  const added = new Set(['ties', 'conversations', 'messages', 'reports'])
+  const added = new Set(['ties', 'conversations', 'messages', 'reports', 'matchProfiles', 'matchTraits', 'matchLists', 'matches'])
   expect(read().filter(({ tbl_name }) => !added.has(tbl_name))).toEqual(before)
-  expect(new Set(read().map(({ tbl_name }) => tbl_name)).size).toBe(new Set(before.map(({ tbl_name }) => tbl_name)).size + 4)
+  expect(new Set(read().map(({ tbl_name }) => tbl_name)).size).toBe(new Set(before.map(({ tbl_name }) => tbl_name)).size + 8)
   expect(await createSqlStore(driver).users.count()).toBe(1)
 })
 
@@ -191,6 +191,24 @@ describe('sql store', () => {
       where: { visibility: 'public', user_id: ['a', 'b'] },
       orderBy: { field: 'created_at', direction: 'desc' },
       ...page,
+    })
+    await store.reports.find({ where: { reported_id: 'a' } })
+    await store.matchTraits.find({ where: { user_id: ['a', 'b'] } })
+    await store.matches.find({ where: { code: 'c', user_id: 'a' }, limit: 1 })
+    await store.matches.find({ where: { user_id: 'a' } })
+    await store.matches.find({ where: { other_id: 'a' } })
+    await store.matches.find({ where: pair })
+    await store.matches.find({ where: { user_id: 'a', state: 'invitation' }, orderBy: { field: 'last_at', direction: 'desc' }, limit: 50 })
+    await store.matches.countBy('state', {
+      where: { user_id: 'a', state: ['open', 'revealed'] },
+      range: [{ field: 'unread', from: 1 }, { field: 'last_at', from: '1' }],
+    })
+    await store.matchProfiles.find({
+      range: [{ field: 'seen_on', from: '1' }, { field: 'dreams', from: 3 }],
+      overlaps: { fits: ['x'], regions: ['*'] },
+      without: { field: 'id', values: ['a'] },
+      orderBy: { field: 'seen_on', direction: 'desc' },
+      limit: 500,
     })
     for (const plan of plans) {
       expect(plan).toMatch(/USING (COVERING )?INDEX/)

@@ -31,6 +31,13 @@ const indexes: { [K in EntityName]?: (keyof Entities[K])[][] } = {
   ],
   messages: [['thread_id', 'created_at', 'id'], ['user_id', 'client_id'], ['url']],
   reports: [['created_at', 'id'], ['user_id']],
+  matchProfiles: [['seen_on', 'id']],
+  matchTraits: [['user_id']],
+  matches: [
+    ['user_id', 'state', 'last_at', 'id'],
+    ['other_id', 'state'],
+    ['code', 'user_id'],
+  ],
 }
 
 const createIndex = (table: string, fields: readonly string[], type = 'INDEX') =>
@@ -73,6 +80,10 @@ export const migrations: Record<string, readonly string[]> = {
     seedCounters('%Y-%m', 'month'),
   ],
   '0003_social': createTables(['ties', 'conversations', 'messages', 'reports']),
+  '0004_matching': [
+    ...createTables(['matchProfiles', 'matchTraits', 'matchLists', 'matches']),
+    createIndex('reports', ['reported_id']),
+  ],
 }
 
 export async function migrate(driver: SqlDriver) {

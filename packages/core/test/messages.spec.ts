@@ -32,7 +32,7 @@ describe('friends', () => {
     expect(await fixture.store.conversations.count()).toBe(0)
     const first = await send(OWNER, OTHER, { text: ' 一 ' })
     const second = await send(OWNER, OTHER, { text: '二' })
-    expect(await messages.unread(OTHER)).toEqual({ open: 1, requests: 0 })
+    expect(await messages.unread(OTHER)).toEqual({ open: 1, requests: 0, matches: 0 })
     expect((await messages.conversations(OTHER, 'open')).items).toMatchObject([
       { person: { handle: 'owner', follows: true }, state: 'open', unread: 2, last: { text: '二', is_mine: false } },
     ])
@@ -45,7 +45,7 @@ describe('friends', () => {
     await messages.read(OTHER, 'owner', second.id)
     await messages.read(OTHER, 'owner', first.id)
     expect(await messages.open(OWNER, 'other')).toMatchObject({ readUpTo: second.id })
-    expect(await messages.unread(OTHER)).toEqual({ open: 0, requests: 0 })
+    expect(await messages.unread(OTHER)).toEqual({ open: 0, requests: 0, matches: 0 })
     expect(signals).toEqual([
       { to: OWNER, type: 'read', handle: 'other' },
       { to: OWNER, type: 'read', handle: 'other' },
@@ -112,7 +112,7 @@ describe('friends', () => {
     expect((await messages.conversations(OTHER, 'open')).items).toEqual([])
     await send(OWNER, OTHER, { text: '新' })
     expect(await texts(OTHER, 'owner')).toEqual(['新'])
-    expect(await messages.unread(OTHER)).toEqual({ open: 1, requests: 0 })
+    expect(await messages.unread(OTHER)).toEqual({ open: 1, requests: 0, matches: 0 })
   })
 
   it('page through a long conversation', async () => {
@@ -131,7 +131,7 @@ describe('strangers', () => {
     await rejects(send(OWNER, OTHER, { attachment: photo }), 'invalid')
     const answers = await Promise.allSettled([send(OWNER, OTHER), send(OWNER, OTHER), send(OWNER, OTHER)])
     expect(answers.filter(({ status }) => status === 'fulfilled')).toHaveLength(1)
-    expect(await messages.unread(OTHER)).toEqual({ open: 0, requests: 1 })
+    expect(await messages.unread(OTHER)).toEqual({ open: 0, requests: 1, matches: 0 })
     expect(await messages.open(OWNER, 'other')).toMatchObject({ state: 'requested' })
     const [request] = (await messages.conversations(OTHER, 'requests')).items
     expect(request).toMatchObject({ state: 'request', unread: 1 })
@@ -172,7 +172,7 @@ describe('strangers', () => {
     await messages.unsend(OWNER, id)
     await send(OWNER, OTHER)
     expect(await messages.open(OWNER, 'other')).toMatchObject({ state: 'requested' })
-    expect(await messages.unread(OTHER)).toEqual({ open: 0, requests: 0 })
+    expect(await messages.unread(OTHER)).toEqual({ open: 0, requests: 0, matches: 0 })
     expect(await texts(OTHER, 'owner')).toEqual([])
     expect(signals).toEqual([])
     await send(OTHER, OWNER, { text: '還是聊聊' })
@@ -224,7 +224,7 @@ describe('a block', () => {
     const sides = await fixture.store.conversations.find()
     expect(sides).toHaveLength(4)
     expect(sides.every(({ is_blocked }) => is_blocked)).toBe(true)
-    expect(await messages.unread(OTHER)).toEqual({ open: 0, requests: 0 })
+    expect(await messages.unread(OTHER)).toEqual({ open: 0, requests: 0, matches: 0 })
     await rejects(send(OWNER, ADMIN), 'conflict')
   })
 })
@@ -247,7 +247,7 @@ describe('a deleted account', () => {
     expect(JSON.stringify([items, await messages.list(OTHER, handle)])).not.toContain(OWNER)
     expect(await messages.canView(OTHER, photo.url)).toBe(false)
     await messages.read(OTHER, handle, items[0].last!.id)
-    expect(await messages.unread(OTHER)).toEqual({ open: 0, requests: 0 })
+    expect(await messages.unread(OTHER)).toEqual({ open: 0, requests: 0, matches: 0 })
     await rejects(messages.open(ADMIN, handle), 'not-found')
     await rejects(messages.send(OTHER, { handle, clientId: 'x', text: '在嗎' }), 'not-found')
     expect(await store.conversations.count()).toBe(1)

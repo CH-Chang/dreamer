@@ -1,0 +1,11 @@
+CREATE TABLE IF NOT EXISTS "matchProfiles" ("id" TEXT NOT NULL PRIMARY KEY, "gender" TEXT NOT NULL, "birth_year" REAL NOT NULL, "region" TEXT NOT NULL, "fits" TEXT NOT NULL, "regions" TEXT NOT NULL, "min_age" REAL NOT NULL, "max_age" REAL NOT NULL, "dreams" REAL NOT NULL, "omens" TEXT NOT NULL, "signs" TEXT NOT NULL, "starts_on" TEXT NOT NULL, "seen_on" TEXT NOT NULL, "gender_changed_at" TEXT NOT NULL, "joined_at" TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS "matchTraits" ("id" TEXT NOT NULL PRIMARY KEY, "user_id" TEXT NOT NULL, "date" TEXT NOT NULL, "omens" TEXT NOT NULL, "signs" TEXT NOT NULL, "updated_at" TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS "matchLists" ("id" TEXT NOT NULL PRIMARY KEY, "day" TEXT NOT NULL, "items" TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS "matches" ("id" TEXT NOT NULL PRIMARY KEY, "code" TEXT NOT NULL, "seed" TEXT NOT NULL, "user_id" TEXT NOT NULL, "other_id" TEXT NOT NULL, "state" TEXT NOT NULL, "likeness" TEXT NOT NULL, "omens" TEXT NOT NULL, "dream_id" TEXT NOT NULL, "other_dream_id" TEXT NOT NULL, "blocks" INTEGER NOT NULL, "has_written" INTEGER NOT NULL, "exchanges" REAL NOT NULL, "wants_reveal" INTEGER NOT NULL, "other_wants_reveal" INTEGER NOT NULL, "unread" REAL NOT NULL, "last_message_id" TEXT NOT NULL, "last_at" TEXT NOT NULL, "read_at" TEXT NOT NULL, "read_up_to" TEXT NOT NULL);
+CREATE UNIQUE INDEX IF NOT EXISTS "matches_user_id_other_id" ON "matches" ("user_id", "other_id");
+CREATE INDEX IF NOT EXISTS "matchProfiles_seen_on_id" ON "matchProfiles" ("seen_on", "id");
+CREATE INDEX IF NOT EXISTS "matchTraits_user_id" ON "matchTraits" ("user_id");
+CREATE INDEX IF NOT EXISTS "matches_user_id_state_last_at_id" ON "matches" ("user_id", "state", "last_at", "id");
+CREATE INDEX IF NOT EXISTS "matches_other_id_state" ON "matches" ("other_id", "state");
+CREATE INDEX IF NOT EXISTS "matches_code_user_id" ON "matches" ("code", "user_id");
+CREATE INDEX IF NOT EXISTS "reports_reported_id" ON "reports" ("reported_id");

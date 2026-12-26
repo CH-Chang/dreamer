@@ -12,6 +12,9 @@ const mainTabs = ['/calendar', '/explore', '/feed', '/messages', '/search', '/me
 // React Router numbers its history entries here.
 const historyIndex = (): number => history.state?.idx ?? 0
 
+// A feed opened from a gallery belongs to that gallery.
+const isOnTab = () => mainTabs.includes(location.pathname) && !history.state?.usr?.opened
+
 let firstEntry = 0
 
 onAccountChange(() => {
@@ -23,10 +26,10 @@ export function goBack({ openHome, askToLeave }: BackActions) {
   if (document.fullscreenElement) return void document.exitFullscreen()
   const layer = topLayer()
   if (layer) return flushSync(layer.close)
-  if (historyIndex() > firstEntry) return history.back()
   const home = useSession.getState().user ? '/calendar' : '/'
-  if (mainTabs.includes(location.pathname) && location.pathname !== home) return openHome(home)
-  flushSync(askToLeave)
+  if (location.pathname === home) return flushSync(askToLeave)
+  if (!isOnTab() && historyIndex() > firstEntry) return history.back()
+  openHome(home)
 }
 
 export function previewBack(progress: number) {

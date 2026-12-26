@@ -14,6 +14,7 @@ import { NOISE, SCREEN_VERTEX, SCREENS, SPLATS } from './shaders'
 import type { Uniforms } from './uniforms'
 
 type Screen = keyof typeof SCREENS
+type Face = 'night' | 'day'
 
 const QUEUE = 64
 const FIELDS = 7
@@ -38,7 +39,7 @@ export function createInk(renderer: WebGLRenderer, u: Uniforms, flowing: boolean
   const flowTargets = [vel.now, vel.next, press.now, press.next, curl, div]
   const dyeTargets = [dye.now, dye.next]
 
-  const names: Screen[] = flowing ? (Object.keys(SCREENS) as Screen[]) : ['seed', 'show']
+  const names: Screen[] = flowing ? (Object.keys(SCREENS) as Screen[]) : ['seed', 'night', 'day']
   const materials = Object.fromEntries(
     names.map((name) => [
       name,
@@ -53,7 +54,7 @@ export function createInk(renderer: WebGLRenderer, u: Uniforms, flowing: boolean
     ]),
   ) as Record<Screen, ShaderMaterial>
   const plane = new PlaneGeometry(2, 2)
-  const quad = new Mesh(plane, materials.show)
+  const quad = new Mesh(plane, materials.seed)
   quad.frustumCulled = false
   const stage = new Scene().add(quad)
   const camera = new Camera()
@@ -64,6 +65,9 @@ export function createInk(renderer: WebGLRenderer, u: Uniforms, flowing: boolean
     renderer.render(stage, camera)
   }
 
+  let face: Face = 'night'
+  const compiled = new Set<Face>()
+
   const queue = new Float32Array(QUEUE * FIELDS)
   let head = 0
   let waiting = 0
@@ -71,8 +75,19 @@ export function createInk(renderer: WebGLRenderer, u: Uniforms, flowing: boolean
   return {
     flowing,
 
-    compile: () =>
-      renderer.compileAsync(new Scene().add(...names.map((name) => new Mesh(plane, materials[name]))), camera),
+    wear(next: Face) {
+      face = next
+    },
+
+    isCompiled: () => compiled.has(face),
+
+    // Most people never see the other face, so it is compiled when it is first worn.
+    async compile() {
+      const worn = face
+      const wanted = names.filter((name) => (name !== 'night' && name !== 'day') || name === worn)
+      await renderer.compileAsync(new Scene().add(...wanted.map((name) => new Mesh(plane, materials[name]))), camera)
+      compiled.add(worn)
+    },
 
     resize(flow: number, sheet: number) {
       const aspect = u.aspect.value
@@ -134,7 +149,7 @@ export function createInk(renderer: WebGLRenderer, u: Uniforms, flowing: boolean
     show() {
       u.dye.value = dye.now.texture
       u.vel.value = vel.now.texture
-      pass('show', null)
+      pass(face, null)
     },
 
     dispose() {

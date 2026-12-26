@@ -101,7 +101,7 @@ describe('messages', () => {
   it('marks what was seen as read, once', async () => {
     const { id } = await send('bob', 'ann', '嗨')
     await refreshUnread()
-    expect(useMessages.getState().unread).toEqual({ open: 1, requests: 0 })
+    expect(useMessages.getState().unread).toEqual({ open: 1, requests: 0, matches: 0 })
     await refreshThread('bob')
     await Promise.all([markRead('bob'), markRead('bob')])
     await refreshUnread()

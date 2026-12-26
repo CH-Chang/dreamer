@@ -1,4 +1,4 @@
-import type { Author, Page, PersonView, Relation } from '@dreamer/core'
+import type { Author, Page, PersonView, Relation, ReportInput, ReportReason } from '@dreamer/core'
 import { changeResource, changeResources, refreshResources } from '../../shared/resource'
 import { refreshConversation } from '../../stores/messages'
 import { gateway, useSession } from '../../stores/session'
@@ -9,6 +9,9 @@ const expected = {
   unfollow: (relation: Relation): Relation => ({ ...relation, follows: false }),
   unblock: (relation: Relation): Relation => ({ ...relation, blocked: false }),
 }
+
+export const reportTo = (type: ReportInput['type'], target: string) => (reason: ReportReason, note: string) =>
+  gateway().social.report({ type, target, reason, note })
 
 export type RelationAct = keyof typeof expected
 

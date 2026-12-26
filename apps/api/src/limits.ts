@@ -18,11 +18,16 @@ const dailyWrites: Record<string, number> = {
   'social/block': 100,
   'social/report': 20,
   'messages/send': 1000,
+  'matching/join': 20,
+  'matching/invite': 100,
+  'matching/send': 1000,
+  'matching/report': 20,
 }
 
 export const isWrite = (method: string) =>
   /^(create|update|delete|save|begin|finish|fail|restore|setOperation|exportData)/.test(method) ||
-  /^(follow|unfollow|block|unblock|report|resolveReport|send|accept|decline|read|unsend|clear)$/.test(method)
+  /^(follow|unfollow|block|unblock|report|resolveReport|send|accept|decline|read|unsend|clear)$/.test(method) ||
+  /^(join|leave|invite|skip|setReveal|close)$/.test(method)
 
 export const createCounterRates =
   (counters: Counters, now: () => Date): CheckRate =>

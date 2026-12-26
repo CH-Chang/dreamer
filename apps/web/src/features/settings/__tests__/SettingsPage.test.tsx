@@ -1,6 +1,7 @@
 import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { reportSlowDrawing } from '../../../shared/ui/motion/calm'
 import { NoticeError } from '../../../shared/errors'
 import { useAiGuide } from '../../../stores/ai-guide'
 import { saveAiKey, useAiKey } from '../../../stores/ai-key'
@@ -47,6 +48,31 @@ describe('settings', () => {
     await userEvent.click(screen.getByRole('radio', { name: '私人' }))
     await waitFor(async () => expect((await gateway().users.profile())?.default_visibility).toBe('private'))
     expect(screen.getByRole('radio', { name: '私人' })).toBeChecked()
+  })
+
+  it('changes the theme at once', async () => {
+    renderAt('/', <SettingsPage />)
+    await userEvent.click(screen.getByRole('radio', { name: '淺色' }))
+    expect(document.documentElement).toHaveAttribute('data-theme', 'light')
+    await userEvent.click(screen.getByRole('radio', { name: '深色' }))
+    expect(document.documentElement).toHaveAttribute('data-theme', 'dark')
+  })
+
+  it('says when motion was reduced by itself, and lets the person decide', async () => {
+    renderAt('/', <SettingsPage />)
+    const root = document.documentElement
+    expect(root).not.toHaveAttribute('data-still')
+    act(reportSlowDrawing)
+    expect(screen.getByText(/已經自動減少/)).toBeInTheDocument()
+    expect(root).toHaveAttribute('data-still')
+    await userEvent.click(screen.getByRole('radio', { name: '完整' }))
+    expect(screen.queryByText(/已經自動減少/)).toBeNull()
+    expect(root).not.toHaveAttribute('data-still')
+    await userEvent.click(screen.getByRole('radio', { name: '減少' }))
+    expect(root).toHaveAttribute('data-still')
+    expect(localStorage.getItem('dreamer_motion')).toBe('reduced')
+    await userEvent.click(screen.getByRole('radio', { name: '自動' }))
+    expect(localStorage.getItem('dreamer_motion')).toBeNull()
   })
 
   it('unblocks a person from the list', async () => {

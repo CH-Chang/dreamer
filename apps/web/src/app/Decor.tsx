@@ -1,10 +1,11 @@
 import { useEffect, useRef } from 'react'
 import { useLocation } from 'react-router-dom'
 import { seeded } from '../shared/motifs/seed'
-import { useReducedMotionSafe } from '../shared/ui/motion'
+import { useCalm } from '../shared/ui/motion'
+import { useTheme } from '../stores/theme'
 
 const LURED_MS = 5000
-const herbs = [drawHerb(9, ['#4b4126', '#a8773a', '#393020']), drawHerb(4, ['#3c4a2a', '#8c9a4a', '#2c3825'])]
+const herbs = [drawHerb(9, ['var(--straw)', 'var(--straw-warm)', 'var(--straw-deep)']), drawHerb(4, ['var(--moss)', 'var(--moss-warm)', 'var(--moss-deep)'])]
 const mothCount = window.matchMedia?.('(pointer: coarse), (width < 48rem)').matches ? 2 : 4
 
 const clamp = (value: number, reach: number) => Math.min(Math.max(value, -reach), reach)
@@ -31,14 +32,14 @@ const Herb = ({ stems }: { stems: ReturnType<typeof drawHerb> }) => (
       <path d="M60 0V80M56 0Q64 34 60 72" stroke="#8d7a4c" strokeWidth="2" fill="none" />
       {stems.map(({ length, leaves, tip, transform }) => (
         <g key={transform} transform={transform}>
-          <path d={`M0 0V${length}`} stroke="#5e5a3c" strokeWidth="2" />
+          <path d={`M0 0V${length}`} stroke="var(--stalk)" strokeWidth="2" />
           {leaves.map((leaf) => (
-            <path key={leaf.transform} {...leaf} d="M0 0C10 -9 24 -9 34 0C24 9 10 9 0 0ZM0 0H30" stroke="#05070c" />
+            <path key={leaf.transform} {...leaf} d="M0 0C10 -9 24 -9 34 0C24 9 10 9 0 0ZM0 0H30" stroke="var(--vein)" />
           ))}
           <circle cy={length} r="5" fill={tip} />
         </g>
       ))}
-      <path d="M47 66q13 6 26 0M46 73q14 6 28 0M47 80q13 6 26 0" stroke="#c79a4b" strokeWidth="3.5" fill="none" />
+      <path d="M47 66q13 6 26 0M46 73q14 6 28 0M47 80q13 6 26 0" stroke="var(--color-accent-deep)" strokeWidth="3.5" fill="none" />
     </svg>
   </div>
 )
@@ -47,13 +48,27 @@ const Moth = () => (
   <svg className="moth" viewBox="0 0 40 32">
     <g>
       <path d="M19 13C12 2 2 1 1 6C0 13 8 18 19 17ZM19 16C10 18 6 24 9 28C13 31 18 25 20 18Z" />
-      <circle cx="9" cy="9" r="2.4" fill="#05070c" />
+      <circle cx="9" cy="9" r="2.4" fill="var(--color-ground-950)" />
     </g>
     <g>
       <path d="M21 13C28 2 38 1 39 6C40 13 32 18 21 17ZM21 16C30 18 34 24 31 28C27 31 22 25 20 18Z" />
-      <circle cx="31" cy="9" r="2.4" fill="#05070c" />
+      <circle cx="31" cy="9" r="2.4" fill="var(--color-ground-950)" />
     </g>
     <path d="M20 8C22 12 22 20 20 25C18 20 18 12 20 8ZM20 9L16 3M20 9L24 3" stroke="#8d8468" />
+  </svg>
+)
+
+const Butterfly = () => (
+  <svg className="moth" data-day viewBox="0 0 40 32">
+    <g>
+      <path d="M19 15C17 5 9 0 3 1C0 6 5 15 19 17ZM19 16C9 16 5 21 8 26C10 28 11 27 12 31C16 28 19 23 20 18Z" />
+      <path d="M18 15Q12 8 5 4M18 17Q12 19 10 25" stroke="var(--vein)" strokeWidth="0.7" fill="none" />
+    </g>
+    <g>
+      <path d="M21 15C23 5 31 0 37 1C40 6 35 15 21 17ZM21 16C31 16 35 21 32 26C30 28 29 27 28 31C24 28 21 23 20 18Z" />
+      <path d="M22 15Q28 8 35 4M22 17Q28 19 30 25" stroke="var(--vein)" strokeWidth="0.7" fill="none" />
+    </g>
+    <path d="M20 10C21 13 21 20 20 25C19 20 19 13 20 10ZM20 11Q18 6 15 4M20 11Q22 6 25 4" stroke="var(--vein)" fill="none" />
   </svg>
 )
 
@@ -131,19 +146,20 @@ function animate(host: HTMLElement) {
 
 export function Decor() {
   const onLanding = useLocation().pathname === '/'
-  const isCalm = useReducedMotionSafe()
+  const isCalm = useCalm()
+  const Flyer = useTheme(({ theme }) => theme) === 'light' ? Butterfly : Moth
   const hostRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     if (!isCalm) return animate(hostRef.current!)
-  }, [isCalm])
+  }, [isCalm, Flyer])
 
   return (
     <div ref={hostRef} className="decor" data-tucked={!onLanding || undefined} aria-hidden="true">
       {herbs.map((stems, i) => (
         <Herb key={i} stems={stems} />
       ))}
-      {!isCalm && Array.from({ length: mothCount }, (_, i) => <Moth key={i} />)}
+      {!isCalm && Array.from({ length: mothCount }, (_, i) => <Flyer key={i} />)}
     </div>
   )
 }

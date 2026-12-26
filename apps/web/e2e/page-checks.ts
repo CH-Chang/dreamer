@@ -43,6 +43,9 @@ export async function expectTouchTargets(page: Page, size = 44) {
   expect((await measureControls(page)).filter(isSmall), `controls under ${size}px`).toEqual([])
 }
 
+// Test machines draw by CPU, where motion reduces by itself.
+export const chooseFullMotion = (page: Page) => page.addInitScript(() => localStorage.setItem('dreamer_motion', 'full'))
+
 const canvasFrame = (page: Page) =>
   page.screenshot({ style: 'body * { visibility: hidden !important } canvas { visibility: visible !important }' })
 
@@ -62,10 +65,23 @@ export async function expectCanvasStill(page: Page) {
   }).toPass({ timeout: 5000 })
 }
 
+const settleColors = (page: Page) =>
+  page.evaluate(async () => {
+    for (let frame = 0; frame < 2; frame++) await new Promise(requestAnimationFrame)
+    const changes = document.getAnimations().filter((animation) => animation instanceof CSSTransition)
+    await Promise.allSettled(changes.map(({ finished }) => finished))
+  })
+
+// Everything in dark, then only the colours in light.
 export async function expectAccessible(page: Page) {
   // Preloading fetches the font styles, which the policy of the page refuses.
   const { violations } = await new AxeBuilder({ page }).options({ preload: false }).analyze()
-  const serious = violations.filter(({ impact }) => impact === 'serious' || impact === 'critical')
+  await page.emulateMedia({ colorScheme: 'light' })
+  await settleColors(page)
+  const light = await new AxeBuilder({ page }).options({ preload: false, runOnly: ['color-contrast'] }).analyze()
+  await page.emulateMedia({ colorScheme: 'dark' })
+  await settleColors(page)
+  const serious = [...violations, ...light.violations].filter(({ impact }) => impact === 'serious' || impact === 'critical')
   expect(serious.map(({ id, nodes }) => `${id}: ${nodes.map(({ target }) => target).join(' | ')}`)).toEqual([])
 }
 

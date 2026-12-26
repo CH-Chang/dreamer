@@ -14,8 +14,10 @@ export function createMemoryCounters(): Counters {
         nextPurge = now + purgeInterval
         for (const [id, { expiresAt }] of rows) if (expiresAt < now) rows.delete(id)
       }
-      if (slots.some(({ id, limit }) => countOf(id) >= limit)) return false
-      for (const { id, expiresAt } of slots) rows.set(id, { count: countOf(id) + 1, expiresAt })
+      if (slots.some(({ id, limit, amount = 1 }) => countOf(id) + amount > limit)) return false
+      for (const { id, expiresAt, amount = 1 } of slots) {
+        rows.set(id, { count: countOf(id) + amount, expiresAt: rows.get(id)?.expiresAt ?? expiresAt })
+      }
       return true
     },
 

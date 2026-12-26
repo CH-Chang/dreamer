@@ -4,6 +4,7 @@ import { isStandalone } from '../../platform/runtime'
 import { useAiKey } from '../../stores/ai-key'
 import { useCapabilities, useConnection } from '../../stores/connection'
 import { useSession } from '../../stores/session'
+import { MatchSettings } from '../matching/MatchSettings'
 import { BackToMe } from '../me/BackToMe'
 import { MicrophoneSetting } from '../microphone/MicrophoneSetting'
 import { StoragePlace } from '../storage-place/StoragePlace'
@@ -38,6 +39,7 @@ export default function SettingsPage() {
         </Suspense>
       )}
       <StoragePlace />
+      {social && <MatchSettings />}
       {social && <BlockedPeople />}
       <SignInMethods />
       {mode === 'server' && <SignedInDevices />}

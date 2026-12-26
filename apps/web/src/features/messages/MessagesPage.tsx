@@ -1,12 +1,9 @@
-import type { MessageBox } from '@dreamer/core'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { messagesAddress } from './addresses'
 import { Conversation } from './Conversation'
 import { ConversationList } from './ConversationList'
 import './messages.css'
 import { useVisibleHeight } from './use-visible-height'
-
-const messagesAddress = (box: MessageBox, handle?: string) =>
-  `/messages${handle ? `/${encodeURIComponent(handle)}` : ''}${box === 'requests' ? '?box=requests' : ''}`
 
 export default function MessagesPage() {
   const { handle } = useParams()
@@ -21,7 +18,6 @@ export default function MessagesPage() {
         box={box}
         active={handle}
         addressOf={(person) => messagesAddress(box, person)}
-        onBox={(next) => navigate(messagesAddress(next, handle), { replace: true })}
       />
       {handle ? (
         <Conversation

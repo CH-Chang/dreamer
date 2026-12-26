@@ -26,6 +26,7 @@ import {
   type PublicAuthor,
   type Viewer,
 } from './context'
+import { createMatchTraits } from './match-traits'
 import { findPage, type Page } from './paging'
 import { findPerson } from './people'
 
@@ -87,7 +88,10 @@ const compare = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0)
 
 const byTime = (a: Dream, b: Dream) => compare(a.date, b.date) || compare(a.created_at, b.created_at)
 
-export function createDreamUsecases({ store, createId, now }: Dependencies) {
+export function createDreamUsecases(dependencies: Dependencies) {
+  const { store, createId, now } = dependencies
+  const { refreshLater } = createMatchTraits(dependencies)
+
   const listPage = async (
     viewer: Viewer,
     user_id: string | string[] | undefined,
@@ -180,6 +184,7 @@ export function createDreamUsecases({ store, createId, now }: Dependencies) {
       const dream = applyPatch(blank, input, validators)
       dream.title ||= dream.title_candidates[0] ?? ''
       await store.commit([save('dreams', dream)])
+      if (dream.visibility === 'public') await refreshLater(user_id)
       return toDreamView(dream, viewer)
     },
 
@@ -192,12 +197,14 @@ export function createDreamUsecases({ store, createId, now }: Dependencies) {
       await store.commit([
         save('dreams', dream),
         save('editLogs', { id: createId(), dream_id: id, changes: fitChanges(changes), created_at: time }),
+        ...(dream.visibility === 'private' ? [remove('matchTraits', id)] : []),
       ])
+      if (dream.visibility === 'public' || current.visibility === 'public') await refreshLater(dream.user_id)
       return toDreamView(dream, viewer)
     },
 
     async delete(viewer: Viewer, id: string): Promise<void> {
-      await requireOwnDream(store, viewer, id)
+      const { user_id, visibility } = await requireOwnDream(store, viewer, id)
       const where = { dream_id: id }
       const [artworks, comments, editLogs] = await Promise.all([
         store.artworks.keys({ where }),
@@ -208,8 +215,10 @@ export function createDreamUsecases({ store, createId, now }: Dependencies) {
         ...artworks.map((key) => remove('artworks', key)),
         ...comments.map((key) => remove('comments', key)),
         ...editLogs.map((key) => remove('editLogs', key)),
+        remove('matchTraits', id),
         remove('dreams', id),
       ])
+      if (visibility === 'public') await refreshLater(user_id)
     },
 
     async history(viewer: Viewer, id: string): Promise<EditLog[]> {

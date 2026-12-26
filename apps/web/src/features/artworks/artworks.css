@@ -19,7 +19,7 @@
     max-width: 21rem;
     margin-inline: auto;
     padding: 1rem;
-    border: 1px solid rgb(240 207 133 / 0.35);
+    border: 1px solid rgb(var(--gold) / 0.35);
     border-radius: 12px;
   }
 

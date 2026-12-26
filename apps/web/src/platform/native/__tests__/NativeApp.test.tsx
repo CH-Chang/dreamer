@@ -3,15 +3,23 @@ import { StrictMode, useRef, useState, type ReactNode } from 'react'
 import { BrowserRouter, useNavigate } from 'react-router-dom'
 import type { User } from '@dreamer/core'
 import { useSession } from '../../../stores/session'
+import { chooseTheme } from '../../../stores/theme'
 import { useBackLayer } from '../back-layers'
 import NativeApp from '../NativeApp'
 
 const native = vi.hoisted(() => ({
   listeners: new Map<string, (event: unknown) => void>(),
   exitApp: vi.fn(),
+  setStyle: vi.fn(async () => undefined),
+  choose: vi.fn(async () => undefined),
 }))
 
-vi.mock('@capacitor/core', () => ({ Capacitor: { getPlatform: () => 'android' } }))
+vi.mock('@capacitor/core', () => ({
+  Capacitor: { getPlatform: () => 'android' },
+  SystemBars: { setStyle: native.setStyle },
+  SystemBarsStyle: { Light: 'LIGHT', Dark: 'DARK' },
+  registerPlugin: () => ({ choose: native.choose }),
+}))
 vi.mock('../site', () => ({ siteOrigin: 'https://dreamer.example' }))
 vi.mock('../app-update', () => ({ checkForUpdate: async () => ({ status: 'up-to-date' }) }))
 vi.mock('../app-updater-plugin', () => ({
@@ -77,7 +85,7 @@ async function start(path: string, children?: ReactNode) {
   await act(async () => {})
 }
 
-const visit = (path: string) => act(async () => goTo(path))
+const visit = (path: string, state?: object) => act(async () => goTo(path, { state }))
 
 beforeEach(() => native.exitApp.mockClear())
 
@@ -125,6 +133,30 @@ describe('back order', () => {
     expect(exitDialog()).toBeNull()
   })
 
+  it('does not walk back through the tabs', async () => {
+    await start('/calendar')
+    for (const tab of ['/explore', '/messages', '/me', '/feed?dream=1']) await visit(tab)
+    await press()
+    expect(location.pathname).toBe('/calendar')
+    await press()
+    expect(exitDialog()).toBeInTheDocument()
+  })
+
+  it('returns from a feed to the gallery it was opened in', async () => {
+    await start('/calendar')
+    await visit('/explore')
+    await visit('/feed?dream=1', { opened: true })
+    await press()
+    await waitFor(() => expect(location.pathname).toBe('/explore'))
+  })
+
+  it('goes home from a page opened by a link', async () => {
+    await start('/dream/1')
+    await press()
+    expect(location.pathname).toBe('/calendar')
+    expect(exitDialog()).toBeNull()
+  })
+
   it('asks on the calendar and exits only when confirmed', async () => {
     await start('/calendar')
     await press()
@@ -158,7 +190,8 @@ describe('back order', () => {
     await visit('/settings')
     signInAs(null)
     await press()
-    expect(location.pathname).toBe('/settings')
+    expect(location.pathname).toBe('/')
+    await press()
     expect(exitDialog()).toBeInTheDocument()
   })
 })
@@ -221,6 +254,15 @@ describe('predictive back gesture', () => {
     await emit('edgeGesture', { phase: 'commit', swipeEdge: 'none' })
     expect(exitDialog()).toBeInTheDocument()
   })
+})
+
+it('dresses the system bars and the start screen like the page', async () => {
+  render(<BrowserRouter><NativeApp /></BrowserRouter>)
+  await waitFor(() => expect(native.setStyle).toHaveBeenLastCalledWith({ style: 'DARK' }))
+  act(() => chooseTheme('light'))
+  expect(native.setStyle).toHaveBeenLastCalledWith({ style: 'LIGHT' })
+  expect(native.choose).toHaveBeenLastCalledWith({ choice: 'light' })
+  act(() => chooseTheme('system'))
 })
 
 it('opens links of the site and nothing else', async () => {

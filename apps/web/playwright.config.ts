@@ -20,6 +20,7 @@ export default defineConfig({
   use: {
     baseURL: origin,
     locale: 'zh-TW',
+    colorScheme: 'dark',
     timezoneId: 'Asia/Taipei',
     serviceWorkers: 'block',
     // The scene then stands still, which software WebGL can afford. Specs about motion turn it back on.

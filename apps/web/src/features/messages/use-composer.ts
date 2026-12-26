@@ -24,7 +24,7 @@ const sendsWithEnter = () => window.matchMedia?.('(hover: hover) and (pointer: f
 
 const holdsFiles = ({ dataTransfer }: DragEvent) => dataTransfer.types.includes('Files')
 
-export function useComposer(handle: string, canAttach: boolean) {
+export function useComposer(handle: string, canAttach: boolean, refusal = '對方接受後才能傳檔案') {
   const [draft, setDraft] = useState(drafts.get(handle) ?? nothing)
   const [note, setNote] = useState<string | null>(null)
   const [isDropping, setIsDropping] = useState(false)
@@ -48,7 +48,7 @@ export function useComposer(handle: string, canAttach: boolean) {
 
   const preparation = useAction(async (files: File[]) => {
     setNote(null)
-    if (!canAttach) return setNote('對方接受後才能傳檔案')
+    if (!canAttach) return setNote(refusal)
     attach(await prepareFile(files[0]))
     if (files.length > 1) setNote('一則訊息只能放一個檔案，已加入第一個')
     inputRef.current?.focus()

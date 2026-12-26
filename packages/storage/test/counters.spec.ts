@@ -30,6 +30,15 @@ describe.each<[string, () => Promise<Counters>]>([
     expect(await counters.read('a', 'b')).toEqual(new Map([['a', 1], ['b', 1]]))
   })
 
+  it('take several at once, but never past the limit', async () => {
+    const counters = await create()
+    expect(await counters.take({ ...slot('a', 5), amount: 4 })).toBe(true)
+    expect(await counters.take({ ...slot('a', 5), amount: 2 })).toBe(false)
+    expect(await counters.take(slot('a', 5))).toBe(true)
+    expect(await counters.take({ ...slot('b', 5), amount: 6 })).toBe(false)
+    expect(await counters.read('a')).toEqual(new Map([['a', 5]]))
+  })
+
   it('get slots back, but never below zero', async () => {
     const counters = await create()
     await counters.take(slot('a', 1), slot('b', 1))

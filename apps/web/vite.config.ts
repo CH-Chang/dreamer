@@ -16,6 +16,7 @@ export default defineConfig({
     environment: 'jsdom',
     testTimeout: 30_000,
     setupFiles: ['./src/test/setup.ts'],
+    css: { include: /\.css\?raw$/ },
     include: ['src/**/*.test.{ts,tsx}'],
   },
 })

@@ -1,4 +1,5 @@
 export { DreamButton, DreamLink, IconButton } from './DreamButton'
 export { PageTransition } from './PageTransition'
 export { Dialog } from './Dialog'
+export { chooseMotion, useCalm, useMotion, type MotionChoice } from './calm'
 export { useReducedMotionSafe } from './useReducedMotionSafe'

@@ -16,7 +16,7 @@ const { privateKey } = generateKeyPairSync('rsa', {
 })
 const secret = 'workerd-only-secret-workerd-only-0'
 const origin = 'https://dreamer.test'
-const { assets: _, routes: __, d1_databases, ...config } = JSON.parse(readFileSync(pathOf('../wrangler.jsonc'), 'utf8'))
+const { assets: _, routes: __, ai: ___, d1_databases, ...config } = JSON.parse(readFileSync(pathOf('../wrangler.jsonc'), 'utf8'))
 
 const server = createTestHarness({
   workers: [
@@ -106,7 +106,7 @@ it('writes to D1 and signals an open page, also after it slept', async () => {
   await expect.poll(() => received).toHaveLength(2)
   expect(received[0]).toBe(JSON.stringify({ type: 'message', handle: 'alice' }))
   expect(await call(bob, 'messages/conversations', 'open')).toMatchObject({ items: [{ state: 'open', unread: 2 }] })
-  expect(await call(bob, 'messages/unread')).toEqual({ open: 1, requests: 0 })
+  expect(await call(bob, 'messages/unread')).toEqual({ open: 1, requests: 0, matches: 0 })
 
   await call(alice, 'social/block', 'bob')
   await expect(call(bob, 'messages/send', { handle: 'alice', clientId: 'c', text: '嗨' })).rejects.toThrow('409')

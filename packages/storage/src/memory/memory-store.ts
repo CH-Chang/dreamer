@@ -57,6 +57,10 @@ export function createCollections() {
     conversations: repository<'conversations'>(),
     messages: repository<'messages'>(),
     reports: repository<'reports'>(),
+    matchProfiles: repository<'matchProfiles'>(),
+    matchTraits: repository<'matchTraits'>(),
+    matchLists: repository<'matchLists'>(),
+    matches: repository<'matches'>(),
   }
 
   const apply = (changes: readonly Change[]) => {

@@ -38,9 +38,9 @@ export function Moon({ fill, size, orbit = 0 }: Props) {
     <span className="moon" style={{ width: size }} aria-hidden="true">
       <svg viewBox="-18 -18 36 36">
         <radialGradient id={light} gradientUnits="userSpaceOnUse" cx="-5" cy="-6" r="26">
-          <stop stopColor="#fff6dc" />
-          <stop offset="0.55" stopColor="#f0cf85" />
-          <stop offset="1" stopColor="#c99a49" />
+          <stop />
+          <stop offset="0.55" />
+          <stop offset="1" />
         </radialGradient>
         <circle r="17" />
         <path ref={pathRef} d={phasePath(fill)} fill={`url(#${light})`} />

@@ -9,6 +9,10 @@ import {
   dream,
   editLog,
   identity,
+  match,
+  matchDetails,
+  matchList,
+  matchTraits,
   message,
   rateLimit,
   report,
@@ -41,6 +45,10 @@ const samples: Change[] = [
   save('reports', report('o1')),
   save('reports', report('o3', { type: 'comment', comment: { text: '你好', dreamId: 'd1' } })),
   save('reports', report('o2', { type: 'message', message: { text: '你好', attachment: null } })),
+  save('matchProfiles', matchDetails('u1')),
+  save('matchTraits', matchTraits('d1')),
+  save('matchLists', matchList('u1')),
+  save('matches', match('m1')),
 ]
 
 describe.each(storeFactories)('%s store', (_, create) => {
@@ -72,6 +80,27 @@ describe.each(storeFactories)('%s store', (_, create) => {
     expect(await store.artworks.find()).toEqual([artwork('v1', { status: 'done', url: 'drive://2' })])
     await store.commit([remove('users', 'u1'), remove('identities', 'i1')])
     expect(await store.users.get('u1')).toBeNull()
+  })
+
+  it('finds rows by several ranges and by lists that share a value', async () => {
+    await store.commit([
+      save('matchProfiles', matchDetails('u1', { birth_year: 1990, max_age: 40, regions: ['taipei', 'yilan'] })),
+      save('matchProfiles', matchDetails('u2', { birth_year: 2000 })),
+      save('matchProfiles', matchDetails('u3', { birth_year: 2005, min_age: 30, fits: [] })),
+    ])
+    const find = async (query: Parameters<Store['matchProfiles']['find']>[0]) => ids(await store.matchProfiles.find(query)).sort()
+    expect(await find({ range: [{ field: 'birth_year', from: 1990, to: 2000 }, { field: 'max_age', from: 50 }] })).toEqual(['u2'])
+    expect(await find({ range: [{ field: 'max_age', from: 9 }, { field: 'min_age', to: 20 }] })).toEqual(['u1', 'u2'])
+    expect(await find({ range: [] })).toEqual(['u1', 'u2', 'u3'])
+    expect(await find({ overlaps: { regions: ['*', 'yilan'] } })).toEqual(['u1', 'u2', 'u3'])
+    expect(await find({ overlaps: { regions: ['yilan'] } })).toEqual(['u1'])
+    expect(await find({ overlaps: { fits: ['friends/female/*'], regions: ['*'] } })).toEqual(['u2'])
+    expect(await find({ overlaps: { fits: [] } })).toEqual([])
+  })
+
+  it('allows one match for each pair and side', async () => {
+    await store.commit([save('matches', match('m1')), save('matches', match('m2', { user_id: 'u2', other_id: 'u1' }))])
+    await expect(store.commit([save('matches', match('m3', { code: 'c2' }))])).rejects.toMatchObject({ reason: 'changed' })
   })
 
   it('replaces an entity only while it is unchanged', async () => {

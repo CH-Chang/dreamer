@@ -4,8 +4,8 @@ import { Icon } from '../../shared/motifs'
 import { useDream } from '../dreams/use-dream'
 import { splitLinks } from './links'
 
-export function MessageText({ text }: { text: string }) {
-  const parts = useMemo(() => splitLinks(text), [text])
+export function MessageText({ text, withLinks }: { text: string; withLinks: boolean }) {
+  const parts = useMemo(() => (withLinks ? splitLinks(text) : [{ text }]), [text, withLinks])
 
   return (
     <div className="message-text">

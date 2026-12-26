@@ -1,4 +1,4 @@
-import { HANDLE_CHANGE_DAYS } from '@dreamer/core'
+import { DAILY_INVITATIONS, HANDLE_CHANGE_DAYS } from '@dreamer/core'
 import { Link } from 'react-router-dom'
 import { ContactLink } from './ContactLink'
 import { ageRules, effectiveNote, operator } from './operator'
@@ -50,6 +50,17 @@ const sections: ReadingSection[] = [
       '還不是好友時，只能先傳一則文字訊息，對方接受後才能繼續。',
       '你可以封鎖任何人，也可以檢舉帳號、留言或訊息。管理員會查看檢舉。',
       '請只傳你有權分享的檔案，傳送前也請確認對方願意收到。',
+    ],
+  },
+  {
+    title: '夢友',
+    paragraphs: [
+      `年滿 ${operator.minimumAge} 歲才能加入夢友。性別、出生年和地區請照實填寫。每天最多邀請 ${DAILY_INVITATIONS} 個人。`,
+      '不要騷擾他人，不要招攬性交易，也不要推銷或傳送廣告。',
+      '不要設法找出對方是誰，也不要要求對方說出身分。認出彼此要兩人都願意。',
+      '不要猜測、追問或公開別人的性向，也不要透露你在夢友認識了誰。',
+      '夢貘不會查核身分，也不能保證對方說的是真的。不要匯款或給出私密資料。決定見面時，請約在公開場所，並先告訴你信任的人。',
+      '違反這些規定的帳號可能會被關閉。',
     ],
   },
   {

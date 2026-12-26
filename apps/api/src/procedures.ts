@@ -1,4 +1,11 @@
-import { MAX_MESSAGE_LENGTH, MAX_REPORT_NOTE_LENGTH, MAX_TEXT_LENGTH, type Gateway } from '@dreamer/core'
+import {
+  GENDERS,
+  MAX_MESSAGE_LENGTH,
+  MAX_REPORT_NOTE_LENGTH,
+  MAX_TEXT_LENGTH,
+  REGION_KEYS,
+  type Gateway,
+} from '@dreamer/core'
 import { z } from 'zod'
 
 type Schemas = {
@@ -38,6 +45,11 @@ const attachment = z.object({
   height: side,
   seconds: z.number().nonnegative().max(86_400).optional(),
 })
+
+const gender = z.enum(GENDERS)
+const region = z.enum(REGION_KEYS)
+const reason = z.enum(['spam', 'harassment', 'sexual', 'illegal', 'other'])
+const note = z.string().max(MAX_REPORT_NOTE_LENGTH)
 
 const modelOptions = z.partialRecord(z.enum(['size', 'ratio', 'seconds', 'resolution', 'sound']), z.string().max(20))
 
@@ -132,8 +144,8 @@ const procedures: Schemas = {
       z.object({
         type: z.enum(['user', 'message', 'comment']),
         target: id,
-        reason: z.enum(['spam', 'harassment', 'sexual', 'illegal', 'other']),
-        note: z.string().max(MAX_REPORT_NOTE_LENGTH),
+        reason,
+        note,
       }),
     ]),
     reports: z.tuple([cursor]),
@@ -152,6 +164,36 @@ const procedures: Schemas = {
     unread: z.tuple([]),
     unsend: z.tuple([id]),
     clear: z.tuple([handle]),
+  },
+  matching: {
+    profile: z.tuple([]),
+    join: z.tuple([
+      z.object({
+        gender,
+        birthYear: z.number().int(),
+        region,
+        friends: z.array(gender).max(10).nullable(),
+        romance: z.array(gender).max(10).nullable(),
+        wantedRegions: z.array(region).max(50),
+        minAge: z.number().int(),
+        maxAge: z.number().int().nullable(),
+      }),
+    ]),
+    leave: z.tuple([]),
+    today: z.tuple([]),
+    invite: z.tuple([id]),
+    skip: z.tuple([id]),
+    accept: z.tuple([id]),
+    decline: z.tuple([id]),
+    chats: z.tuple([cursor]),
+    chat: z.tuple([id]),
+    messages: z.tuple([id, cursor]),
+    send: z.tuple([z.object({ code: id, clientId: id, text: z.string().max(MAX_MESSAGE_LENGTH) })]),
+    read: z.tuple([id, id]),
+    setReveal: z.tuple([id, z.boolean()]),
+    close: z.tuple([id]),
+    block: z.tuple([id]),
+    report: z.tuple([z.object({ code: id, messageId: id.nullable(), reason, note })]),
   },
 }
 

@@ -1,5 +1,6 @@
-import type { ConversationView, MessageBox, MessageView, UnreadCounts } from '@dreamer/core'
+import type { Attachment, ConversationView, MatchChat, MessageBox, MessageView, UnreadCounts } from '@dreamer/core'
 import { create } from 'zustand'
+import { refreshResources } from '../shared/resource'
 import { gateway, onAccountChange, viewerId } from './session'
 
 export interface ConversationList {
@@ -12,6 +13,8 @@ export interface ConversationList {
 
 export interface Thread {
   conversation: ConversationView | null
+  // Set instead of the conversation while both are anonymous.
+  chat: MatchChat | null
   // Newest first, as the gateway gives them.
   items: MessageView[]
   cursor: string | null
@@ -26,10 +29,10 @@ interface MessagesState {
 }
 
 const noList: ConversationList = { items: [], cursor: null, loaded: false, loading: false, error: null }
-export const noThread: Thread = { conversation: null, items: [], cursor: null, loadingOlder: false, error: null }
+export const noThread: Thread = { conversation: null, chat: null, items: [], cursor: null, loadingOlder: false, error: null }
 
 const empty: MessagesState = {
-  unread: { open: 0, requests: 0 },
+  unread: { open: 0, requests: 0, matches: 0 },
   boxes: { open: noList, requests: noList },
   threads: {},
 }
@@ -50,6 +53,31 @@ onAccountChange(() => {
   readMessages.clear()
   useMessages.setState(empty)
 })
+
+// The code of an anonymous chat stands in for the handle, and no handle can look like this.
+const MATCH = 'match:'
+export const matchKey = (code: string) => MATCH + code
+const isMatch = (key: string) => key.startsWith(MATCH)
+
+export function channelOf(key: string) {
+  const { messages, matching } = gateway()
+  if (!isMatch(key)) {
+    return {
+      open: async () => ({ conversation: await messages.open(key) }),
+      list: (cursor?: string) => messages.list(key, cursor),
+      read: (id: string) => messages.read(key, id),
+      send: (clientId: string, text: string, attachment: Attachment | null) =>
+        messages.send({ handle: key, clientId, text, attachment }),
+    }
+  }
+  const code = key.slice(MATCH.length)
+  return {
+    open: async () => ({ chat: await matching.chat(code) }),
+    list: (cursor?: string) => matching.messages(code, cursor),
+    read: (id: string) => matching.read(code, id),
+    send: (clientId: string, text: string) => matching.send({ code, clientId, text }),
+  }
+}
 
 export const openConversation = () => watched.handle
 
@@ -154,18 +182,18 @@ export const refreshThread = (handle: string) =>
     const viewer = viewerId()
     const version = versionOf(handle)
     const wanted = wholeThreads.delete(handle) ? threadOf(handle).items.length : 0
-    const { messages } = gateway()
+    const channel = channelOf(handle)
     try {
-      const [conversation, first] = await Promise.all([messages.open(handle), messages.list(handle)])
+      const [opened, first] = await Promise.all([channel.open(), channel.list()])
       let { items, nextCursor } = first
       while (nextCursor && items.length < wanted) {
-        const page = await messages.list(handle, nextCursor)
+        const page = await channel.list(nextCursor)
         items = [...items, ...page.items]
         nextCursor = page.nextCursor
       }
       if (viewerId() !== viewer) return
       if (versionOf(handle) !== version) wantedAgain.add(`thread/${handle}`)
-      else changeThread(handle, { conversation, error: null, ...joinOlder(threadOf(handle), items, nextCursor) })
+      else changeThread(handle, { ...opened, error: null, ...joinOlder(threadOf(handle), items, nextCursor) })
     } catch (error) {
       if (viewerId() === viewer) changeThread(handle, { error })
     }
@@ -176,8 +204,8 @@ export async function loadOlder(handle: string) {
   if (!cursor || loadingOlder) return
   const viewer = viewerId()
   changeThread(handle, { loadingOlder: true })
-  const page = await gateway()
-    .messages.list(handle, cursor)
+  const page = await channelOf(handle)
+    .list(cursor)
     .catch(() => null)
   if (viewerId() !== viewer) return
   const { items, cursor: current } = threadOf(handle)
@@ -192,11 +220,13 @@ export async function loadOlder(handle: string) {
 
 export function refreshConversation(handle: string) {
   if (watched.handle === handle) void refreshThread(handle)
-  if (watched.box) void refreshBox(watched.box)
+  if (isMatch(handle)) refreshResources('matching/')
+  else if (watched.box) void refreshBox(watched.box)
 }
 
 export function refreshMessages() {
   void refreshUnread()
+  refreshResources('matching/')
   if (watched.box) void refreshBox(watched.box)
   if (watched.handle) void refreshThread(watched.handle)
 }
@@ -239,6 +269,13 @@ export function rememberConversation(conversation: ConversationView) {
   refreshMessages()
 }
 
+export function rememberChat(chat: MatchChat) {
+  const key = matchKey(chat.code)
+  versions.set(key, versionOf(key) + 1)
+  changeThread(key, { chat })
+  refreshMessages()
+}
+
 export function forgetConversation(handle: string) {
   versions.set(handle, versionOf(handle) + 1)
   useMessages.setState(({ threads: { [handle]: _removed, ...threads }, boxes }) => {
@@ -252,14 +289,15 @@ export function forgetConversation(handle: string) {
 }
 
 export async function markRead(handle: string) {
-  const { conversation, items } = threadOf(handle)
+  const { conversation, chat, items } = threadOf(handle)
   const latest = items.find(({ is_mine }) => !is_mine)
-  if (!conversation?.unread || !latest || readMessages.get(handle) === latest.id) return
+  if (!(conversation ?? chat)?.unread || !latest || readMessages.get(handle) === latest.id) return
   readMessages.set(handle, latest.id)
   try {
-    await gateway().messages.read(handle, latest.id)
+    await channelOf(handle).read(latest.id)
     void refreshUnread()
-    if (watched.box) void refreshBox(watched.box)
+    if (isMatch(handle)) refreshResources('matching/chats')
+    else if (watched.box) void refreshBox(watched.box)
   } catch {
     readMessages.delete(handle)
   }

@@ -57,6 +57,7 @@ export const GalleryTile = memo(function GalleryTile({
       <Link
         id={tileElementId(id)}
         to={to}
+        state={{ opened: true }}
         viewTransition={opensFeed && !prefersReducedMotion()}
         onClick={({ currentTarget }) => {
           onOpen(currentTarget.id)

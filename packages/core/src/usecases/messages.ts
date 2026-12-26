@@ -12,6 +12,7 @@ import {
 } from '../domain/validation'
 import { remove, save, swap } from '../ports/store'
 import { findByHandle, notFound, readTie, requireUser, requireViewer, type Dependencies, type Viewer } from './context'
+import { countNews, seeToday } from './matches'
 import { findPage, type Page } from './paging'
 import { readPeople, readSides, toRelation, type PersonView } from './people'
 import { put, settle, tryWrite } from './settle'
@@ -50,6 +51,7 @@ export interface ConversationView {
 export interface UnreadCounts {
   open: number
   requests: number
+  matches: number
 }
 
 const CONVERSATION_PAGE_SIZE = 20
@@ -318,11 +320,16 @@ export function createMessageUsecases({ store, counters, createId, now, notify, 
     },
 
     async unread(viewer: Viewer): Promise<UnreadCounts> {
-      const counts = await store.conversations.countBy('box', {
-        where: { user_id: requireViewer(viewer), box: ['open', 'requests'] },
-        range: { field: 'unread', from: '1' },
-      })
-      return { open: counts.get('open') ?? 0, requests: counts.get('requests') ?? 0 }
+      const user_id = requireViewer(viewer)
+      const [counts, matches] = await Promise.all([
+        store.conversations.countBy('box', {
+          where: { user_id, box: ['open', 'requests'] },
+          range: { field: 'unread', from: 1 },
+        }),
+        countNews(store, user_id, now()),
+        seeToday(store, user_id, now()),
+      ])
+      return { open: counts.get('open') ?? 0, requests: counts.get('requests') ?? 0, matches }
     },
 
     async unsend(viewer: Viewer, messageId: string): Promise<void> {

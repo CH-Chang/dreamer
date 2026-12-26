@@ -4,8 +4,8 @@ import { deleteMedia, uploadMedia } from '../../app/drive-files'
 import { authorize, driveScope } from '../../app/google-access'
 import { messageOf } from '../../shared/errors'
 import { rememberMedia } from '../../shared/media/media-cache'
-import { refreshConversation, rememberMessage } from '../../stores/messages'
-import { gateway, onAccountChange, viewerId } from '../../stores/session'
+import { channelOf, refreshConversation, rememberMessage } from '../../stores/messages'
+import { onAccountChange, viewerId } from '../../stores/session'
 import { discardFile, type PreparedFile } from './prepare-file'
 
 export interface Outgoing {
@@ -89,7 +89,7 @@ async function perform({ clientId, handle, text, file }: Outgoing) {
     change(clientId, { phase: 'sending' })
     const message = await inTurn(handle, async () => {
       signal.throwIfAborted()
-      return gateway().messages.send({ handle, clientId, text, attachment })
+      return channelOf(handle).send(clientId, text, attachment)
     })
     if (signal.aborted) return
     rememberMessage(handle, message)
@@ -132,8 +132,8 @@ export async function discardMessage({ clientId, handle }: Outgoing) {
   const url = runs.get(clientId)?.url
   drop(clientId)
   if (!url) return
-  const latest = await gateway()
-    .messages.list(handle)
+  const latest = await channelOf(handle)
+    .list()
     .catch(() => null)
   if (latest && !latest.items.some((message) => message.clientId === clientId)) await deleteMedia(url)
 }

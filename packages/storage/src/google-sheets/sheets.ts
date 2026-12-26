@@ -266,6 +266,58 @@ export const sheets = {
     ['comment', 'comment', nullableJson],
     ['created_at', 'created_at', text],
   ]),
+  match_profiles: sheet('matchProfiles', [
+    ['id', 'id', text],
+    ['gender', 'gender', text],
+    ['birth_year', 'birth_year', number],
+    ['region', 'region', text],
+    ['fits', 'fits', list],
+    ['regions', 'regions', list],
+    ['min_age', 'min_age', number],
+    ['max_age', 'max_age', number],
+    ['dreams', 'dreams', number],
+    ['omens', 'omens', list],
+    ['signs', 'signs', text],
+    ['starts_on', 'starts_on', text],
+    ['seen_on', 'seen_on', text],
+    ['gender_changed_at', 'gender_changed_at', text],
+    ['joined_at', 'joined_at', text],
+  ]),
+  match_traits: sheet('matchTraits', [
+    ['id', 'id', text],
+    ['user_id', 'user_id', text],
+    ['date', 'date', text],
+    ['omens', 'omens', list],
+    ['signs', 'signs', text],
+    ['updated_at', 'updated_at', text],
+  ]),
+  match_lists: sheet('matchLists', [
+    ['id', 'id', text],
+    ['day', 'day', text],
+    ['items', 'items', list],
+  ]),
+  matches: sheet('matches', [
+    ['id', 'id', text],
+    ['code', 'code', text],
+    ['seed', 'seed', text],
+    ['user_id', 'user_id', text],
+    ['other_id', 'other_id', text],
+    ['state', 'state', text],
+    ['likeness', 'likeness', text],
+    ['omens', 'omens', list],
+    ['dream_id', 'dream_id', text],
+    ['other_dream_id', 'other_dream_id', text],
+    ['blocks', 'blocks', flag],
+    ['has_written', 'has_written', flag],
+    ['exchanges', 'exchanges', number],
+    ['wants_reveal', 'wants_reveal', flag],
+    ['other_wants_reveal', 'other_wants_reveal', flag],
+    ['unread', 'unread', number],
+    ['last_message_id', 'last_message_id', text],
+    ['last_at', 'last_at', text],
+    ['read_at', 'read_at', text],
+    ['read_up_to', 'read_up_to', text],
+  ]),
 }
 
 export type SheetTitle = keyof typeof sheets
@@ -280,8 +332,18 @@ export interface SheetRow {
 
 export const sheetTitles = Object.keys(sheets) as SheetTitle[]
 
-// A diary of one person has nobody to follow or write to.
-export const diaryTitles = sheetTitles.filter((title) => !['ties', 'conversations', 'messages', 'reports'].includes(title))
+// A diary of one person has nobody to follow, write to or be matched with.
+const sharedTitles: SheetTitle[] = [
+  'ties',
+  'conversations',
+  'messages',
+  'reports',
+  'match_profiles',
+  'match_traits',
+  'match_lists',
+  'matches',
+]
+export const diaryTitles = sheetTitles.filter((title) => !sharedTitles.includes(title))
 
 export const headersOf = (values: string[][]) => (values[0] ?? []).map((header) => header.trim())
 

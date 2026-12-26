@@ -1,5 +1,5 @@
 import type { CategoryView } from '@dreamer/core'
-import { useState } from 'react'
+import { useState, type CSSProperties } from 'react'
 import { CategoryIcon } from './CategoryIcon'
 import { useAction } from '../../shared/use-action'
 import { MessageBox } from '../../shared/ui/MessageBox'
@@ -85,8 +85,8 @@ const CategoryRow = ({ category: { name, icon, color }, count, onEdit, onDelete 
   <div className="flex min-h-14 items-center gap-3 py-1">
     <span
       aria-hidden="true"
-      style={{ color: color || undefined }}
-      className="grid size-8 shrink-0 place-items-center rounded-full text-sm ring-1 ring-current"
+      style={{ '--hue': color } as CSSProperties}
+      className={`${color && 'hued'} grid size-8 shrink-0 place-items-center rounded-full text-sm ring-1 ring-current`}
     >
       <CategoryIcon icon={icon} name={name} />
     </span>

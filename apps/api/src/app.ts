@@ -16,6 +16,7 @@ import {
   VIDEO_EXPIRED,
   type DomainErrorCode,
   type Dependencies,
+  type Embed,
   type Gateway,
   type Counters,
   type Store,
@@ -54,6 +55,8 @@ export interface AppOptions {
   secureCookies: boolean
   // Without it people ask for news from time to time.
   realtime?: Realtime
+  // Without it dreams are compared by their omens alone.
+  embed?: Embed
   // The addresses under which people reach this server, never read from a request.
   publicOrigins: string[]
   allowedOrigins: string[]
@@ -117,6 +120,7 @@ export function createApp({
   googleClientId,
   secureCookies,
   realtime,
+  embed,
   publicOrigins,
   allowedOrigins,
 }: AppOptions) {
@@ -141,10 +145,15 @@ export function createApp({
 
   const runLater = (c: Context, work: Promise<unknown>) => c.executionCtx.waitUntil(work.catch(console.error))
 
-  // Signals must outlive the answer, so they belong to one request.
+  // Signals and comparisons must outlive the answer, so they belong to one request.
   const usecasesFor = (c: Context) =>
     realtime
-      ? createUsecases({ ...dependencies, notify: (userId, signal) => runLater(c, realtime.signal(userId, signal)) })
+      ? createUsecases({
+          ...dependencies,
+          embed,
+          runLater: (work) => runLater(c, work),
+          notify: (userId, signal) => runLater(c, realtime.signal(userId, signal)),
+        })
       : usecases
   const cookieName = secureCookies ? '__Host-session' : 'session'
   const cookie = { path: '/', httpOnly: true, sameSite: 'Lax', secure: secureCookies } as const

@@ -2,6 +2,7 @@ import { useEffect, useEffectEvent, useState } from 'react'
 import { prepareGoogle } from '../../app/google-access'
 import { fetchSignInNonce } from '../../app/server-gateway'
 import { messageOf } from '../../shared/errors'
+import { useTheme } from '../../stores/theme'
 import type { SignInIdentity } from './sign-in-providers'
 
 // A nonce lasts 30 minutes, and Google may take a while to answer.
@@ -11,6 +12,7 @@ export function useGoogleButton(onIdentity: (identity: SignInIdentity) => void) 
   const [host, setHost] = useState<HTMLElement | null>(null)
   const [attempt, setAttempt] = useState(0)
   const [state, setState] = useState<{ ready: boolean; error: string | null }>({ ready: false, error: null })
+  const theme = useTheme((state) => state.theme)
   const receive = useEffectEvent(onIdentity)
 
   useEffect(() => {
@@ -34,7 +36,7 @@ export function useGoogleButton(onIdentity: (identity: SignInIdentity) => void) 
         })
         google!.id.renderButton(element, {
           type: 'standard',
-          theme: 'filled_black',
+          theme: theme === 'light' ? 'outline' : 'filled_black',
           size: 'large',
           shape: 'rectangular',
           text: 'signin_with',
@@ -53,7 +55,7 @@ export function useGoogleButton(onIdentity: (identity: SignInIdentity) => void) 
       cancelled = true
       clearTimeout(timer)
     }
-  }, [host, attempt])
+  }, [host, attempt, theme])
 
   return { buttonRef: setHost, ...state, retry: () => setAttempt((count) => count + 1) }
 }

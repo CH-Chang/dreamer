@@ -111,7 +111,7 @@ function DialogSurface({
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
         transition={{ duration: 0.2 }}
-        className="absolute inset-0 bg-ground-950/65"
+        className="absolute inset-0 bg-scrim"
       />
       <m.div
         ref={surfaceRef}

@@ -1,5 +1,6 @@
-import type { Attachment, ReportReason, ReportType, Tie, User } from '../domain/entities'
+import type { Attachment, Match, ReportReason, ReportType, Tie, User } from '../domain/entities'
 import { DomainError } from '../domain/errors'
+import { aliasOf } from '../domain/matching'
 import {
   isReportReason,
   isReportType,
@@ -7,7 +8,7 @@ import {
   requireString,
   requireValid,
 } from '../domain/validation'
-import { remove, save } from '../ports/store'
+import { remove, save, swap } from '../ports/store'
 import { viewComments } from './comments'
 import {
   findByHandle,
@@ -22,13 +23,14 @@ import {
   type PublicAuthor,
   type Viewer,
 } from './context'
+import { readBlockedMatches } from './matches'
 import { findPage, type Page } from './paging'
 import { readPeople, readSides, requirePerson, toRelation, type PersonView, type Relation } from './people'
 import { put, settle, tryWrite } from './settle'
 import { attachmentOf, canSee, createSides, isPending, sideId, toDeclined, toOpen } from './threads'
 
 export interface ReportInput {
-  type: ReportType
+  type: Exclude<ReportType, 'match'>
   target: string
   reason: ReportReason
   note: string
@@ -47,6 +49,17 @@ export interface ReportView {
 }
 
 const PAGE_SIZE = 30
+// Stands in for the ID of someone blocked in an anonymous chat, and no handle can look like this.
+const STRANGER_HANDLE = '~'
+
+const toBlockedStranger = ({ code, seed }: Match): PersonView => ({
+  handle: `${STRANGER_HANDLE}${code}`,
+  name: aliasOf(seed),
+  avatar_url: '',
+  bio: '',
+  ...toRelation(),
+  blocked: true,
+})
 
 export function createSocialUsecases({ store, createId, now, notify }: Dependencies) {
   const createTie = (user_id: string, other_id: string): Tie => ({
@@ -112,6 +125,13 @@ export function createSocialUsecases({ store, createId, now, notify }: Dependenc
       nextCursor,
     }
   }
+
+  const unblockStranger = (user_id: string, code: string): Promise<Relation> =>
+    settle(async () => {
+      const [match] = await store.matches.find({ where: { code, user_id }, limit: 1 })
+      if (!match) throw notFound('使用者')
+      return (await store.replace([swap('matches', match, { ...match, blocks: false })])) ? toRelation() : undefined
+    })
 
   const describeReported = async (viewer: string, type: ReportType, target: string) => {
     if (type === 'user') {
@@ -183,6 +203,7 @@ export function createSocialUsecases({ store, createId, now, notify }: Dependenc
     },
 
     async unblock(viewer: Viewer, handle: string): Promise<Relation> {
+      if (handle.startsWith(STRANGER_HANDLE)) return unblockStranger(requireViewer(viewer), handle.slice(1))
       const { me, other } = await requirePair(viewer, handle)
       return settle(async () => {
         const { mine, theirs, change } = await readTies(me.id, other.id)
@@ -215,14 +236,15 @@ export function createSocialUsecases({ store, createId, now, notify }: Dependenc
         cursor,
       ),
 
-    blocked: async (viewer: Viewer, cursor?: string | null): Promise<Page<PersonView>> =>
-      listPeople(
-        viewer,
-        { user_id: requireViewer(viewer), is_hidden: true, blocks: true },
-        (tie) => tie.other_id,
-        cursor,
-        true,
-      ),
+    async blocked(viewer: Viewer, cursor?: string | null): Promise<Page<PersonView>> {
+      const user_id = requireViewer(viewer)
+      const where = { user_id, is_hidden: true, blocks: true }
+      const [page, strangers] = await Promise.all([
+        listPeople(viewer, where, (tie) => tie.other_id, cursor, true),
+        cursor ? [] : readBlockedMatches(store, user_id),
+      ])
+      return { ...page, items: [...strangers.map(toBlockedStranger), ...page.items] }
+    },
 
     async report(viewer: Viewer, input: ReportInput): Promise<void> {
       const { id: user_id } = await requireUser(store, viewer)

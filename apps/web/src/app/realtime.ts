@@ -1,5 +1,6 @@
 import { refreshResources } from '../shared/resource'
 import {
+  matchKey,
   openConversation,
   refreshAfterUnsend,
   refreshConversation,
@@ -9,10 +10,9 @@ import {
 } from '../stores/messages'
 import { fetchRealtimeAddress } from './server-gateway'
 
-interface Signal {
-  type: 'message' | 'read' | 'unsend' | 'request' | 'follow'
-  handle: string
-}
+type Signal =
+  | { type: 'message' | 'read' | 'unsend' | 'request' | 'follow'; handle: string }
+  | { type: 'match'; code: string }
 
 const PING_MS = 30_000
 const ANSWER_MS = 10_000
@@ -22,7 +22,13 @@ const LONGEST_PAUSE_MS = 60_000
 const OPEN_POLL_MS = 5000
 const POLL_MS = 60_000
 
-function receive({ type, handle }: Signal) {
+function receive(signal: Signal) {
+  if (signal.type === 'match') {
+    void refreshUnread()
+    refreshConversation(matchKey(signal.code))
+    return
+  }
+  const { type, handle } = signal
   if (type === 'read') {
     if (openConversation() === handle) void refreshThread(handle)
     return

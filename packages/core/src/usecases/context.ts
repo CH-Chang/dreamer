@@ -2,15 +2,15 @@ import type { Artwork, AttachmentKind, Dream, Tie, User } from '../domain/entiti
 import { DomainError } from '../domain/errors'
 import { isHandle, normalizeHandle } from '../domain/handles'
 import type { Counters } from '../ports/counters'
+import type { Embed } from '../ports/embedder'
 import type { Store } from '../ports/store'
 
 export type Viewer = string | null
 
 // Tells a person that something is new, never what it says.
-export interface Signal {
-  type: 'message' | 'read' | 'unsend' | 'request' | 'follow'
-  handle: string
-}
+export type Signal =
+  | { type: 'message' | 'read' | 'unsend' | 'request' | 'follow'; handle: string }
+  | { type: 'match'; code: string }
 
 export interface Dependencies {
   store: Store
@@ -22,6 +22,10 @@ export interface Dependencies {
   // Answers null unless this person uploaded the file to send it in a message.
   findAttachment?: (userId: string, driveUrl: string) => Promise<{ kind: AttachmentKind; size: number } | null>
   notify?: (userId: string, signal: Signal) => void
+  // Compares texts by meaning. Without it dreams are alike by their omens alone.
+  embed?: Embed
+  // Keeps work going after the answer. Without it the answer waits.
+  runLater?: (work: Promise<unknown>) => void
   // Asks the Drive that holds the works.
   hasFile?: (driveUrl: string) => Promise<boolean>
   // The store belongs to one person, so nobody has to be an admin.

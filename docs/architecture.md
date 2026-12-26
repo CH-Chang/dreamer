@@ -4,7 +4,7 @@
 |---|---|
 | `packages/core/src/domain` | 資料型別、輸入驗證、額度計算、AI 提示詞與 Vertex 請求格式 |
 | `packages/core/src/usecases` | 夢境、作品、留言、類別、使用者的操作與權限 |
-| `packages/core/src/ports` | `Store` 與 `Counters` 介面 |
+| `packages/core/src/ports` | `Store`、`Counters` 與 `Embed` 介面 |
 | `packages/core/src/signing` | 請求簽章，瀏覽器與 API 共用 |
 | `packages/storage/src` | `memory`、`sql` 的 D1 與 SQLite、`google-sheets` |
 | `apps/api` | Hono API，`worker.ts` 與 `node.ts` 共用 `app.ts` |
@@ -86,6 +86,14 @@ POST
 - 每人每天最多關注 100 次、封鎖 100 次、檢舉 20 次、傳送 1000 則訊息，其中寫給還沒接受的人最多 20 則。
 - 網站的安全標頭在 `apps/api/_headers`。程式使用新的外部主機時，要同時加入 CSP，`headers.spec.ts` 會比對兩者。GitHub Pages 與 Android 沒有這些標頭；Cloudflare Pages 可連線到任何 HTTPS 伺服器。
 
+## 主題
+
+- 顏色只寫在 `apps/web/src/index.css` 的變數，`data-theme="light"` 換成淺色的值。`contrast.test.ts` 計算兩種主題的對比。
+- `public/theme.js` 在畫面出現前設定主題。它是獨立檔案，因為 CSP 不允許行內程式。
+- 場景的淺色與深色是兩個 shader，用到時才編譯，切換主題不重建場景。
+- 場景啟動時檢查是不是由 CPU 繪圖。是的話，或降到最低畫質仍連續延遲約 4 秒，就在這次造訪改畫靜止畫面，狀態在 `shared/ui/motion/calm.ts`。
+- Android 的啟動畫面在 Android 12 以上跟隨 App 裡的選擇，較舊的版本跟隨系統。
+
 ## 圖片與影片
 
 檔案存放在使用者自己的 Google Drive，由瀏覽器上傳。伺服器模式只分享給服務帳戶，Drive 模式不分享，由瀏覽器直接讀取。API 先確認作品可見，再把 Drive 的內容直接串流給瀏覽器。Vertex 的漫畫與影片也直接串流，伺服器不解析、不暫存，以符合 Cloudflare 免費方案每次請求 10 毫秒 CPU 的限制。
@@ -115,6 +123,26 @@ POST
 即時通知由 `Inbox` 傳送，每人一個 Durable Object，閒置時休眠，不儲存任何內容。通知只有種類與對方的 `handle`，瀏覽器收到後再向 API 讀取。通知在回應之後才送出，失敗不影響訊息。Node 伺服器沒有這項功能，由瀏覽器定時查詢。
 
 Google Drive 模式沒有這些功能，日記試算表也不會建立這些工作表。
+
+## 夢友
+
+| 資料表 | 內容 |
+|---|---|
+| `matchProfiles` | 加入時填寫的資料，以及公開夢境的意象與向量摘要，每人一列 |
+| `matchTraits` | 每個公開夢境的意象與向量，每人最多 10 個較新的夢 |
+| `matchLists` | 當天的推薦 |
+| `matches` | 略過、邀請與匿名聊天，每人一列，兩人的 `code` 相同 |
+
+- 匿名聊天的訊息存在 `messages`，以 `code` 作為 `thread_id`。認出彼此後建立同一個 `thread_id` 的對話；兩人已有對話時，把訊息複製過去。
+- 每個階段可以看到的內容只在 `matching.ts` 的 `viewAll` 決定，還沒到的階段不讀取也不回傳。代號與圖案來自每次配對的隨機碼。
+- `fits` 記錄「想交朋友或發展感情、自己的性別、想認識的性別」。兩人的組合必須在同一種意願上互相符合，這個欄位只回傳給本人。
+- 被略過或封鎖的人邀請時，只會看到等待中。封鎖帳號不會結束匿名聊天，否則就能試出對方是誰；認出彼此時才會因此結束。
+- 夢改為私人或刪除時，在同一次寫入移除 `matchTraits`。聊天中的夢每次都重新確認仍是公開的。
+- 沒有排程。七天沒有訊息的聊天在讀取時就視為已結束。
+
+加入的人的公開夢境在回應之後交給 Workers AI 的 `bge-m3`，1024 個數字只留下正負號，存成 256 個十六進位字元，以不同的位元數比較。失敗時由下次開啟夢友頁重試。全站每日最多送出 250 萬字，約用掉每日 10,000 個免費 neurons 的四成。Node 伺服器沒有 Workers AI，只比較意象。
+
+分數為內容 60、共同意象 25、日期相近 15，愈少見的意象分數愈高。一次 SQL 查詢找出最多 500 位符合條件的人，先以每人的摘要選出 20 位，再逐一比較夢境。在 Node 24 測量 500 位、每人 10 個夢，包含解析資料列，CPU 時間的中位數約 4 毫秒，剛啟動的第一次約 11 毫秒。
 
 ## 額度
 

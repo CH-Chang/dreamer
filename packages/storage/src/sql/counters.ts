@@ -4,12 +4,12 @@ import type { SqlDriver } from './driver'
 const purgeInterval = 60_000
 
 const takeSql = `INSERT INTO "counters" ("id", "count", "expires_at")
-SELECT value ->> 'id', 1, value ->> 'expiresAt' FROM json_each(?)
+SELECT value ->> 'id', COALESCE(value ->> 'amount', 1), value ->> 'expiresAt' FROM json_each(?)
 WHERE NOT EXISTS (
   SELECT 1 FROM json_each(?) AS "slot" JOIN "counters" ON "counters"."id" = "slot".value ->> 'id'
-  WHERE "counters"."count" >= "slot".value ->> 'limit'
+  WHERE "counters"."count" + COALESCE("slot".value ->> 'amount', 1) > "slot".value ->> 'limit'
 )
-ON CONFLICT ("id") DO UPDATE SET "count" = "count" + 1 RETURNING "id"`
+ON CONFLICT ("id") DO UPDATE SET "count" = "count" + excluded."count" RETURNING "id"`
 
 export function createSqlCounters(driver: SqlDriver): Counters {
   let nextPurge = 0
@@ -21,7 +21,7 @@ export function createSqlCounters(driver: SqlDriver): Counters {
         nextPurge = now + purgeInterval
         await driver.batch([{ sql: 'DELETE FROM "counters" WHERE "expires_at" < ?', params: [now] }])
       }
-      if (slots.some(({ limit }) => limit < 1)) return false
+      if (slots.some(({ limit, amount = 1 }) => limit < amount)) return false
       const wanted = JSON.stringify(slots)
       return (await driver.all({ sql: takeSql, params: [wanted, wanted] })).length > 0
     },

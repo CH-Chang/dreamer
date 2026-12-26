@@ -1,5 +1,5 @@
 import { expect, test } from '../fixtures'
-import { expectCanvasMoves, expectCanvasStill, expectNoHorizontalOverflow, expectTouchTargets } from '../page-checks'
+import { chooseFullMotion, expectCanvasMoves, expectCanvasStill, expectNoHorizontalOverflow, expectTouchTargets } from '../page-checks'
 import { today } from './steps'
 
 const screens = [
@@ -26,6 +26,7 @@ test.describe('by touch', () => {
       '/me/friends',
       '/messages',
       `/messages/${author.name}`,
+      '/messages/dream-friends',
       `/@${author.name}`,
       `/@${author.name}/followers`,
       '/settings',
@@ -50,11 +51,20 @@ test.describe('on a small window', () => {
   test.use({ viewport: { width: 800, height: 600 } })
 
   test('holds the scene still for reduced motion only', { tag: '@desktop' }, async ({ page }) => {
+    await chooseFullMotion(page)
     await page.goto('/')
     await expect(page.locator('canvas[data-ready]')).toBeVisible({ timeout: 15_000 })
     await expectCanvasStill(page)
     await page.emulateMedia({ reducedMotion: 'no-preference' })
     await expectCanvasMoves(page)
+  })
+
+  test('holds the scene still where the CPU draws', { tag: '@desktop' }, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'no-preference' })
+    await page.goto('/')
+    await expect(page.locator('html')).toHaveAttribute('data-still')
+    await expect(page.locator('canvas[data-ready]')).toBeVisible({ timeout: 15_000 })
+    await expectCanvasStill(page)
   })
 })
 

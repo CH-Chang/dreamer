@@ -41,7 +41,7 @@
     gap: 0.5rem;
     min-width: 2.75rem;
     min-height: 2.75rem;
-    text-decoration: underline 1px rgb(240 207 133 / 0.4);
+    text-decoration: underline 1px rgb(var(--gold) / 0.4);
     text-underline-offset: 5px;
   }
 
@@ -87,7 +87,7 @@
     min-width: 0;
     max-width: 44rem;
     padding-top: 1.625rem;
-    border-top: 1px solid rgb(240 207 133 / 0.22);
+    border-top: 1px solid rgb(var(--gold) / 0.22);
   }
 
   @media (hover: hover) {

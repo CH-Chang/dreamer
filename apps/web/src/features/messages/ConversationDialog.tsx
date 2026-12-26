@@ -2,13 +2,14 @@ import type { MessageView, PublicAuthor } from '@dreamer/core'
 import { useState } from 'react'
 import { deleteMedia } from '../../app/drive-files'
 import { authorize, driveScope } from '../../app/google-access'
-import { Dialog, DreamButton } from '../../shared/ui/motion'
-import { ErrorText } from '../../shared/ui/Notice'
-import { useAction } from '../../shared/use-action'
+import { Dialog } from '../../shared/ui/motion'
 import { forgetConversation, forgetMessage } from '../../stores/messages'
 import { gateway } from '../../stores/session'
 import { BlockForm } from '../social/BlockDialog'
-import { ReportForm } from '../social/ReportDialog'
+import { reportTo } from '../social/relations'
+import { messageReportHint, ReportForm } from '../social/ReportDialog'
+import { copyChoice, type Choice } from './choices'
+import { Choices, Confirm } from './DialogParts'
 
 export type Step = 'person' | 'message' | 'clear' | 'unsend' | 'block' | 'report-person' | 'report-message'
 
@@ -78,20 +79,7 @@ export function ConversationDialog({ person, isKnown, message, step, onStep, onL
       {shown === 'message' && message && (
         <Choices
           choices={[
-            ...(message.text
-              ? ([
-                  [
-                    '複製文字',
-                    () => {
-                      close()
-                      navigator.clipboard.writeText(message.text).then(
-                        () => onNotice('已複製'),
-                        () => onNotice('無法複製，請長按文字選取'),
-                      )
-                    },
-                  ],
-                ] as Choice[])
-              : []),
+            ...(message.text ? [copyChoice(message.text, onNotice, close)] : []),
             message.is_mine ? ['收回', () => onStep('unsend')] : ['檢舉', () => onStep('report-message')],
           ]}
         />
@@ -117,55 +105,10 @@ export function ConversationDialog({ person, isKnown, message, step, onStep, onL
         />
       )}
       {shown === 'block' && <BlockForm handle={handle} onClose={close} />}
-      {shown === 'report-person' && <ReportForm type="user" target={handle} onClose={close} />}
+      {shown === 'report-person' && <ReportForm onSend={reportTo('user', handle)} onClose={close} />}
       {shown === 'report-message' && message && (
-        <ReportForm type="message" target={message.id} onClose={close} />
+        <ReportForm hint={messageReportHint} onSend={reportTo('message', message.id)} onClose={close} />
       )}
     </Dialog>
-  )
-}
-
-type Choice = [label: string, choose: () => void]
-
-const Choices = ({ choices }: { choices: Choice[] }) => (
-  <ul className="-mx-3">
-    {choices.map(([label, choose], index) => (
-      <li key={label}>
-        <button
-          type="button"
-          className="menu-item w-full hover:bg-ground-700 hover:text-accent-bright"
-          onClick={choose}
-          autoFocus={index === 0}
-        >
-          {label}
-        </button>
-      </li>
-    ))}
-  </ul>
-)
-
-interface ConfirmProps {
-  text: string
-  action: string
-  onConfirm: () => Promise<void>
-  onCancel: () => void
-}
-
-function Confirm({ text, action, onConfirm, onCancel }: ConfirmProps) {
-  const { run, busy, error } = useAction(onConfirm)
-
-  return (
-    <>
-      <p className="text-fore-dim">{text}</p>
-      <ErrorText>{error}</ErrorText>
-      <div className="mt-6 flex justify-end gap-3 max-sm:*:flex-1">
-        <DreamButton type="button" variant="quiet" onClick={onCancel} autoFocus>
-          取消
-        </DreamButton>
-        <DreamButton type="button" variant="danger" loading={busy} onClick={run}>
-          {action}
-        </DreamButton>
-      </div>
-    </>
   )
 }

@@ -1,4 +1,6 @@
 import { LinearSRGBColorSpace, WebGLRenderer } from 'three'
+import { reportSlowDrawing, useMotion } from '../ui/motion/calm'
+import type { Drawing } from './drawing'
 import { createGrains } from './grains'
 import { createInk } from './ink'
 import { moodFor, type MoodState } from './moods'
@@ -11,6 +13,7 @@ import { createUniforms, RIPPLES, ZONES } from './uniforms'
 
 const MAX_PIXELS = 2_400_000
 const MEASURE_MS = 500
+const SETTLE_MS = 150
 const TAU = Math.PI * 2
 const CONTROLS = 'a, button, label, input, textarea, select, [role]'
 
@@ -41,9 +44,8 @@ const PATH = [
 
 const wait = (seconds: number) => new Promise<void>((resolve) => setTimeout(resolve, seconds * 1000))
 
-export function startScene(host: HTMLElement, still: boolean) {
-  const canvas = document.createElement('canvas')
-  const renderer = new WebGLRenderer({ canvas, antialias: false, depth: false, alpha: false })
+export function startScene(host: HTMLElement, still: boolean, { canvas, context }: Drawing) {
+  const renderer = new WebGLRenderer({ canvas, context, antialias: false, depth: false, alpha: false })
   renderer.autoClear = false
   // Offscreen passes are always linear; the same space on screen lets one compiled program serve both.
   renderer.outputColorSpace = LinearSRGBColorSpace
@@ -58,7 +60,8 @@ export function startScene(host: HTMLElement, still: boolean) {
   const grains = createGrains(renderer, u, compact ? 3600 : 10_000, compact ? 90 : 240)
   const title = createTitle(u)
   const ring = createRing(u)
-  const pace = createPace(compact ? 1 : 0)
+  const isWeak = still && useMotion.getState().isSlow
+  const pace = createPace(isWeak ? 2 : compact ? 1 : 0)
 
   let width = 0
   let height = 0
@@ -72,6 +75,7 @@ export function startScene(host: HTMLElement, still: boolean) {
   let covered = false
   let frame = 0
   let measuring = 0
+  let settling = 0
 
   let scroll = window.scrollY
   let lastScroll = scroll
@@ -328,6 +332,12 @@ export function startScene(host: HTMLElement, still: boolean) {
     }
   }
 
+  const wearTheme = () => {
+    const isDay = document.documentElement.dataset.theme === 'light'
+    ink.wear(isDay ? 'day' : 'night')
+    grains.wear(isDay)
+  }
+
   const resize = (force = false) => {
     const { clientWidth, clientHeight } = host
     // A phone's address bar changes the height a little at every scroll.
@@ -355,6 +365,7 @@ export function startScene(host: HTMLElement, still: boolean) {
     const dt = pace.advance(now, calm)
     if (!dt) return
     if (pace.stepDown()) resize(true)
+    else if (pace.isExhausted()) reportSlowDrawing()
     const t = (u.time.value += dt)
     u.dt.value = clamp(dt, 0.004, 0.034)
     ease(dt)
@@ -396,7 +407,25 @@ export function startScene(host: HTMLElement, still: boolean) {
     sync()
   }
 
+  const prepare = () =>
+    Promise.all([ink.compile(), grains.compile()]).then(() => {
+      if (!signal.aborted && !lost && !ready && ink.isCompiled()) begin()
+    })
+
   const detach = sceneBus.attach({
+    theme() {
+      wearTheme()
+      if (lost) return
+      if (!ink.isCompiled()) {
+        ready = false
+        stop()
+        delete canvas.dataset.ready
+        void prepare()
+      } else if (ready) {
+        place()
+        present()
+      } else begin()
+    },
     mood() {
       if (diveAge >= 0 && diveAge < COVER_S) return
       applyMood()
@@ -441,7 +470,9 @@ export function startScene(host: HTMLElement, still: boolean) {
     scroll = window.scrollY
     pace.wake()
     measure()
-    if (still) paint()
+    clearTimeout(settling)
+    if (isWeak) settling = window.setTimeout(paint, SETTLE_MS)
+    else if (still) paint()
   }, { ...passive, capture: true })
 
   if (!still) {
@@ -507,13 +538,13 @@ export function startScene(host: HTMLElement, still: boolean) {
     begin()
   }, { signal })
 
+  wearTheme()
   resize(true)
-  void Promise.all([ink.compile(), grains.compile()]).then(() => {
-    if (!signal.aborted && !lost && !ready) begin()
-  })
+  void prepare()
 
   return () => {
     stop()
+    clearTimeout(settling)
     detach()
     listeners.abort()
     layers.disconnect()

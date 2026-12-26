@@ -12,11 +12,13 @@ import { useThreadScroll } from './use-thread-scroll'
 interface Props {
   handle: string
   thread: Thread
+  // Links could tell who someone is.
+  withLinks?: boolean
   onOptions: (message: MessageView) => void
 }
 
-export function MessageList({ handle, thread, onOptions }: Props) {
-  const { conversation, items, cursor, loadingOlder } = thread
+export function MessageList({ handle, thread, withLinks = true, onOptions }: Props) {
+  const { conversation, chat, items, cursor, loadingOlder } = thread
   const outbox = useOutbox((state) => state.items)
   const outgoing = useMemo(() => {
     const arrived = new Set(items.map(({ clientId }) => clientId))
@@ -70,14 +72,15 @@ export function MessageList({ handle, thread, onOptions }: Props) {
                   )}
                   <MessageItem
                     message={message}
-                    isRead={message.id === conversation?.readUpTo}
+                    isRead={message.id === (conversation ?? chat)?.readUpTo}
+                    withLinks={withLinks}
                     onOptions={onOptions}
                   />
                 </Fragment>
               )
             })}
             {outgoing.map((item) => (
-              <OutgoingItem key={item.clientId} outgoing={item} />
+              <OutgoingItem key={item.clientId} outgoing={item} withLinks={withLinks} />
             ))}
           </ol>
         </div>

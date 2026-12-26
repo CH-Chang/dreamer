@@ -7,6 +7,7 @@ export const uniqueRules: { collection: EntityName; fields: string[]; taken: () 
   { collection: 'identities', fields: ['provider', 'subject'], taken: identityTaken },
   { collection: 'ties', fields: ['user_id', 'other_id'], taken: changedMeanwhile },
   { collection: 'conversations', fields: ['user_id', 'other_id'], taken: changedMeanwhile },
+  { collection: 'matches', fields: ['user_id', 'other_id'], taken: changedMeanwhile },
 ]
 
 export function assertUnique(changes: readonly Change[], rowsOf: (collection: EntityName) => Iterable<object>) {

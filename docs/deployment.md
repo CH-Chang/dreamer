@@ -152,6 +152,8 @@ debug APK 每次使用不同的金鑰，無法登入 Google，也不能更新已
 
 免費方案每日有 10 萬次 Worker 請求，每次 10 毫秒 CPU。D1 每日可讀 500 萬列、寫入 10 萬列。不需要 R2。
 
+夢友使用 Workers AI 比較夢境，由 `wrangler.jsonc` 的 `ai` 綁定，不需要金鑰。免費方案每日有 10,000 個 neurons，用完時呼叫會失敗，不會收費，配對改為只比較意象。`wrangler dev` 也會連到 Cloudflare 並使用這個額度。依據：[計價](https://developers.cloudflare.com/workers-ai/platform/pricing/)。
+
 即時通知使用 Durable Object `Inbox`，第一次部署時依 `wrangler.jsonc` 的 `migrations` 自動建立，不需要其他設定。已部署的 `tag` 不可修改。免費方案每日另有 10 萬次 Durable Object 請求，收到的 WebSocket 訊息每 20 則算 1 次，休眠的連線不計時間。從設定移除 `durable_objects` 的綁定時，瀏覽器會改為定時查詢。依據：[計價](https://developers.cloudflare.com/durable-objects/platform/pricing/)、[WebSocket](https://developers.cloudflare.com/durable-objects/best-practices/websockets/)。
 
 ## 7. 第一位管理員

@@ -12,10 +12,11 @@ import { cancelUpload, discardMessage, retryMessage, type Outgoing } from './out
 interface Props {
   message: MessageView
   isRead: boolean
+  withLinks: boolean
   onOptions: (message: MessageView) => void
 }
 
-export function MessageItem({ message, isRead, onOptions }: Props) {
+export function MessageItem({ message, isRead, withLinks, onOptions }: Props) {
   const { text, attachment, is_mine, created_at } = message
 
   return (
@@ -23,7 +24,7 @@ export function MessageItem({ message, isRead, onOptions }: Props) {
       <div className="message-bubble">
         <span className="sr-only">{is_mine ? '你說' : '對方說'}</span>
         {attachment && <AttachmentView attachment={attachment} />}
-        {text && <MessageText text={text} />}
+        {text && <MessageText text={text} withLinks={withLinks} />}
       </div>
       <IconButton label="訊息選項" className="message-more" onClick={() => onOptions(message)}>
         <Icon name="more" />
@@ -36,7 +37,7 @@ export function MessageItem({ message, isRead, onOptions }: Props) {
   )
 }
 
-export function OutgoingItem({ outgoing }: { outgoing: Outgoing }) {
+export function OutgoingItem({ outgoing, withLinks }: { outgoing: Outgoing; withLinks: boolean }) {
   const { clientId, text, file, phase, progress, error } = outgoing
   const retry = useAction(retryMessage)
   const percent = Math.round(progress * 100)
@@ -46,7 +47,7 @@ export function OutgoingItem({ outgoing }: { outgoing: Outgoing }) {
       <div className="message-bubble" data-pending={phase !== 'failed' || undefined}>
         <span className="sr-only">你說</span>
         {file && <FilePreview file={file} />}
-        {text && <MessageText text={text} />}
+        {text && <MessageText text={text} withLinks={withLinks} />}
       </div>
       <div className="message-meta">
         {phase === 'uploading' && (

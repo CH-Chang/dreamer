@@ -6,6 +6,10 @@ import type {
   Dream,
   EditLog,
   Identity,
+  Match,
+  MatchDetails,
+  MatchList,
+  MatchTraits,
   Message,
   RateLimit,
   Report,
@@ -160,6 +164,66 @@ export const message = (id: string, patch: Partial<Message> = {}): Message => ({
   url: '',
   attachment: null,
   created_at: at,
+  ...patch,
+})
+
+export const matchDetails = (id: string, patch: Partial<MatchDetails> = {}): MatchDetails => ({
+  id,
+  gender: 'female',
+  birth_year: 1997,
+  region: 'taipei',
+  fits: ['friends/female/*'],
+  regions: ['*'],
+  min_age: 18,
+  max_age: 120,
+  dreams: 3,
+  omens: ['sea'],
+  signs: '',
+  starts_on: '2026-08-10',
+  seen_on: '2026-08-10',
+  gender_changed_at: '',
+  joined_at: at,
+  ...patch,
+})
+
+export const matchTraits = (id: string, patch: Partial<MatchTraits> = {}): MatchTraits => ({
+  id,
+  user_id: 'u1',
+  date: '2026-08-10',
+  omens: ['sea', 'moon'],
+  signs: 'f'.repeat(256),
+  updated_at: at,
+  ...patch,
+})
+
+export const match = (id: string, patch: Partial<Match> = {}): Match => ({
+  id,
+  code: 'c1',
+  seed: 's1',
+  user_id: 'u1',
+  other_id: 'u2',
+  state: 'open',
+  likeness: 'clear',
+  omens: ['sea'],
+  dream_id: 'd1',
+  other_dream_id: 'd2',
+  blocks: false,
+  has_written: true,
+  exchanges: 7,
+  wants_reveal: false,
+  other_wants_reveal: true,
+  unread: 1,
+  last_message_id: 'n1',
+  last_at: at,
+  read_at: '',
+  read_up_to: '',
+  ...patch,
+})
+
+export const matchList = (id: string, patch: Partial<MatchList> = {}): MatchList => ({
+  id,
+  day: '2026-08-10',
+  items: [{ code: 'c1', seed: 's1', other_id: 'u2', likeness: 'clear', omens: ['sea'], dream_id: 'd1', other_dream_id: 'd2' }],
   ...patch,
 })
 

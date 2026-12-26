@@ -3,6 +3,7 @@ import { createMemoryCounters } from '@dreamer/storage/memory'
 import { createD1Driver, createSqlCounters, createSqlStore, type D1Client } from '@dreamer/storage/sql'
 import type { Context } from 'hono'
 import { createApp } from './app'
+import { createEmbedder, type AiBinding } from './embedder'
 import { readEnvironment, type Environment } from './environment'
 import { addressKey, createCounterRates, type CheckRate, type Rate } from './limits'
 import { createRealtime, type InboxNamespace } from './realtime'
@@ -12,6 +13,7 @@ export { Inbox } from './inbox'
 interface Env extends Environment {
   DB: D1Client
   INBOX?: InboxNamespace
+  AI?: AiBinding
   ASSETS: { fetch(request: Request): Promise<Response> }
 }
 
@@ -37,6 +39,7 @@ function createAppOpener(env: Env & RateBindings): OpenApp {
     addressOf: (c: Context) => addressKey(c.req.header('CF-Connecting-IP') ?? ''),
     secureCookies: true,
     realtime: env.INBOX && createRealtime(env.INBOX),
+    embed: env.AI && createEmbedder(env.AI),
   }
   const { SPREADSHEET_ID: spreadsheetId } = env
   if (!spreadsheetId) {

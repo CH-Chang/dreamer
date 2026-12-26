@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { useNavigate, useSearchParams } from 'react-router-dom'
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { rememberShownDream } from '../public-dreams/shared-picture'
 import { readAuthor, readKind, usePublicDreams } from '../public-dreams/use-public-dreams'
 import { useFeedPager } from './use-feed-pager'
@@ -8,6 +8,7 @@ const LOAD_AHEAD = 3
 
 export function useFeed(paused: boolean) {
   const navigate = useNavigate()
+  const { state } = useLocation()
   const [params, setParams] = useSearchParams()
   const [startId] = useState(params.get('dream'))
   const kind = readKind(params)
@@ -22,7 +23,7 @@ export function useFeed(paused: boolean) {
     paused,
     onShow: (id) => {
       params.set('dream', id)
-      setParams(params, { replace: true })
+      setParams(params, { replace: true, state })
     },
   })
   const { index } = pager

@@ -8,7 +8,7 @@
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 0.25rem 1.125rem;
     padding-block: 0.875rem;
-    border-bottom: 1px solid rgb(241 235 220 / 0.12);
+    border-bottom: 1px solid rgb(var(--bone) / 0.12);
     font-size: 0.9375rem;
   }
 

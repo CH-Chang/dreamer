@@ -1,4 +1,4 @@
-import type { Conversation, Tie, User } from '../domain/entities'
+import type { Conversation, Match, Tie, User } from '../domain/entities'
 import type { Repository, Store } from '../ports/store'
 import { findByHandle, notFound, readTie, toPublicAuthor, type PublicAuthor, type Viewer } from './context'
 
@@ -16,7 +16,7 @@ export const toRelation = (tie?: Tie): Relation => ({
   blocked: tie?.blocks ?? false,
 })
 
-export async function readSides<T extends Tie | Conversation>(
+export async function readSides<T extends Tie | Conversation | Match>(
   repository: Repository<T>,
   userId: string,
   otherId: string,

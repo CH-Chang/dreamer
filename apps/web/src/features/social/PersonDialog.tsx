@@ -2,6 +2,7 @@ import type { PublicAuthor } from '@dreamer/core'
 import { useState } from 'react'
 import { Dialog } from '../../shared/ui/motion'
 import { BlockForm } from './BlockDialog'
+import { reportTo } from './relations'
 import { ReportForm } from './ReportDialog'
 
 interface Props {
@@ -47,7 +48,10 @@ export function PersonDialog({ person, commentId, onClose }: Props) {
       )}
       {person && step === 'block' && <BlockForm handle={person.handle} onClose={close} />}
       {person && step === 'report' && (
-        <ReportForm type={commentId ? 'comment' : 'user'} target={commentId ?? person.handle} onClose={close} />
+        <ReportForm
+          onSend={commentId ? reportTo('comment', commentId) : reportTo('user', person.handle)}
+          onClose={close}
+        />
       )}
     </Dialog>
   )

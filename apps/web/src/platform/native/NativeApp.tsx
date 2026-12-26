@@ -1,8 +1,10 @@
 import { App } from '@capacitor/app'
-import { Capacitor } from '@capacitor/core'
+import { Capacitor, SystemBars, SystemBarsStyle } from '@capacitor/core'
 import { useEffect, useEffectEvent, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Dialog, DreamButton } from '../../shared/ui/motion'
+import { useTheme } from '../../stores/theme'
+import { Appearance } from './appearance-plugin'
 import { goBack, previewBack } from './go-back'
 import { siteOrigin } from './site'
 import { UpdateDialog } from './UpdateDialog'
@@ -12,6 +14,8 @@ const isAndroid = Capacitor.getPlatform() === 'android'
 export default function NativeApp() {
   const navigate = useNavigate()
   const [leaving, setLeaving] = useState(false)
+
+  const { choice, theme } = useTheme()
 
   const back = useEffectEvent(() =>
     goBack({
@@ -39,6 +43,14 @@ export default function NativeApp() {
     ]
     return () => listeners.forEach((listener) => void listener.then((handle) => handle.remove()))
   }, [])
+
+  useEffect(() => {
+    void SystemBars.setStyle({ style: theme === 'light' ? SystemBarsStyle.Light : SystemBarsStyle.Dark })
+  }, [theme])
+
+  useEffect(() => {
+    if (isAndroid) void Appearance.choose({ choice })
+  }, [choice])
 
   return (
     <>

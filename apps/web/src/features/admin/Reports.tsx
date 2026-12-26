@@ -9,7 +9,7 @@ import { PagedList } from '../social/PagedList'
 import { reasonLabel } from '../social/report-reasons'
 import { useReports } from './use-reports'
 
-const typeNames = { user: '使用者', comment: '留言', message: '訊息' }
+const typeNames = { user: '使用者', comment: '留言', message: '訊息', match: '匿名聊天' }
 const attachmentNames = { image: '圖片', video: '影片', audio: '音訊' }
 
 export function Reports() {
@@ -21,7 +21,7 @@ export function Reports() {
       <h2 id="reports-heading" ref={headingRef} tabIndex={-1} className="font-serif text-xl">
         檢舉
       </h2>
-      <p className="text-sm text-fore-dim">只會附上被檢舉的那一則訊息或留言。</p>
+      <p className="text-sm text-fore-dim">只會附上被檢舉的那一則訊息或留言。匿名聊天的雙方不知道彼此是誰，處理時請不要透露。</p>
       <ErrorText>{resolution.error}</ErrorText>
       <PagedList
         label="檢舉"

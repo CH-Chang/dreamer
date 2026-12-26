@@ -1,0 +1,403 @@
+@layer components {
+  .constellation {
+    display: block;
+    width: 100%;
+    overflow: visible;
+  }
+
+  .constellation > path {
+    fill: none;
+    stroke: rgb(var(--gold) / 0.5);
+    stroke-width: 0.8;
+    stroke-linecap: round;
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+    opacity: 0;
+    transition: stroke-dashoffset 1.1s var(--ease-tide) calc(var(--turn) * 0.16s + 0.5s), opacity 0.2s calc(var(--turn) * 0.16s + 0.5s);
+  }
+
+  .constellation > path[data-lit] {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+
+  .constellation circle {
+    fill: var(--color-edge);
+  }
+
+  .constellation-star {
+    opacity: 0;
+    scale: 0;
+    rotate: -90deg;
+    transform-box: fill-box;
+    transform-origin: center;
+    transition: opacity 0.6s calc(var(--turn) * 0.16s), scale 1.2s var(--ease-tide) calc(var(--turn) * 0.16s), rotate 1.2s var(--ease-tide) calc(var(--turn) * 0.16s);
+  }
+
+  .constellation-star[data-lit] {
+    opacity: 1;
+    scale: 1;
+    rotate: 0deg;
+  }
+
+  .constellation-star > path {
+    fill: var(--moon-lit);
+    animation: star-breathe 4.7s ease-in-out calc(var(--turn) * -1.3s) infinite;
+  }
+
+  .constellation-star > circle {
+    fill: rgb(var(--glow) / 0.16);
+  }
+
+  .constellation[data-joined] > path {
+    animation: star-line 1.4s var(--ease-tide) calc(var(--turn) * 0.18s) backwards;
+  }
+
+  .matching-card {
+    display: grid;
+    grid-template-columns: 5rem minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0.875rem;
+    min-height: 4.5rem;
+    padding: 0.625rem 0.75rem;
+    border: 1px solid var(--color-edge);
+    border-radius: var(--radius-control);
+    transition: border-color 0.18s;
+  }
+
+  .matching-card > span {
+    display: grid;
+    line-height: 1.5;
+  }
+
+  .matching-card strong {
+    font: 500 1.0625rem/1.5 var(--font-serif);
+  }
+
+  .matching-card span > span {
+    font-size: 0.875rem;
+    color: var(--color-fore-dim);
+  }
+
+  .match-day {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    gap: 2rem;
+    min-width: 0;
+    padding: 0.5rem 1.25rem 2rem max(1.25rem, env(safe-area-inset-left));
+
+    @media (width >= 48rem) {
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      padding: 1.5rem clamp(1.5rem, 4vw, 4rem) 3rem;
+    }
+  }
+
+  .match-day > * {
+    width: 100%;
+    max-width: 72rem;
+    margin-inline: auto;
+  }
+
+  .match-day > :has(form) {
+    max-width: 38rem;
+  }
+
+  .mail[data-day] {
+    @media (width < 48rem) {
+      display: block;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+    }
+  }
+
+  .mail[data-day] > .mail-list {
+    @media (width < 48rem) {
+      overflow: visible;
+    }
+  }
+
+  .match-steps {
+    display: grid;
+    gap: 0.75rem;
+    counter-reset: step;
+  }
+
+  .match-steps > li {
+    display: grid;
+    grid-template-columns: 1.75rem minmax(0, 1fr);
+    counter-increment: step;
+  }
+
+  .match-steps > li::before {
+    content: counter(step);
+    font-family: var(--font-whisper);
+    color: var(--color-accent);
+  }
+
+  .strangers {
+    display: grid;
+    gap: 0.875rem;
+
+    @media (width < 48rem) {
+      grid-auto-flow: column;
+      grid-auto-columns: min(100%, 22rem);
+      margin-inline: -1.25rem;
+      padding-inline: 1.25rem;
+      overflow-x: auto;
+      overscroll-behavior-x: contain;
+      scroll-padding-inline: 1.25rem;
+      scroll-snap-type: x mandatory;
+      scrollbar-width: none;
+    }
+
+    @media (width >= 48rem) {
+      grid-template-columns: repeat(auto-fill, minmax(min(18rem, 100%), 1fr));
+    }
+  }
+
+  .strangers:has(> :nth-child(2)) {
+    @media (width < 48rem) {
+      grid-auto-columns: min(calc(100% - 1.75rem), 22rem);
+    }
+  }
+
+  .stranger {
+    display: grid;
+    grid-template-columns: 4.5rem minmax(0, 1fr);
+    grid-template-rows: auto 1fr auto;
+    gap: 0.875rem 1rem;
+    padding: 1.125rem;
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-control);
+    background: var(--card);
+    scroll-snap-align: start;
+    animation: stranger-rise 0.7s var(--ease-tide) calc(var(--turn) * 0.07s) backwards;
+  }
+
+  .stranger-seal {
+    align-self: start;
+    width: 100%;
+    color: var(--color-accent);
+    stroke-width: 1;
+    animation: seal-turn 90s linear infinite;
+  }
+
+  .stranger > ul, .stranger-foot {
+    grid-column: 1 / -1;
+  }
+
+  .stranger-foot {
+    grid-row: 3;
+  }
+
+  .match-open {
+    grid-template-rows: auto auto minmax(0, 1fr) auto;
+  }
+
+  .star-strip {
+    display: grid;
+    grid-template-columns: minmax(0, 11rem) minmax(0, 1fr);
+    align-items: center;
+    gap: 0.75rem;
+    min-height: var(--touch);
+    padding: 0.5rem 1rem;
+    border-bottom: 1px solid var(--color-line);
+    font-size: 0.875rem;
+    line-height: 1.5;
+    text-align: start;
+    color: var(--color-fore-dim);
+    transition: color 0.3s, background-color 0.6s;
+
+    @media (height <= 30rem) {
+      grid-template-columns: 7rem minmax(0, 1fr);
+      padding-block: 0.125rem;
+    }
+  }
+
+  .star-strip:focus-visible {
+    outline-offset: -2px;
+  }
+
+  .star-strip[data-new] {
+    background: rgb(var(--gold) / 0.13);
+    color: var(--color-accent-bright);
+  }
+
+  .star-chart {
+    display: grid;
+    gap: 1.5rem;
+    padding-bottom: 0.5rem;
+  }
+
+  .star-chart > li {
+    display: grid;
+    gap: 0.375rem;
+    padding-left: 1rem;
+    border-left: 1px solid var(--color-line);
+  }
+
+  .star-chart > li[data-open] {
+    border-color: var(--color-accent);
+  }
+
+  .match-dream {
+    padding: 0.75rem 0.875rem;
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-control);
+  }
+
+  .match-topics {
+    display: flex;
+    gap: 0.375rem;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .match-topics > .chip {
+    flex: none;
+    box-shadow: inset 0 0 0 1px var(--color-edge);
+  }
+
+  .match-topics > .chip:focus-visible {
+    outline-offset: -2px;
+  }
+
+  .reveal {
+    grid-row: 2 / -1;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: safe center;
+    justify-items: center;
+    gap: 1.75rem;
+    overflow: hidden auto;
+    padding: 1.5rem 1.25rem;
+    text-align: center;
+  }
+
+  .reveal > .constellation {
+    max-width: 30rem;
+  }
+
+  .reveal-pair {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 9rem));
+    justify-content: center;
+    gap: clamp(1rem, 6vw, 3rem);
+    width: 100%;
+  }
+
+  .reveal-ring {
+    position: absolute;
+    top: 0;
+    left: calc(50% - 3.5rem);
+    width: 7rem;
+    aspect-ratio: 1;
+    border: 1px solid rgb(var(--gold) / 0.7);
+    border-radius: 50%;
+    opacity: 0;
+    pointer-events: none;
+    animation: reveal-ring 2.4s ease-out 1.5s;
+  }
+
+  .reveal-figure {
+    --from: -45%;
+    display: grid;
+    justify-items: center;
+    gap: 0.75rem;
+    min-width: 0;
+    animation: reveal-come 1.7s var(--ease-tide) backwards;
+  }
+
+  .reveal-figure ~ .reveal-figure {
+    --from: 45%;
+  }
+
+  .reveal-figure > div {
+    display: grid;
+    place-items: center;
+    width: 7rem;
+    aspect-ratio: 1;
+  }
+
+  .reveal-figure > div > * {
+    grid-area: 1 / 1;
+  }
+
+  .reveal-seal {
+    width: 100%;
+    color: var(--color-accent);
+    stroke-width: 1;
+    opacity: 0;
+    animation: reveal-seal 2.4s ease-in;
+  }
+
+  .reveal-face {
+    display: grid;
+    animation: reveal-face 1.6s var(--ease-tide) 1.7s backwards;
+  }
+
+  .reveal-figure > figcaption {
+    max-width: 100%;
+    font: 500 1.125rem/1.5 var(--font-serif);
+    overflow-wrap: anywhere;
+    animation: reveal-words 1s var(--ease-tide) 2.3s backwards;
+  }
+
+  .reveal-words {
+    display: grid;
+    gap: 0.5rem;
+    animation: reveal-words 1s var(--ease-tide) 2.7s backwards;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .matching-card:hover {
+      border-color: var(--color-accent);
+    }
+
+    .star-strip:hover {
+      color: var(--color-accent-bright);
+    }
+  }
+}
+
+@keyframes star-breathe {
+  50% { opacity: 0.55; }
+}
+
+@keyframes star-line {
+  from { stroke-dashoffset: 1; }
+}
+
+@keyframes stranger-rise {
+  from { opacity: 0; transform: translateY(18px); }
+}
+
+@keyframes seal-turn {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes reveal-come {
+  from { opacity: 0; transform: translateX(var(--from)); }
+}
+
+@keyframes reveal-seal {
+  0% { opacity: 0; transform: rotate(-40deg); }
+  30%, 65% { opacity: 1; }
+  100% { opacity: 0; transform: rotate(180deg) scale(1.35); }
+}
+
+@keyframes reveal-face {
+  from { opacity: 0; transform: scale(0.6); filter: blur(10px); }
+}
+
+@keyframes reveal-ring {
+  0% { opacity: 0.9; transform: scale(0.4); }
+  100% { opacity: 0; transform: scale(4.5); }
+}
+
+@keyframes reveal-words {
+  from { opacity: 0; transform: translateY(14px); }
+}

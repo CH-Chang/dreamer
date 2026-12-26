@@ -26,6 +26,7 @@ E2E 檔案在 `apps/web/e2e`，省略 `.e2e.ts`。單元測試在各套件的 `t
 | 訊息的圖片與音訊 | `ui/messages` | 檔案大小與類型 |
 | 錄音 | `ui/voice-message` | 5 分鐘上限、權限被拒、和語音輸入輪流使用麥克風 |
 | 即時連線 | | 重新連線、背景時關閉、改用定時更新 |
+| 夢友的加入、邀請、匿名聊天、階段、認出彼此、離開 | `ui/matching` | 條件的組合、想認識誰的提醒、略過與婉拒、檢舉 |
 | 登入、註冊、同意條款、登入過期、登出所有裝置 | `ui/session`、`ui/account`、`harness/session` | 請求簽章與 `nonce` 的細節 |
 | 安全標頭 | `harness/headers`，其他 E2E 也在同一份 CSP 下執行 | 程式使用的主機與 CSP 一致 |
 | 操作頻率與每日新增上限 | | API 的 `limits.spec.ts` |

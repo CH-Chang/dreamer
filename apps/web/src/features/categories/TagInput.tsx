@@ -74,7 +74,6 @@ export function TagInput({ selected, onChange }: Props) {
                 exit={{ opacity: 0, scale: 0.9 }}
                 transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
                 className="chip pr-0"
-                style={{ '--chip': category.color } as CSSProperties}
               >
                 <CategoryIcon icon={category.icon} name={category.name} />
                 {category.name}
@@ -138,7 +137,7 @@ export function TagInput({ selected, onChange }: Props) {
                 onClick={() => select(category)}
                 className="menu-item"
               >
-                <span aria-hidden="true" style={{ color: category.color || undefined }}>
+                <span aria-hidden="true" className={category.color && 'hued'} style={{ '--hue': category.color } as CSSProperties}>
                   <CategoryIcon icon={category.icon} name={category.name} />
                 </span>
                 {category.name}

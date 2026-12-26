@@ -5,9 +5,9 @@
     --moon-y: 18.5%;
     --moon-r: 7.8svh;
     background:
-      radial-gradient(circle var(--moon), #ecd090 99%, transparent),
-      radial-gradient(circle 46svh at var(--moon-x) var(--moon-y), rgb(240 207 133 / 0.22), transparent),
-      #070b14;
+      radial-gradient(circle var(--moon), var(--moon-face) 99%, transparent),
+      radial-gradient(circle 46svh at var(--moon-x) var(--moon-y), rgb(var(--glow) / 0.22), transparent),
+      var(--sky);
 
     @media (width >= 48rem) {
       --moon-x: 66.5%;

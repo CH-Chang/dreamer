@@ -4,6 +4,7 @@ import { createCategoryUsecases } from './categories'
 import { createCommentUsecases } from './comments'
 import type { Dependencies, Viewer } from './context'
 import { createDreamUsecases } from './dreams'
+import { createMatchingUsecases } from './matching'
 import { createMessageUsecases } from './messages'
 import { createModelUsecases } from './models'
 import { createRateLimitUsecases } from './rate-limits'
@@ -20,6 +21,7 @@ export const createUsecases = (dependencies: Dependencies) => ({
   models: createModelUsecases(dependencies),
   social: createSocialUsecases(dependencies),
   messages: createMessageUsecases(dependencies),
+  matching: createMatchingUsecases(dependencies),
 })
 
 export type Usecases = ReturnType<typeof createUsecases>
@@ -56,6 +58,7 @@ export function createGateway(call: (group: string, method: string, args: unknow
     models: group('models'),
     social: group('social'),
     messages: group('messages'),
+    matching: group('matching'),
   } as Gateway
 }
 
@@ -74,6 +77,17 @@ export type { CategoryInput, CategoryPatch, CategoryView } from './categories'
 export type { CommentInput, CommentView } from './comments'
 export type { Dependencies, PublicAuthor, Signal, Viewer } from './context'
 export type { AuthoredDream, DreamInput, DreamPatch, DreamView, FeedItem, FeedOptions, FeedPage } from './dreams'
+export type { SavedMatching } from './matches'
+export type {
+  MatchChat,
+  MatchDay,
+  MatchDream,
+  MatchMessageInput,
+  MatchProfile,
+  MatchProfileInput,
+  MatchReportInput,
+  Stranger,
+} from './matching'
 export type { ConversationView, MessageBox, MessageInput, UnreadCounts } from './messages'
 export type { ModelChoices } from './models'
 export type { SiteUsage, Usage } from './quotas'

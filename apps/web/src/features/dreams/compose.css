@@ -46,7 +46,7 @@
     align-items: center;
     gap: 0.75rem;
     padding-block: 0.75rem;
-    background: linear-gradient(transparent, #0a0e17 0.75rem);
+    background: linear-gradient(transparent, var(--sheet-foot) 0.75rem);
 
     > [role="alert"] {
       width: 100%;
@@ -87,8 +87,8 @@
     height: 68px;
     margin-top: 0.25rem;
     border-radius: 6px;
-    background: #0b0f18;
-    box-shadow: inset 0 0 0 1px rgb(240 207 133 / 0.4);
+    background: var(--card);
+    box-shadow: inset 0 0 0 1px rgb(var(--gold) / 0.4);
     color: var(--color-accent);
     rotate: -2deg;
     transition: translate 0.3s var(--ease-tide), rotate 0.3s var(--ease-tide);

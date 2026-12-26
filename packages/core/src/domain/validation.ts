@@ -3,6 +3,7 @@ import type {
   ArtworkKind,
   AttachmentKind,
   DreamKind,
+  Gender,
   Language,
   ModelKind,
   ReportReason,
@@ -11,6 +12,8 @@ import type {
 } from './entities'
 import { DomainError } from './errors'
 import { isHandle, normalizeHandle } from './handles'
+import { GENDERS } from './matching'
+import { REGION_KEYS, type Region } from './regions'
 
 export const MAX_TEXT_LENGTH = 50_000
 export const MAX_BIO_LENGTH = 160
@@ -46,6 +49,8 @@ export const isVisibility = isOneOf<Visibility>('public', 'private')
 export const isAttachmentKind = isOneOf<AttachmentKind>('image', 'video', 'audio')
 export const isReportType = isOneOf<ReportType>('user', 'message', 'comment')
 export const isReportReason = isOneOf<ReportReason>('spam', 'harassment', 'sexual', 'illegal', 'other')
+export const isGender = isOneOf<Gender>(...GENDERS)
+export const isRegion = isOneOf<Region>(...REGION_KEYS)
 export const isGcpProject = matches(/^[a-z][a-z0-9-]{4,28}[a-z0-9]$/)
 export const isDriveUrl = matches(/^drive:\/\/[\w-]+$/)
 export const isAvatarUrl = (value: unknown): value is string =>
@@ -75,6 +80,11 @@ export function requireTexts(value: unknown, label: string): string[] {
   if (!Array.isArray(value) || value.some((item) => typeof item !== 'string')) throw invalid(`${label}不正確`)
   requireString(JSON.stringify(value), label)
   return value
+}
+
+export function requireChoices<T>(value: unknown, isValid: (value: unknown) => value is T, label: string): T[] {
+  if (!Array.isArray(value)) throw invalid(`${label}不正確`)
+  return [...new Set(value.map((item) => requireValid(item, isValid, label)))]
 }
 
 export function requireDate(value: unknown): string {

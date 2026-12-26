@@ -55,6 +55,9 @@ export const createUniforms = (sealSize: number) => ({
   shore: value(0),
   drift: value(0),
   hand: value(new Vector3(0, 0.5, 0)),
+  day: value(0),
+  wind: value(new Vector2(0, 1)),
+  tints: value(Array.from({ length: 4 }, () => new Vector3())),
 })
 
 export type Uniforms = ReturnType<typeof createUniforms>
