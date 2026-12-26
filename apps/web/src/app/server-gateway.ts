@@ -1,7 +1,16 @@
-import { createGateway, DomainError, type DomainErrorCode, type Language, type User } from '@dreamer/core'
+import {
+  createGateway,
+  DomainError,
+  type DomainErrorCode,
+  type Language,
+  type SecondStepMethod,
+  type SecondStepRequest,
+  type User,
+} from '@dreamer/core'
 import { bindNonce, signRequest } from '@dreamer/core/signing'
+import type { PasskeyAnswer, PasskeyRequest } from '../platform/passkeys'
 import { sessionCredentials, type Credentials, type IssuedCredentials } from '../platform/session-credentials'
-import { isDomainError, RequestError } from '../shared/errors'
+import { isDomainError, RequestError, SecondStepError } from '../shared/errors'
 import { useConnection } from '../stores/connection'
 import { useSession } from '../stores/session'
 
@@ -25,6 +34,10 @@ export interface SignIn {
   acceptedTerms?: boolean
   language?: Language
 }
+
+export type SecondStepAnswer =
+  | { method: Exclude<SecondStepMethod, 'passkey'>; code: string }
+  | { method: 'passkey'; passkey: PasskeyAnswer }
 
 const serverUrl = () => useConnection.getState().serverUrl
 const apiUrl = (path: string) => new URL(`${serverUrl()}/api/${path}`, location.origin)
@@ -73,8 +86,10 @@ async function request(path: string, init: RequestInit = {}): Promise<Response> 
     message = '系統發生錯誤，請稍後再試',
     reason,
     serverTime,
-  }: { message?: string; reason?: string; serverTime?: number } = await response.json().catch(() => ({}))
+    secondStep,
+  }: { message?: string; reason?: string; serverTime?: number; secondStep?: SecondStepRequest } = await response.json().catch(() => ({}))
   if (serverTime) throw new ClockError(message, serverTime)
+  if (secondStep) throw new SecondStepError(message, secondStep)
   const code = domainCodes[status]
   throw code ? new DomainError(code, message, reason) : new RequestError(status, message)
 }
@@ -145,7 +160,8 @@ export async function fetchServer(path: string, input: ServerRequest = {}): Prom
   try {
     return await requestAs(credentials, path, input)
   } catch (error) {
-    if (!isDomainError(error, 'unauthenticated')) throw error
+    // A wrong code or passkey has a reason, and the session is still good.
+    if (!isDomainError(error, 'unauthenticated') || error.reason) throw error
     if (credentials) {
       await expireSession(credentials).catch(() => undefined)
       throw error
@@ -185,15 +201,26 @@ export async function fetchSignInNonce() {
   return { nonce, bound: await bindNonce(apiUrl('').origin, nonce) }
 }
 
-export async function startServerSession(signIn: SignIn): Promise<User> {
-  const response = await request('session', {
-    method: 'POST',
-    headers: jsonHeaders,
-    body: JSON.stringify({ ...signIn, bearer: usesBearer() }),
-  })
+const post = (path: string, input: object, init: RequestInit = {}) =>
+  request(path, { ...init, method: 'POST', headers: jsonHeaders, body: JSON.stringify(input) })
+
+async function openServerSession(path: string, input: object): Promise<User> {
+  const response = await post(path, { ...input, bearer: usesBearer() })
   const { user, ...credentials }: { user: User } & IssuedCredentials = await response.json()
   await saveCredentials(user.id, credentials)
   return user
+}
+
+export const startServerSession = (signIn: SignIn) => openServerSession('session', signIn)
+
+export const finishSecondStep = (ticket: string, answer: SecondStepAnswer) =>
+  openServerSession('session/second', { ticket, ...answer })
+
+export const startPasskeySession = (passkey: PasskeyAnswer) => openServerSession('session/passkey', { passkey })
+
+export async function fetchPasskeyRequest(ticket?: string): Promise<PasskeyRequest> {
+  const response = await post('passkeys/challenge', { ticket }, { credentials: 'omit' })
+  return (await response.json()).options
 }
 
 export async function restoreServerSession() {

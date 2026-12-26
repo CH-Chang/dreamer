@@ -18,9 +18,9 @@ it('adds the later tables to a live database and nothing else', async () => {
   const driver = createSqliteDriver(database)
   await createSqlStore(driver).commit([save('users', user('u1'))])
   await migrate(driver)
-  const added = new Set(['ties', 'conversations', 'messages', 'reports', 'matchProfiles', 'matchTraits', 'matchLists', 'matches'])
+  const added = new Set(['ties', 'conversations', 'messages', 'reports', 'matchProfiles', 'matchTraits', 'matchLists', 'matches', 'securities', 'passkeys'])
   expect(read().filter(({ tbl_name }) => !added.has(tbl_name))).toEqual(before)
-  expect(new Set(read().map(({ tbl_name }) => tbl_name)).size).toBe(new Set(before.map(({ tbl_name }) => tbl_name)).size + 8)
+  expect(new Set(read().map(({ tbl_name }) => tbl_name)).size).toBe(new Set(before.map(({ tbl_name }) => tbl_name)).size + added.size)
   expect(await createSqlStore(driver).users.count()).toBe(1)
 })
 

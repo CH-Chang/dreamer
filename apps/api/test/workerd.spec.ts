@@ -3,9 +3,12 @@ import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { remove, save, stored, type Store, type User } from '@dreamer/core'
 import { createD1Driver, createSqlCounters, createSqlStore, type D1Client } from '@dreamer/storage/sql'
+import { decodeJwt } from 'jose'
 import { afterAll, beforeAll, expect, it } from 'vitest'
 import { createTestHarness } from 'wrangler'
-import { createSessions } from '../src/auth'
+import { createSessions, createTokens } from '../src/auth'
+import { totpCodes, totpStep } from '../src/totp'
+import { createAuthenticator } from './authenticator'
 import { sign, type Session } from './harness'
 
 const pathOf = (path: string) => fileURLToPath(new URL(path, import.meta.url))
@@ -39,6 +42,7 @@ const server = createTestHarness({
 let base: URL
 let people: Session[]
 let store: Store
+let sessions: ReturnType<typeof createSessions>
 
 beforeAll(async () => {
   base = (await server.listen()).url
@@ -46,7 +50,7 @@ beforeAll(async () => {
   await worker.applyD1Migrations('DB' as never)
   const { DB } = (await worker.getEnv()) as unknown as { DB: D1Client }
   const driver = createD1Driver(DB)
-  const sessions = createSessions(secret, createSqlCounters(driver), () => new Date())
+  sessions = createSessions(secret, createSqlCounters(driver), () => new Date())
   const users = ['alice', 'bob'].map((handle): User => ({
     id: `id-${handle}`,
     email: '',
@@ -117,6 +121,30 @@ it('writes to D1 and signals an open page, also after it slept', async () => {
   await call(bob, 'session/end-all')
   await closed
 }, 60_000)
+
+it('checks passkeys and codes in workerd', async () => {
+  const session = await sessions.issue('id-bob')
+  const post = async (path: string, value: object, isSigned = true) => {
+    const body = JSON.stringify(value)
+    const headers = isSigned ? await sign(path, body, session) : { 'Content-Type': 'application/json' }
+    const response = await server.fetch(`/api/${path}`, { method: 'POST', headers, body })
+    if (!response.ok) throw new Error(`${path} responded with ${response.status}: ${await response.text()}`)
+    return (await response.json()) as any
+  }
+  const confirmations = createTokens(secret, 'dreamer-confirmation', 60_000, () => new Date())
+  const confirmation = await confirmations.issue('id-bob', { session: decodeJwt(session.token).jti, method: 'google' })
+  const device = createAuthenticator(origin)
+  const { options } = await post('security/passkeys/begin', { confirmation })
+  await post('security/passkeys/finish', { confirmation, passkey: device.create(options), name: '手機' })
+  const request = await post('passkeys/challenge', {}, false)
+  const passkey = device.get(request.options)
+  expect(await post('session/passkey', { passkey }, false)).toMatchObject({ user: { handle: 'bob' } })
+
+  const begun = await post('security/totp/begin', { confirmation })
+  const [code] = await totpCodes(begun.secret, [totpStep(new Date())])
+  const { recoveryCodes } = await post('security/totp/finish', { confirmation, pending: begun.pending, code })
+  expect(recoveryCodes).toHaveLength(10)
+})
 
 it('gives up a whole batch on D1 when an expected row changed', async () => {
   const alice = (await store.users.get('id-alice'))!

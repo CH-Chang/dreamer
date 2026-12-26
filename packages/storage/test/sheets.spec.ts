@@ -23,6 +23,8 @@ const headers = {
   match_traits: ['id', 'user_id', 'date', 'omens', 'signs', 'updated_at'],
   match_lists: ['id', 'day', 'items'],
   matches: ['id', 'code', 'seed', 'user_id', 'other_id', 'state', 'likeness', 'omens', 'dream_id', 'other_dream_id', 'blocks', 'has_written', 'exchanges', 'wants_reveal', 'other_wants_reveal', 'unread', 'last_message_id', 'last_at', 'read_at', 'read_up_to'],
+  securities: ['id', 'two_step', 'totp_secret', 'recovery_codes', 'updated_at'],
+  passkeys: ['id', 'user_id', 'public_key', 'counter', 'transports', 'name', 'backed_up', 'created_at', 'used_at'],
 }
 
 const dreamRow = (id: string, title = id) => [id, 'a@x.com', '2026-08-10', 'text', title, '[]', 'public', '[]', at, at]
@@ -247,7 +249,7 @@ describe('concurrency and failures', () => {
     await store.commit([save('dreams', dream('d1'))])
     expect(rowsOf('Notes')).toEqual([['mine']])
     expect(await store.dreams.find()).toEqual([dream('d1')])
-    expect(state.updates.filter(({ addSheet }) => addSheet)).toHaveLength(18)
+    expect(state.updates.filter(({ addSheet }) => addSheet)).toHaveLength(20)
   })
 
   it('leaves the sheets for other people out of a diary', async () => {

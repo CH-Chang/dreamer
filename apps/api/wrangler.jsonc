@@ -8,13 +8,14 @@
     "GOOGLE_CLIENT_IDS": "931072805115-92s5rot2jqavlrcoukpk1tqt8o2bslv1.apps.googleusercontent.com",
     "GCP_PROJECT_ID": "dreamer-501605",
     "PUBLIC_ORIGINS": "https://dreamer.0000886.xyz",
-    "ALLOWED_ORIGINS": "https://ch-chang.github.io,https://localhost,capacitor://localhost"
+    "ALLOWED_ORIGINS": "https://ch-chang.github.io,https://localhost,capacitor://localhost",
+    "ANDROID_CERTIFICATES": "3dd9d32f4924285d1dfbbc6cb4ac166e589198ac4b32659bb63720465d66b8ff"
   },
   "assets": {
     "directory": "../web/dist",
     "binding": "ASSETS",
     "not_found_handling": "none",
-    "run_worker_first": ["/api/*"]
+    "run_worker_first": ["/api/*", "/.well-known/*"]
   },
   "ratelimits": [
     { "name": "RATE_ADDRESS", "namespace_id": "88601", "simple": { "limit": 300, "period": 60 } },

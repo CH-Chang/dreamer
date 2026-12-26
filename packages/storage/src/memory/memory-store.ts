@@ -63,6 +63,8 @@ export function createCollections() {
     matchTraits: repository<'matchTraits'>(),
     matchLists: repository<'matchLists'>(),
     matches: repository<'matches'>(),
+    securities: repository<'securities'>(),
+    passkeys: repository<'passkeys'>(),
   }
 
   const apply = (changes: readonly Change[]) => {

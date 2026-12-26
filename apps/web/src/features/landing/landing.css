@@ -120,7 +120,7 @@
     .landing-acts {
       inset: auto auto 7svh var(--side);
       display: flex;
-      align-items: flex-end;
+      align-items: flex-start;
     }
 
     .landing-acts > div {

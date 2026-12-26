@@ -83,6 +83,27 @@ Android 的 WebView 沒有可用的 Web Speech API，因此 App 由 `SpeechPlugi
 
 iOS 需要另寫 Swift 版的 `SpeechPlugin`，並在 `Info.plist` 加入 `NSMicrophoneUsageDescription` 和 `NSSpeechRecognitionUsageDescription`。
 
+## 通行密鑰
+
+`PasskeysPlugin` 以 Credential Manager 建立與使用通行密鑰，選項與結果都是 WebAuthn 的 JSON，原樣傳遞。需要 Android 9 以上；Android 13 以下另外需要 Google Play 服務。手機不支援時 `isAvailable()` 回傳 `available: false`。
+
+| 錯誤代碼 | 意義 |
+|---|---|
+| `CANCELLED` | 使用者取消，或被新的要求取代 |
+| `NOT_FOUND` | 手機上沒有可用的通行密鑰 |
+| `INVALID` | 選項或結果的格式錯誤 |
+| 其他 | Credential Manager 的錯誤類型，以 `TYPE_INVALID_STATE_ERROR` 結尾表示已經建立過 |
+
+網站以 `/.well-known/assetlinks.json` 認可 App，格式見下方的「以網站連結開啟 App」。App 的 `asset_statements` 由 `VITE_SITE_URL` 產生，因此這個網址的主機名稱必須與 RP ID 相同。簽章的 SHA-256 不在清單上時，例如 debug APK，手機會拒絕要求。
+
+## 防止螢幕截圖
+
+`ScreenshotsPlugin` 以 `FLAG_SECURE` 阻擋截圖、錄影與螢幕分享，並隱藏最近使用的應用程式中的預覽。預設關閉，設定存在手機上，`MainActivity` 在載入頁面前套用。
+
+顯示只能看一次的照片時，以 `cover()` 暫時阻擋，不受設定影響，也不更改設定；`uncover()` 恢復為設定的狀態。重新載入頁面或重新建立畫面時自動恢復。
+
+網頁內的視窗與選單都在同一個 Android 視窗內，因此一併受到保護。鍵盤、選取文字的工具列，以及 Google 登入、通行密鑰、分享與選擇檔案的畫面是另外的視窗，不受保護。日後加入原生的 `Dialog` 時，需另外為它的視窗設定 `FLAG_SECURE`。
+
 ## 以網站連結開啟 App
 
 `VITE_SITE_URL` 的網站需提供 `/.well-known/assetlinks.json`：
@@ -90,7 +111,7 @@ iOS 需要另寫 Swift 版的 `SpeechPlugin`，並在 `Info.plist` 加入 `NSMic
 ```json
 [
   {
-    "relation": ["delegate_permission/common.handle_all_urls"],
+    "relation": ["delegate_permission/common.handle_all_urls", "delegate_permission/common.get_login_creds"],
     "target": {
       "namespace": "android_app",
       "package_name": "app.dreamer.journal",
@@ -99,6 +120,8 @@ iOS 需要另寫 Swift 版的 `SpeechPlugin`，並在 `Info.plist` 加入 `NSMic
   }
 ]
 ```
+
+通行密鑰需要 `get_login_creds`。這個網址必須直接回應 200 與 `application/json`，不能重新導向。
 
 使用 Play 應用程式簽署時，填入 Play 管理中心顯示的 SHA-256。
 

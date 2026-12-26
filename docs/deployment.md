@@ -132,7 +132,8 @@ GitHub Pages 目前由 `gh-pages` 分支發佈，需要切換：
 5. 在根目錄執行 `npm run deploy:pages`。伺服器網址與用戶端 ID 取自 `apps/api/wrangler.jsonc`。
 6. 把修改推送到 `main`，GitHub Pages 會自動發佈。
 7. 推送 `v1.0.0` 這類標籤，或手動執行 APK 流程，此時版本為 `v1.0.<執行編號>`。
-8. 在每個網站與 App 分別測試伺服器與 Google Drive 模式。
+8. 打開 `https://dreamer.0000886.xyz/.well-known/assetlinks.json`，應顯示 `app.dreamer.journal` 與憑證。App 要靠它才能使用通行密鑰。
+9. 在每個網站與 App 分別測試伺服器與 Google Drive 模式。
 
 更新時再次執行 `npm run deploy:worker` 與 `npm run deploy:pages`。
 
@@ -140,12 +141,13 @@ debug APK 每次使用不同的金鑰，無法登入 Google，也不能更新已
 
 | Worker 設定 | 位置 | 內容 |
 |---|---|---|
-| `SESSION_SECRET` | Worker secret | 至少 32 個字元的隨機字串。更換會登出所有人 |
+| `SESSION_SECRET` | Worker secret | 至少 32 個字元的隨機字串。更換會登出所有人，已設定的驗證器 App 也會失效，只能改用通行密鑰或備用碼登入 |
 | `GOOGLE_SERVICE_ACCOUNT` | Worker secret | 服務帳戶金鑰 JSON 全文 |
 | `GOOGLE_CLIENT_IDS` | `wrangler.jsonc` | 允許登入的用戶端 ID，以逗號分隔，網頁使用第一個 |
 | `GCP_PROJECT_ID` | `wrangler.jsonc` | 呼叫 Vertex 的專案 |
-| `PUBLIC_ORIGINS` | `wrangler.jsonc` | 使用者連線到這個伺服器的來源，以逗號分隔，不含路徑。與實際網址不同時無法登入 |
+| `PUBLIC_ORIGINS` | `wrangler.jsonc` | 使用者連線到這個伺服器的來源，以逗號分隔，不含路徑。與實際網址不同時無法登入。通行密鑰綁定第一個來源的主機名稱，更換後原有的通行密鑰全部失效 |
 | `ALLOWED_ORIGINS` | `wrangler.jsonc` | 可連線到 API 的其他網站與 App |
+| `ANDROID_CERTIFICATES` | `wrangler.jsonc` | 可以使用通行密鑰的 App 簽章憑證，SHA-256 十六進位，以逗號分隔。上架 Google Play 後加入 Play 的簽署憑證 |
 | `SPREADSHEET_ID` | Worker secret，選用 | 改用 Google Sheets 儲存 |
 
 `ratelimits` 是 Cloudflare 的 Rate Limiting 綁定。官方文件沒有寫明免費方案能不能使用；部署因此失敗時，把它從 `wrangler.jsonc` 移除，API 會改在記憶體計算。

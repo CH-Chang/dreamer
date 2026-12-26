@@ -64,6 +64,13 @@ const sections: ReadingSection[] = [
     ],
   },
   {
+    title: '帳號安全',
+    paragraphs: [
+      '請保管好你的 Google 帳號、通行密鑰和備用碼，不要交給別人。',
+      '開啟兩步驟驗證後，如果驗證器、通行密鑰和備用碼都遺失，就無法再登入。夢貘不能替你關閉兩步驟驗證。',
+    ],
+  },
+  {
     title: '離開',
     paragraphs: [
       <>

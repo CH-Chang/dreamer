@@ -12,7 +12,9 @@ import type {
   MatchTraits,
   Message,
   RateLimit,
+  Passkey,
   Report,
+  Security,
   Setting,
   Tie,
   User,
@@ -226,6 +228,28 @@ export const matchList = (id: string, patch: Partial<MatchList> = {}): MatchList
   id,
   day: '2026-08-10',
   items: [{ code: 'c1', seed: 's1', other_id: 'u2', likeness: 'clear', omens: ['sea'], dream_id: 'd1', other_dream_id: 'd2' }],
+  ...patch,
+})
+
+export const security = (id: string, patch: Partial<Security> = {}): Security => ({
+  id,
+  two_step: true,
+  totp_secret: 'sealed',
+  recovery_codes: ['a1', 'b2'],
+  updated_at: at,
+  ...patch,
+})
+
+export const passkey = (id: string, patch: Partial<Passkey> = {}): Passkey => ({
+  id,
+  user_id: 'u1',
+  public_key: 'key',
+  counter: 7,
+  transports: ['internal', 'hybrid'],
+  name: '手機',
+  backed_up: true,
+  created_at: at,
+  used_at: '',
   ...patch,
 })
 

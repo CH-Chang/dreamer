@@ -11,7 +11,12 @@ import { createLocalApp, renderAt } from '../../../test/local-app'
 import SettingsPage from '../SettingsPage'
 
 const { endAllSessions } = vi.hoisted(() => ({ endAllSessions: vi.fn() }))
-vi.mock('../../../app/server-gateway', () => ({ checkServer: vi.fn(), endAllSessions, endServerSession: async () => {} }))
+vi.mock('../../../app/server-gateway', () => ({
+  callServer: async () => ({ twoStep: false, totp: false, recoveryCodesLeft: 0, passkeys: [] }),
+  checkServer: vi.fn(),
+  endAllSessions,
+  endServerSession: async () => {},
+}))
 vi.mock('../../../app/google-access', () => ({
   authorize: async () => {},
   forgetToken: async () => {},

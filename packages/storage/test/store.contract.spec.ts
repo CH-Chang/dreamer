@@ -14,8 +14,10 @@ import {
   matchList,
   matchTraits,
   message,
+  passkey,
   rateLimit,
   report,
+  security,
   setting,
   tie,
   user,
@@ -50,6 +52,8 @@ const samples: Change[] = [
   save('matchTraits', matchTraits('d1')),
   save('matchLists', matchList('u1')),
   save('matches', match('m1')),
+  save('securities', security('u1')),
+  save('passkeys', passkey('k1')),
 ]
 
 describe.each(storeFactories)('%s store', (_, create) => {

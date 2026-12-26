@@ -11,7 +11,10 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(AppUpdaterPlugin.class);
         registerPlugin(AppearancePlugin.class);
         registerPlugin(GoogleAccessPlugin.class);
+        registerPlugin(PasskeysPlugin.class);
+        registerPlugin(ScreenshotsPlugin.class);
         registerPlugin(SpeechPlugin.class);
+        ScreenshotsPlugin.apply(this, false);
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
     }

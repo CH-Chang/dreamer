@@ -88,7 +88,8 @@ function DialogSurface({
     return () => {
       document.removeEventListener('keydown', listener)
       unlockScroll(root)
-      opener?.focus({ preventScroll: true })
+      const above = openDialogs.at(-1)
+      if (!above || above.contains(opener)) opener?.focus({ preventScroll: true })
     }
   }, [isPresent, opener])
 

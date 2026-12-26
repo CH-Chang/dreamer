@@ -4,9 +4,10 @@ import { createD1Driver, createSqlCounters, createSqlStore, type D1Client } from
 import type { Context } from 'hono'
 import { createApp } from './app'
 import { createEmbedder, type AiBinding } from './embedder'
-import { readEnvironment, type Environment } from './environment'
+import { readEnvironment, readOrigins, type Environment } from './environment'
 import { addressKey, createCounterRates, type CheckRate, type Rate } from './limits'
 import { createRealtime, type InboxNamespace } from './realtime'
+import { readWellKnown } from './well-known'
 
 export { Inbox } from './inbox'
 
@@ -68,6 +69,10 @@ const servePage = (request: Request, { ASSETS }: Env, { pathname }: URL) =>
 export default {
   async fetch(request: Request, env: Env, context: WorkerContext) {
     const url = new URL(request.url)
+    if (url.pathname.startsWith('/.well-known/')) {
+      const document = readWellKnown(url.pathname, readOrigins(env))
+      if (document) return document
+    }
     if (!url.pathname.startsWith('/api/')) return servePage(request, env, url)
     openApp ??= createAppOpener(env)
     return (await openApp()).fetch(request, env, context)

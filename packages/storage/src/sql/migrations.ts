@@ -38,6 +38,7 @@ const indexes: { [K in EntityName]?: (keyof Entities[K])[][] } = {
     ['other_id', 'state'],
     ['code', 'user_id'],
   ],
+  passkeys: [['user_id']],
 }
 
 // Columns that a later migration adds to a table.
@@ -88,6 +89,7 @@ export const migrations: Record<string, readonly string[]> = {
     ...createTables(['matchProfiles', 'matchTraits', 'matchLists', 'matches']),
     createIndex('reports', ['reported_id']),
   ],
+  '0005_security': createTables(['securities', 'passkeys']),
   '0006_view_once': [
     `ALTER TABLE "messages" ADD COLUMN "once" ${sqlTypes.boolean} DEFAULT 0`,
     `ALTER TABLE "messages" ADD COLUMN "opened_at" ${sqlTypes.text} DEFAULT ''`,

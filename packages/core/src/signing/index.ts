@@ -25,6 +25,13 @@ async function canonicalize({ method, path, date, nonce, body }: SignableRequest
 export const importSigningKey = (secret: string): Promise<CryptoKey> =>
   crypto.subtle.importKey('raw', encoder.encode(secret), algorithm, false, ['sign', 'verify'])
 
+// Takes the same time wherever the two differ.
+export function isSameText(one: string, other: string): boolean {
+  let difference = one.length ^ other.length
+  for (let index = 0; index < one.length; index++) difference |= one.charCodeAt(index) ^ other.charCodeAt(index)
+  return difference === 0
+}
+
 export const signText = async (key: CryptoKey, text: string) =>
   toHex(await crypto.subtle.sign('HMAC', key, encoder.encode(text)))
 
