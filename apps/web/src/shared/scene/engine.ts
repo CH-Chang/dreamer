@@ -465,7 +465,12 @@ export function startScene(host: HTMLElement, still: boolean, { canvas, context 
     resize()
     if (still) paint()
   }, passive)
-  document.fonts?.addEventListener('loadingdone', refresh, { signal })
+  // A canvas draws with a font that just arrived only from the next frame on.
+  document.fonts?.addEventListener('loadingdone', () => requestAnimationFrame(() => {
+    if (signal.aborted) return
+    title.forget()
+    refresh()
+  }), { signal })
   document.addEventListener('scroll', () => {
     scroll = window.scrollY
     pace.wake()

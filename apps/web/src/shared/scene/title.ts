@@ -11,6 +11,10 @@ export function createTitle(u: Uniforms) {
     place,
     isShown: () => heading !== null && heading.isConnected,
 
+    forget: () => {
+      drawn = ''
+    },
+
     // Tells whether the title changed, came or went.
     measure(width: number, height: number) {
       const letters = [...document.querySelectorAll<HTMLElement>('[data-scene-title] > span')]
@@ -34,7 +38,7 @@ export function createTitle(u: Uniforms) {
       place.height = tall / height
       place.sink = 1 - (bottom + window.scrollY - size * 0.27) / height
 
-      const look = [font, wide, tall, document.fonts?.check(font, '夢貘')].join()
+      const look = [font, wide, tall].join()
       if (look === drawn) return !wasShown || x !== place.x || y !== place.y
       drawn = look
       const scale = Math.min(devicePixelRatio, 1.5)

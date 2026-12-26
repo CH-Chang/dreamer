@@ -61,6 +61,8 @@ async function mockAndroidBridge(page: Page, options: BridgeOptions) {
       isNativePlatform: () => true,
       getPlatform: () => 'android',
       PluginHeaders: [
+        { name: 'SystemBars', methods: [{ name: 'setStyle', rtype: 'promise' }] },
+        { name: 'Appearance', methods: [{ name: 'choose', rtype: 'promise' }] },
         {
           name: 'App',
           methods: [
