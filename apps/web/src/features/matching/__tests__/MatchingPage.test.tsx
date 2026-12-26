@@ -272,6 +272,7 @@ describe('matching page', () => {
     vi.useFakeTimers({ shouldAdvanceTime: true })
     day = { ...day, nextAt: new Date(Date.now() - 1000).toISOString() }
     show()
+    await vi.waitFor(() => expect(matching.today).toHaveBeenCalled())
     await vi.advanceTimersByTimeAsync(150_000)
     vi.useRealTimers()
     expect(matching.today.mock.calls.length).toBeGreaterThan(2)
@@ -281,6 +282,7 @@ describe('matching page', () => {
     vi.useFakeTimers({ shouldAdvanceTime: true })
     day = { ...day, nextAt: new Date(Date.now() - 1000).toISOString() }
     show()
+    await vi.waitFor(() => expect(matching.today).toHaveBeenCalled())
     await vi.advanceTimersByTimeAsync(1000)
     const before = matching.today.mock.calls.length
     matching.today.mockRejectedValueOnce(new Error('offline'))
