@@ -42,7 +42,7 @@ export function PersonalLimits({ personal, remove }: Props) {
         ref={addRef}
         type="button"
         variant="ghost"
-        className="mt-1 justify-self-start"
+        className="mt-1 md:justify-self-start"
         onClick={() => setEditing('new')}
       >
         新增個人上限

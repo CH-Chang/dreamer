@@ -18,7 +18,7 @@ export function SignInPrompt({ open, title, onClose }: Props) {
       <p id={messageId} className="text-fore-dim">
         登入後會回到這一頁。
       </p>
-      <div className="mt-6 flex justify-end gap-3 max-sm:*:flex-1">
+      <div className="actions mt-6">
         <DreamButton type="button" variant="quiet" onClick={onClose}>
           取消
         </DreamButton>

@@ -3,7 +3,7 @@ import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { Route, Routes } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { refreshThread, matchKey } from '../../../stores/messages'
+import { refreshThread, matchKey, useMessages } from '../../../stores/messages'
 import { gateway, useSession } from '../../../stores/session'
 import { createLocalApp, renderAt } from '../../../test/local-app'
 import MatchingPage from '../MatchingPage'
@@ -86,7 +86,7 @@ describe('matching page', () => {
     leave: vi.fn(async () => {
       saved = null
     }),
-    today: vi.fn(async () => day),
+    today: vi.fn(async () => ({ ...day })),
     invite: vi.fn(async (_code: string): Promise<MatchChat | null> => null),
     skip: vi.fn(async () => {}),
     accept: vi.fn(async () => chat),
@@ -249,6 +249,44 @@ describe('matching page', () => {
     await act(() => refreshThread(matchKey('c1')))
     expect(await screen.findByRole('heading', { name: '你們認出彼此了' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: '繼續聊天' })).toHaveAttribute('href', '/messages/bob')
+  })
+
+  it('marks a message read whose number arrives after the message', async () => {
+    items = [said]
+    show('c1')
+    await screen.findByRole('region', { name: '對話內容' })
+    chat = chatOf({ unread: 1 })
+    await act(() => refreshThread(matchKey('c1')))
+    await waitFor(() => expect(matching.read).toHaveBeenCalledWith('c1', 'm1'))
+  })
+
+  it('takes the news off the badge once the reveal was seen', async () => {
+    chat = chatOf({ stage: 4, exchanges: 30, nextStageAt: null, handle: 'bob', state: 'closed' })
+    useMessages.setState({ unread: { open: 0, requests: 0, matches: 1 } })
+    show('c1')
+    expect(await screen.findByRole('heading', { name: '你們認出彼此了' })).toBeInTheDocument()
+    await waitFor(() => expect(useMessages.getState().unread.matches).toBe(0))
+  })
+
+  it('asks again for the new day while the clock of the server is behind', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    day = { ...day, nextAt: new Date(Date.now() - 1000).toISOString() }
+    show()
+    await vi.advanceTimersByTimeAsync(150_000)
+    vi.useRealTimers()
+    expect(matching.today.mock.calls.length).toBeGreaterThan(2)
+  })
+
+  it('asks again when the new day could not be loaded', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    day = { ...day, nextAt: new Date(Date.now() - 1000).toISOString() }
+    show()
+    await vi.advanceTimersByTimeAsync(1000)
+    const before = matching.today.mock.calls.length
+    matching.today.mockRejectedValueOnce(new Error('offline'))
+    await vi.advanceTimersByTimeAsync(130_000)
+    vi.useRealTimers()
+    expect(matching.today.mock.calls.length).toBeGreaterThan(before + 1)
   })
 
   it('reports one message by the code of the chat', async () => {

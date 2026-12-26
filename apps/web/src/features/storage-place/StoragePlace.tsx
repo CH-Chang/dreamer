@@ -36,7 +36,7 @@ export function StoragePlace() {
             variant="ghost"
             loading={connection.busy}
             onClick={connection.run}
-            className="justify-self-start"
+            className="md:justify-self-start"
           >
             連接 Google Drive
           </DreamButton>
@@ -99,7 +99,7 @@ function CurrentFolder({ folders }: { folders: MediaFolder[] }) {
             : `還沒有資料夾，第一次存作品時會建立「${defaultChoice.name}」。`}
         </p>
       )}
-      <div className="flex flex-wrap gap-3">
+      <div className="actions md:justify-start">
         {current && (
           <DreamButton type="button" variant="ghost" onClick={() => show('rename')}>
             重新命名
@@ -118,8 +118,9 @@ function CurrentFolder({ folders }: { folders: MediaFolder[] }) {
             submitLabel="儲存"
             busy={busy}
             onSubmit={(name) => apply(() => changeFolder(current!.id, { name }))}
-          />
-          <ErrorText>{error}</ErrorText>
+          >
+            <ErrorText>{error}</ErrorText>
+          </FolderForm>
         </div>
       </Dialog>
       <Dialog open={open === 'change'} onClose={() => setOpen(null)} title="更換資料夾">
@@ -148,8 +149,9 @@ function CurrentFolder({ folders }: { folders: MediaFolder[] }) {
             submitLabel="建立並使用"
             busy={busy}
             onSubmit={(name) => apply(() => startNewFolder({ name, layout: newest?.layout ?? defaultChoice.layout }))}
-          />
-          <ErrorText>{error}</ErrorText>
+          >
+            <ErrorText>{error}</ErrorText>
+          </FolderForm>
         </div>
       </Dialog>
     </>

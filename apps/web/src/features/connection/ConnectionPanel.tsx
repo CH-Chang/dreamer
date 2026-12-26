@@ -21,7 +21,7 @@ export default function ConnectionPanel() {
         variant="ghost"
         loading={busy}
         onClick={() => (hasWorkAtRisk() ? setConfirming(true) : run())}
-        className="justify-self-start"
+        className="md:justify-self-start"
       >
         登出並更換連線方式
       </DreamButton>

@@ -20,7 +20,7 @@ export function RevealRequest({ chat: { code, wantsReveal, otherWantsReveal } }:
         variant={wantsReveal ? 'ghost' : 'primary'}
         loading={busy}
         onClick={() => run(code, !wantsReveal)}
-        className="justify-self-start"
+        className="md:justify-self-start"
       >
         {wantsReveal ? '收回' : '認出彼此'}
       </DreamButton>

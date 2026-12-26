@@ -1,9 +1,9 @@
 import type { RateLimitInput } from '@dreamer/core'
-import { DreamButton } from '../../shared/ui/motion'
 import { ErrorText } from '../../shared/ui/Notice'
 import { AmountField } from './AmountField'
 import { periods } from './amounts'
 import { kindName } from './kinds'
+import { SaveRow } from './SaveRow'
 import { useDefaultLimits } from './use-default-limits'
 
 export function DefaultLimits({ defaults }: { defaults: RateLimitInput[] }) {
@@ -42,14 +42,9 @@ export function DefaultLimits({ defaults }: { defaults: RateLimitInput[] }) {
         ))}
       </div>
       <ErrorText>{error}</ErrorText>
-      <div className="mt-1 flex items-center gap-4">
-        <DreamButton loading={busy} disabled={!canSave}>
-          儲存預設
-        </DreamButton>
-        <span role="status" className="text-label text-fore-dim">
-          {saved && '已儲存'}
-        </span>
-      </div>
+      <SaveRow busy={busy} saved={saved} disabled={!canSave}>
+        儲存預設
+      </SaveRow>
     </form>
   )
 }

@@ -31,7 +31,7 @@ function ConsentForm({ busy, error, onAccept, onDecline }: Omit<Props, 'open'>) 
       <p className="text-[0.9375rem] text-fore-dim">只需要確認這一次，確認的時間會和你的個人檔案一起保存。</p>
       <ConsentCheckbox checked={agreed} onChange={setAgreed} />
       <ErrorText>{error}</ErrorText>
-      <div className="flex flex-wrap justify-end gap-3 max-sm:*:flex-1">
+      <div className="actions">
         <DreamButton type="button" variant="quiet" onClick={onDecline} disabled={busy}>
           不同意並登出
         </DreamButton>

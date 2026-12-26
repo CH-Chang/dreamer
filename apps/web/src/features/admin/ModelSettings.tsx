@@ -2,9 +2,9 @@ import { findModel, fitChoice, modelsFor, type ModelChoice, type ModelKind, type
 import { useId } from 'react'
 import { ChoiceGroup } from '../../shared/ui/ChoiceGroup'
 import { CustomSelect } from '../../shared/ui/CustomSelect'
-import { DreamButton } from '../../shared/ui/motion'
 import { ErrorText, LoadError } from '../../shared/ui/Notice'
 import { Spinner } from '../../shared/ui/Spinner'
+import { SaveRow } from './SaveRow'
 import { useModels } from './use-models'
 
 const kinds: { kind: ModelKind; label: string }[] = [
@@ -58,14 +58,9 @@ export function ModelSettings({ withKey = false }) {
             />
           ))}
           <ErrorText>{error}</ErrorText>
-          <div className="flex items-center gap-4">
-            <DreamButton loading={busy} disabled={!canSave}>
-              儲存模型
-            </DreamButton>
-            <span role="status" className="text-label text-fore-dim">
-              {saved && '已儲存'}
-            </span>
-          </div>
+          <SaveRow busy={busy} saved={saved} disabled={!canSave}>
+            儲存模型
+          </SaveRow>
         </>
       )}
     </form>
@@ -100,8 +95,7 @@ function ModelFields({ kind, label, choice, withKey, onChange }: ModelFieldsProp
             description: model.description,
           }))}
           onChange={(model) => onChange(fitChoice(kind, { ...choice, model }))}
-          className="w-full max-w-sm"
-          buttonClassName="w-full"
+          className="md:max-w-sm"
         />
         <p className="mt-1.5 text-label text-fore-dim">{description}</p>
       </div>

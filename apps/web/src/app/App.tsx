@@ -1,5 +1,5 @@
 import { MotionConfig } from 'framer-motion'
-import { lazy, Suspense, useEffect, useLayoutEffect } from 'react'
+import { lazy, Suspense, useEffect } from 'react'
 import { Navigate, Route, Routes, useLocation, useParams } from 'react-router-dom'
 import { RequireAuth } from '../features/auth/RequireAuth'
 import { SessionGate } from '../features/auth/SessionGate'
@@ -12,7 +12,6 @@ import { useAiGuide } from '../stores/ai-guide'
 import { useCapabilities, useConnection } from '../stores/connection'
 import { useSession } from '../stores/session'
 import { useStoragePlace } from '../stores/storage-place'
-import { setCinema } from '../stores/theme'
 import { Decor } from './Decor'
 import { ErrorBoundary } from './ErrorBoundary'
 import { MainLayout } from './MainLayout'
@@ -87,7 +86,6 @@ export function App() {
   const hasDrive = useStoragePlace((state) => state.isGranted)
   const isGuideOpen = useAiGuide((state) => state.isOpen)
 
-  useLayoutEffect(() => setCinema(pathname === '/feed'), [pathname])
   useEffect(() => sceneBus.setMood(moodFor(pathname)), [pathname])
   useEffect(() => (userId && social ? startRealtime() : undefined), [userId, social])
 

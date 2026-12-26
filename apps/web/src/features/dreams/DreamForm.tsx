@@ -52,7 +52,7 @@ export function DreamForm({ date, autoFocus, publishing, onPublishing, onSending
         placeholder="我記得有一片很黑的水"
       />
       <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
-        <DreamButton loading={draft.saving} disabled={draft.isEmpty}>
+        <DreamButton loading={draft.saving} disabled={draft.isEmpty} className="max-md:w-full">
           封進信裡
         </DreamButton>
         <TextPhase text={draft.description} />

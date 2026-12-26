@@ -30,7 +30,7 @@ export function BlockForm({ handle, onClose, onBlocked }: FormProps) {
         你們會看不到彼此的夢和留言，也不能互相關注或傳訊息。現有的關注會解除，對方不會收到通知。
       </p>
       <ErrorText>{error}</ErrorText>
-      <div className="mt-6 flex justify-end gap-3 max-sm:*:flex-1">
+      <div className="actions mt-6">
         <DreamButton type="button" variant="quiet" onClick={onClose} autoFocus>
           取消
         </DreamButton>

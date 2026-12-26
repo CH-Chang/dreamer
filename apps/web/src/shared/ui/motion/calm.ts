@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import { tryStorage } from '../../storage'
 import { prefersReducedMotion, useReducedMotionSafe } from './useReducedMotionSafe'
 
 export type MotionChoice = 'auto' | 'full' | 'reduced'
@@ -11,7 +12,7 @@ interface MotionState {
 const KEY = 'dreamer_motion'
 
 function savedChoice(): MotionChoice {
-  const choice = localStorage.getItem(KEY)
+  const choice = tryStorage(() => localStorage.getItem(KEY))
   return choice === 'full' || choice === 'reduced' ? choice : 'auto'
 }
 
@@ -26,8 +27,7 @@ mark(useMotion.getState())
 useMotion.subscribe(mark)
 
 export function chooseMotion(choice: MotionChoice) {
-  if (choice === 'auto') localStorage.removeItem(KEY)
-  else localStorage.setItem(KEY, choice)
+  tryStorage(() => (choice === 'auto' ? localStorage.removeItem(KEY) : localStorage.setItem(KEY, choice)))
   useMotion.setState({ choice })
 }
 

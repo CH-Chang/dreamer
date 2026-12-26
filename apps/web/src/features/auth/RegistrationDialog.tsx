@@ -42,8 +42,8 @@ function RegistrationForm({ busy, error, onAccept, onCancel }: Omit<Props, 'open
         夢貘會保存你的登入資料、夢境、留言和設定。公開的夢任何人都看得到，私人的夢只有你能看。
       </p>
       <HandleField field={handleField} />
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <label htmlFor="registration-language-select" className="text-label text-fore-dim">
+      <div>
+        <label htmlFor="registration-language-select" className="field-label">
           偏好語言
         </label>
         <CustomSelect<Language>
@@ -51,12 +51,11 @@ function RegistrationForm({ busy, error, onAccept, onCancel }: Omit<Props, 'open
           value={language}
           onChange={setLanguage}
           options={languageOptions}
-          className="w-44"
         />
       </div>
       <ConsentCheckbox checked={agreed} onChange={setAgreed} />
       <ErrorText>{error}</ErrorText>
-      <div className="flex flex-wrap justify-end gap-3 max-sm:*:flex-1">
+      <div className="actions">
         <DreamButton type="button" variant="quiet" onClick={onCancel} disabled={busy}>
           取消
         </DreamButton>

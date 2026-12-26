@@ -1,5 +1,6 @@
 import type { ComponentPropsWithRef, ElementType, MouseEvent, ReactNode, Ref } from 'react'
 import { Link, type LinkProps } from 'react-router-dom'
+import { sceneBus } from '../../scene/sceneBus'
 import { Spinner } from '../Spinner'
 
 interface ButtonLook {
@@ -25,6 +26,25 @@ function ignoreClick(event: MouseEvent) {
   event.stopPropagation()
 }
 
+const DONE_MS = 900
+
+function shine(button: Element) {
+  button.setAttribute('data-done', '')
+  setTimeout(() => button.removeAttribute('data-done'), DONE_MS)
+  const { left, top, width, height } = button.getBoundingClientRect()
+  sceneBus.pulse(left + width / 2, top + height / 2, 0.8)
+}
+
+// A form that shows no error after the wait has succeeded.
+function watchWait(wait: HTMLElement) {
+  const button = wait.parentElement!
+  return () =>
+    queueMicrotask(() => {
+      const form = button.closest('form')
+      if (!wait.isConnected && form?.isConnected && !form.querySelector('[role="alert"]')) shine(button)
+    })
+}
+
 export function DreamButton<E extends ElementType = 'button'>({
   as,
   variant = 'primary',
@@ -45,8 +65,13 @@ export function DreamButton<E extends ElementType = 'button'>({
       aria-disabled={loading || rest['aria-disabled']}
       className={look(variant, size, className)}
     >
-      {loading ? <Spinner size="sm" variant="current" /> : icon}
+      {icon}
       {children}
+      {loading && (
+        <span ref={watchWait} className="btn-wait">
+          <Spinner size="sm" variant="current" />
+        </span>
+      )}
     </Tag>
   )
 }

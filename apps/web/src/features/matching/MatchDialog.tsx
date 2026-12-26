@@ -88,7 +88,7 @@ export function MatchDialog({ chat, message, step, onStep, onLeave, onNotice }: 
       )}
       {shown === 'block' && (
         <Confirm
-          text="聊天會結束，你們不會再遇見彼此，也看不到彼此的夢和留言。你不會知道對方是誰，對方不會收到通知。"
+          text="聊天會結束，夢友不會再讓你們遇見。你不會知道對方是誰，所以還是可能看到彼此公開的夢和留言。對方不會收到通知。"
           action="封鎖"
           onConfirm={block}
           onCancel={close}

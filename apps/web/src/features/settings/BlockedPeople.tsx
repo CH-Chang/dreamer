@@ -8,7 +8,7 @@ export function BlockedPeople() {
 
   return (
     <SettingsSection title="封鎖名單">
-      <p className="text-sm text-fore-dim">你們看不到彼此的夢和留言，也不能互相關注或傳訊息。</p>
+      <p className="text-sm text-fore-dim">你們看不到彼此的夢和留言，也不能互相關注或傳訊息。在夢友封鎖的人只是不會再遇見。</p>
       <PeopleList label="封鎖名單" pages={pages} empty={<p className="text-fore-dim">沒有封鎖任何人</p>} />
     </SettingsSection>
   )

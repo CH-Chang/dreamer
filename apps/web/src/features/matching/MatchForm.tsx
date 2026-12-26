@@ -13,15 +13,12 @@ import { CustomSelect } from '../../shared/ui/CustomSelect'
 import { DreamButton } from '../../shared/ui/motion'
 import { ErrorText } from '../../shared/ui/Notice'
 import { useAction } from '../../shared/use-action'
-import { genderNames } from './names'
+import { genderChoice } from './names'
 import { Picks } from './Picks'
 import { saveMatchProfile } from './use-matching'
 import { WishField } from './WishField'
 
-const genders = (['female', 'male', 'nonbinary', 'private'] as const).map((value) => ({
-  value,
-  label: genderNames[value],
-}))
+const genders = (['female', 'male', 'nonbinary', 'private'] as const).map(genderChoice)
 const regions = REGION_KEYS.map((value) => ({ value, label: REGIONS[value] }))
 
 interface Props {
@@ -80,9 +77,9 @@ export function MatchForm({ profile, action, onSaved }: Props) {
           選「不透露」時，只有想認識所有人的人會遇見你。
         </p>
       </div>
-      <div className="flex flex-wrap gap-6">
+      <div className="grid grid-cols-2 gap-5">
         <NumberField label="出生年" value={birthYear} digits={4} placeholder="西元年" onChange={setBirthYear} />
-        <div className="min-w-36 flex-1">
+        <div>
           <label htmlFor={`${id}-region`} className="field-label">
             地區
           </label>
@@ -98,9 +95,10 @@ export function MatchForm({ profile, action, onSaved }: Props) {
       <fieldset className="grid min-w-0 gap-4">
         <legend className="mb-1 font-serif text-lg">想認識誰</legend>
         <p className="text-sm text-fore-dim">這些選擇只用來配對，不會顯示給任何人，認出彼此後也不會。</p>
-        <WishField label="交朋友" value={friends} onChange={setFriends} />
+        <WishField label="交朋友" icon="friends" value={friends} onChange={setFriends} />
         <WishField
           label="發展感情"
+          icon="romance"
           value={romance}
           notice={profile?.romance ? undefined : '不會顯示你的選擇，但只找感情的人看到你時，可能猜得到。'}
           onChange={setRomance}
@@ -109,7 +107,7 @@ export function MatchForm({ profile, action, onSaved }: Props) {
       </fieldset>
       <Picks
         label="對方的地區"
-        all="任何地方"
+        all={{ label: '任何地方' }}
         choices={regions}
         picked={wantedRegions}
         onPick={(value) =>
@@ -121,14 +119,14 @@ export function MatchForm({ profile, action, onSaved }: Props) {
       />
       <fieldset>
         <legend className="field-label">對方的年齡</legend>
-        <div className="flex gap-6">
+        <div className="grid grid-cols-2 gap-5">
           <NumberField label="最小" value={minAge} digits={2} onChange={setMinAge} />
           <NumberField label="最大" value={maxAge} digits={3} placeholder="不限" onChange={setMaxAge} />
         </div>
       </fieldset>
       {profile && <p className="text-sm text-fore-dim">更改後，明天的夢友開始使用新的條件。</p>}
       <ErrorText>{error}</ErrorText>
-      <DreamButton loading={busy} disabled={!canSave} className="justify-self-start">
+      <DreamButton loading={busy} disabled={!canSave} className="md:justify-self-start">
         {action}
       </DreamButton>
     </form>
@@ -147,7 +145,7 @@ function NumberField({ label, value, digits, placeholder, onChange }: NumberProp
   const id = useId()
 
   return (
-    <div className="w-28">
+    <div>
       <label htmlFor={id} className="field-label">
         {label}
       </label>

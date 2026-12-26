@@ -14,8 +14,6 @@ interface Props {
   onCancel?: () => void
 }
 
-const choice = 'grid size-11 place-items-center rounded-control transition-[scale,background-color] hover:bg-fore/5 active:scale-95'
-
 export function CategoryForm({ nameLabel, submitText, category, onSubmit, onCancel }: Props) {
   const nameId = useId()
   const { fields, change, canSubmit, submit, busy, error } = useCategoryForm(category, onSubmit)
@@ -43,7 +41,7 @@ export function CategoryForm({ nameLabel, submitText, category, onSubmit, onCanc
           className="field"
         />
       </div>
-      <div role="group" aria-label="顏色" className="-ml-3 flex flex-wrap">
+      <div role="group" aria-label="顏色" className="swatches" style={{ '--columns': 5 } as CSSProperties}>
         {colors.map(({ value, name }) => (
           <button
             key={value}
@@ -51,16 +49,13 @@ export function CategoryForm({ nameLabel, submitText, category, onSubmit, onCanc
             aria-label={name}
             aria-pressed={fields.color === value}
             onClick={() => change({ color: value })}
-            className={choice}
+            className="swatch ink"
           >
-            <span
-              className={`size-5 rounded-full ${fields.color === value ? 'ring-2 ring-accent ring-offset-2 ring-offset-ground-900' : ''}`}
-              style={{ backgroundColor: value }}
-            />
+            <span className="swatch-color" style={{ backgroundColor: value }} />
           </button>
         ))}
       </div>
-      <div role="group" aria-label="圖示" className="-ml-3 flex flex-wrap">
+      <div role="group" aria-label="圖示" className="swatches" style={{ '--columns': 4 } as CSSProperties}>
         {categoryIcons.map(({ key, label }) => {
           const active = fields.icon === key
           return (
@@ -71,7 +66,7 @@ export function CategoryForm({ nameLabel, submitText, category, onSubmit, onCanc
               aria-pressed={active}
               onClick={() => change({ icon: key })}
               style={active ? ({ '--hue': fields.color } as CSSProperties) : undefined}
-              className={`${choice} ${active ? 'hued bg-accent/15 ring-1 ring-accent/40' : 'text-fore-dim hover:text-fore'}`}
+              className={`swatch ink ${active ? 'hued bg-accent/15 ring-1 ring-accent/40' : 'text-fore-dim hover:text-fore'}`}
             >
               <CategoryIcon icon={key} name={label} />
             </button>
@@ -79,7 +74,7 @@ export function CategoryForm({ nameLabel, submitText, category, onSubmit, onCanc
         })}
       </div>
       <ErrorText>{error}</ErrorText>
-      <div className="flex justify-end gap-3">
+      <div className="actions">
         {onCancel && (
           <DreamButton type="button" variant="quiet" onClick={onCancel} disabled={busy}>
             取消

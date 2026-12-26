@@ -28,14 +28,12 @@ export async function leaveMatching() {
 
 export function useMatchDay() {
   const day = useResource<MatchDay>(TODAY, () => gateway().matching.today())
-  const { data, reload } = day
-  const nextAt = data?.nextAt
-
+  const { data, error, reload } = day
   useEffect(() => {
-    if (!nextAt) return
-    const renewal = setTimeout(reload, Math.max(1000, Date.parse(nextAt) - Date.now() + 1000))
+    if (!data) return
+    const renewal = setTimeout(reload, Math.max(60_000, Date.parse(data.nextAt) - Date.now() + 1000))
     return () => clearTimeout(renewal)
-  }, [nextAt, reload])
+  }, [data, error, reload])
 
   return day
 }

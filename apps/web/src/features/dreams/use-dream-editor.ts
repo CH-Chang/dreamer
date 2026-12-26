@@ -26,7 +26,6 @@ export function useDreamEditor(dream: DreamView, onClose: () => void) {
   }
 
   const polish = useAction(async () => {
-    if (needsAiGuide()) return
     const source = latest.current.description
     const polished = await polishText(source)
     if (latest.current.description !== source) throw new NoticeError('內文在潤飾時已變更，因此保留你的版本')
@@ -46,7 +45,9 @@ export function useDreamEditor(dream: DreamView, onClose: () => void) {
     fields,
     change,
     append: (text: string) => change({ description: latest.current.description + text }),
-    polish: polish.run,
+    polish: () => {
+      if (!needsAiGuide()) void polish.run()
+    },
     polishing: polish.busy,
     save,
     isDirty: names.some((name) => !isSame(fields[name], original[name])),

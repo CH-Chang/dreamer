@@ -179,6 +179,15 @@ describe('strangers', () => {
     expect(await messages.open(OWNER, 'other')).toMatchObject({ state: 'open' })
   })
 
+  it('stays when it was cleared here and is taken back on another device', async () => {
+    const { id } = await send(OWNER, OTHER)
+    await messages.clear(OWNER, 'other')
+    await rejects(messages.unsend(OWNER, id), 'not-found')
+    expect(await messages.open(OTHER, 'owner')).toMatchObject({ state: 'request', last: { id } })
+    await messages.accept(OTHER, 'owner')
+    await send(OWNER, OTHER)
+  })
+
   it('can only be written to a few times a day', async () => {
     const { app } = fixture
     for (let index = 0; index < 21; index++) {

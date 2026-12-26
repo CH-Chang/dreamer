@@ -24,7 +24,6 @@ export interface CustomSelectProps<T extends string = string> {
   onChange: (value: T) => void
   options: SelectOption<T>[]
   className?: string
-  buttonClassName?: string
   dropdownClassName?: string
   'aria-label'?: string
   disabled?: boolean
@@ -54,7 +53,6 @@ export function CustomSelect<T extends string = string>({
   onChange,
   options,
   className = '',
-  buttonClassName = '',
   dropdownClassName = '',
   'aria-label': ariaLabel,
   disabled = false,
@@ -147,7 +145,7 @@ export function CustomSelect<T extends string = string>({
   }
 
   return (
-    <div className={`relative inline-block text-left ${className}`}>
+    <div className={`relative text-left ${className}`}>
       <button
         ref={buttonRef}
         id={id}
@@ -161,9 +159,11 @@ export function CustomSelect<T extends string = string>({
         aria-label={ariaLabel ?? (id ? undefined : selected?.label)}
         onClick={() => (isOpen ? setIsOpen(false) : open())}
         onKeyDown={handleKeyDown}
-        className={`field inline-flex select-none items-center justify-between gap-3 text-left ${buttonClassName}`}
+        className="field flex select-none items-center justify-between gap-3 text-left"
       >
-        <span className="truncate">{selected?.label ?? value}</span>
+        <span key={value} className="ink-in truncate">
+          {selected?.label ?? value}
+        </span>
         <span className={`text-accent transition-transform duration-300 ease-tide ${isOpen ? '-scale-y-100' : ''}`}>
           <Icon name="down" />
         </span>

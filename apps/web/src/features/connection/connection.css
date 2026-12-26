@@ -26,12 +26,8 @@
     transition: box-shadow 0.18s, scale 0.18s;
   }
 
-  .connection-choice > input {
-    width: 1.25rem;
-    height: 1.25rem;
-    accent-color: var(--color-accent);
+  .connection-choice > .tick {
     outline: none;
-    cursor: inherit;
   }
 
   .connection-hint {

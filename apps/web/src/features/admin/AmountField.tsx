@@ -12,6 +12,6 @@ export const AmountField = ({ label, value, onChange }: Props) => (
     aria-label={label}
     value={value}
     onChange={({ target }) => onChange(target.value.replace(/\D/g, ''))}
-    className="field max-w-28 font-sans tabular-nums"
+    className="field md:max-w-28 font-sans tabular-nums"
   />
 )

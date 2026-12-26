@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import { tryStorage } from '../shared/storage'
 import { sceneBus } from '../shared/scene/sceneBus'
 import { prefersReducedMotion } from '../shared/ui/motion/useReducedMotionSafe'
 
@@ -8,7 +9,6 @@ export type ThemeChoice = Theme | 'system'
 interface ThemeState {
   choice: ThemeChoice
   theme: Theme
-  isCinema: boolean
 }
 
 const KEY = 'dreamer_theme'
@@ -16,7 +16,7 @@ const root = document.documentElement
 const lightSystem = window.matchMedia?.('(prefers-color-scheme: light)')
 
 function savedChoice(): ThemeChoice {
-  const choice = localStorage.getItem(KEY)
+  const choice = tryStorage(() => localStorage.getItem(KEY))
   return choice === 'light' || choice === 'dark' ? choice : 'system'
 }
 
@@ -24,12 +24,10 @@ function savedChoice(): ThemeChoice {
 export const useTheme = create<ThemeState>()(() => ({
   choice: savedChoice(),
   theme: root.dataset.theme === 'light' ? 'light' : 'dark',
-  isCinema: false,
 }))
 
 function wantedTheme(): Theme {
-  const { choice, isCinema } = useTheme.getState()
-  if (isCinema) return 'dark'
+  const { choice } = useTheme.getState()
   if (choice !== 'system') return choice
   return lightSystem?.matches ? 'light' : 'dark'
 }
@@ -49,16 +47,9 @@ function fade() {
 }
 
 export function chooseTheme(choice: ThemeChoice) {
-  if (choice === 'system') localStorage.removeItem(KEY)
-  else localStorage.setItem(KEY, choice)
+  tryStorage(() => (choice === 'system' ? localStorage.removeItem(KEY) : localStorage.setItem(KEY, choice)))
   useTheme.setState({ choice })
   fade()
-}
-
-// Full-screen pictures stay dark, as in a cinema.
-export function setCinema(isCinema: boolean) {
-  useTheme.setState({ isCinema })
-  if (wantedTheme() !== useTheme.getState().theme) show()
 }
 
 lightSystem?.addEventListener('change', fade)

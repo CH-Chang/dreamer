@@ -34,7 +34,7 @@ export function Confirm({ text, action, onConfirm, onCancel }: ConfirmProps) {
     <>
       <p className="text-fore-dim">{text}</p>
       <ErrorText>{error}</ErrorText>
-      <div className="mt-6 flex justify-end gap-3 max-sm:*:flex-1">
+      <div className="actions mt-6">
         <DreamButton type="button" variant="quiet" onClick={onCancel} autoFocus>
           取消
         </DreamButton>

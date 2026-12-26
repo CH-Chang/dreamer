@@ -2,7 +2,8 @@ import type { MatchChat, MatchDream } from '@dreamer/core'
 import type { ReactNode } from 'react'
 import { dateLabel } from '../../shared/dates'
 import { Constellation } from './Constellation'
-import { factsOf, likenessNames, progressOf } from './names'
+import { Facts } from './Facts'
+import { likenessNames, progressOf } from './names'
 import { Omens } from './Omens'
 
 export function StarChart({ chat }: { chat: MatchChat }) {
@@ -15,7 +16,9 @@ export function StarChart({ chat }: { chat: MatchChat }) {
       <ol className="star-chart">
         <Stage chat={chat} at={1} title="相像的夢">
           <p>{likenessNames[stranger.likeness]}</p>
-          <p className="text-sm text-fore-dim">{factsOf(stranger)}</p>
+          <p className="text-sm text-fore-dim stranger-facts">
+            <Facts stranger={stranger} />
+          </p>
           <Omens label="都夢見過" omens={stranger.omens} />
         </Stage>
         <Stage chat={chat} at={2} title="最像的一對夢">

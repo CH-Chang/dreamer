@@ -26,6 +26,23 @@ describe('DreamButton', () => {
     expect(button).toHaveFocus()
   })
 
+  it('shines after a form has succeeded, not after an error', async () => {
+    const form = (loading: boolean, error?: string) => (
+      <form>
+        {error && <p role="alert">{error}</p>}
+        <DreamButton loading={loading}>儲存</DreamButton>
+      </form>
+    )
+    const { rerender } = render(form(true))
+    rerender(form(false, '沒有網路'))
+    await Promise.resolve()
+    expect(screen.getByRole('button')).not.toHaveAttribute('data-done')
+    rerender(form(true))
+    rerender(form(false))
+    await Promise.resolve()
+    expect(screen.getByRole('button')).toHaveAttribute('data-done')
+  })
+
   it('names icon buttons from the label', () => {
     render(<IconButton label="關閉"><svg /></IconButton>)
     expect(screen.getByRole('button', { name: '關閉' })).toHaveAttribute('type', 'button')

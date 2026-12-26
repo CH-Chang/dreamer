@@ -4,7 +4,8 @@ import { Omen } from '../../shared/motifs'
 import { DreamButton } from '../../shared/ui/motion'
 import { prefersReducedMotion } from '../../shared/ui/motion/useReducedMotionSafe'
 import { ErrorText } from '../../shared/ui/Notice'
-import { factsOf, likenessNames } from './names'
+import { Facts } from './Facts'
+import { likenessNames } from './names'
 import { Omens } from './Omens'
 import { useStranger } from './use-matching'
 
@@ -43,7 +44,9 @@ export function StrangerCard({ stranger, index, count, onChat }: Props) {
           )}
         </div>
         <p className="text-accent">{likenessNames[likeness]}</p>
-        <p className="text-sm text-fore-dim">{factsOf(stranger)}</p>
+        <p className="text-sm text-fore-dim stranger-facts">
+          <Facts stranger={stranger} />
+        </p>
       </div>
       <Omens label="都夢見過" omens={omens} />
       <div className="stranger-foot">

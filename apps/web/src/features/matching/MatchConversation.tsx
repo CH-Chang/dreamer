@@ -18,8 +18,9 @@ import { Composer } from '../messages/Composer'
 import { MessageList } from '../messages/MessageList'
 import { useComposer } from '../messages/use-composer'
 import { Constellation } from './Constellation'
+import { Facts } from './Facts'
 import { MatchDialog, type MatchStep } from './MatchDialog'
-import { factsOf, progressOf } from './names'
+import { progressOf } from './names'
 import { Reveal } from './Reveal'
 import { RevealRequest } from './RevealRequest'
 import { TopicHints } from './TopicHints'
@@ -87,7 +88,9 @@ function AnonymousChat({ chat, thread, onLeave }: { chat: MatchChat; thread: Thr
         <OmenAvatar seed={stranger.seed} name={stranger.alias} size={36} />
         <div className="min-w-0 flex-1 leading-normal">
           <h2 className="truncate text-[1.0625rem]">{stranger.alias}</h2>
-          <p className="truncate text-label text-fore-dim">{factsOf(stranger)}</p>
+          <p className="truncate text-label text-fore-dim stranger-facts">
+            <Facts stranger={stranger} />
+          </p>
         </div>
         <IconButton label="聊天選項" onClick={() => setStep('chat')}>
           <Icon name="more" />

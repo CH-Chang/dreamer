@@ -77,7 +77,7 @@ export function CommentForm({ label, place, participants, autoFocus, onSubmit, o
         )}
       </div>
       <ErrorText>{form.error}</ErrorText>
-      <div className="flex justify-end gap-2">
+      <div className="actions">
         {onCancel && (
           <DreamButton type="button" variant="quiet" size="sm" onClick={onCancel}>
             取消

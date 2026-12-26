@@ -2,6 +2,8 @@ import './index.css'
 import { createRoot } from 'react-dom/client'
 import { Root } from './app/Root'
 import { serverGateway } from './app/server-gateway'
+import { tryStorage } from './shared/storage'
+import { answerTouch } from './shared/ui/motion/touch'
 import { useSession } from './stores/session'
 
 // The fonts load as a print style, so they never hold back the first paint.
@@ -23,7 +25,8 @@ window.addEventListener('vite:preloadError', (event) => {
 })
 
 // Earlier versions kept a Google access token here.
-localStorage.removeItem('dreamer_auth')
+tryStorage(() => localStorage.removeItem('dreamer_auth'))
 useSession.setState({ gateway: serverGateway })
+answerTouch()
 
 createRoot(document.getElementById('root')!).render(<Root />)

@@ -1,8 +1,10 @@
 import type { MatchChat } from '@dreamer/core'
 import { useEffect } from 'react'
 import { Omen, OmenAvatar } from '../../shared/motifs'
+import { refreshResources } from '../../shared/resource'
 import { sceneBus } from '../../shared/scene'
 import { DreamLink } from '../../shared/ui/motion'
+import { refreshUnread } from '../../stores/messages'
 import { useSession } from '../../stores/session'
 import { messagesAddress } from '../messages/addresses'
 import { personAddress, usePerson } from '../people/use-person'
@@ -15,6 +17,11 @@ export function Reveal({ chat, handle }: { chat: MatchChat; handle: string }) {
   const { person } = usePerson(handle)
   const { code, stranger } = chat
   const name = person?.name ?? `@${handle}`
+
+  useEffect(() => {
+    void refreshUnread()
+    refreshResources('matching/chats')
+  }, [])
 
   useEffect(() => {
     const meeting = setTimeout(() => sceneBus.pulse(undefined, undefined, 1.8), MEETING_MS)

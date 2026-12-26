@@ -89,6 +89,7 @@ POST
 ## 主題
 
 - 顏色只寫在 `apps/web/src/index.css` 的變數，`data-theme="light"` 換成淺色的值。`contrast.test.ts` 計算兩種主題的對比。
+- 表單的回饋由 `index.css` 和 `shared/ui/motion/touch.ts` 統一提供：`touch.ts` 記下按的位置，墨跡、底線和選取都從那裡畫出來。新的按鈕類元件加上 `ink` 就有。表單的一列按鈕用 `actions`，手機上會填滿寬度。
 - `public/theme.js` 在畫面出現前設定主題。它是獨立檔案，因為 CSP 不允許行內程式。
 - 場景的淺色與深色是兩個 shader，用到時才編譯，切換主題不重建場景。
 - 場景啟動時檢查是不是由 CPU 繪圖。是的話，或降到最低畫質仍連續延遲約 4 秒，就在這次造訪改畫靜止畫面，狀態在 `shared/ui/motion/calm.ts`。

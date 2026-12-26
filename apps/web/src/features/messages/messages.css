@@ -468,7 +468,9 @@
   }
 
   .composer-file {
+    --page-y: 10px;
     display: grid;
+    animation: page-enter 0.28s var(--ease-tide) backwards;
     grid-template-columns: minmax(0, auto) minmax(0, 1fr) auto;
     align-items: center;
     gap: 0.75rem;

@@ -40,7 +40,7 @@ export function MessageBox({
         {message}
       </p>
       <ErrorText>{error}</ErrorText>
-      <div className="mt-6 flex justify-end gap-3 max-sm:*:flex-1">
+      <div className="actions mt-6">
         <DreamButton type="button" variant="quiet" onClick={onCancel} data-autofocus>
           {cancelText}
         </DreamButton>

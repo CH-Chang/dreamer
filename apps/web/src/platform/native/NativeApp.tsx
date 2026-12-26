@@ -55,7 +55,7 @@ export default function NativeApp() {
   return (
     <>
       <Dialog open={leaving} onClose={() => setLeaving(false)} title="要離開夢貘嗎？" role="alertdialog">
-        <div className="flex justify-end gap-3 pt-2 pb-6">
+        <div className="actions pt-2 pb-6">
           <DreamButton type="button" variant="ghost" data-autofocus onClick={() => setLeaving(false)}>
             留下
           </DreamButton>

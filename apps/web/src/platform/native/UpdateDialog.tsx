@@ -79,7 +79,7 @@ export function UpdateDialog() {
       {phase === 'available' && (
         <>
           <p className="text-fore-dim">有可用的更新，是否立即下載並安裝？</p>
-          <div className="flex justify-end gap-3 pt-4 pb-6">
+          <div className="actions pt-4 pb-6">
             <DreamButton type="button" variant="ghost" onClick={dismiss}>
               稍後
             </DreamButton>
@@ -114,7 +114,7 @@ export function UpdateDialog() {
       {phase === 'permission' && (
         <>
           <p className="text-fore-dim">請允許安裝未知來源應用程式，返回後將繼續安裝。</p>
-          <div className="flex justify-end gap-3 pt-4 pb-6">
+          <div className="actions pt-4 pb-6">
             <DreamButton type="button" variant="ghost" onClick={dismiss}>
               稍後
             </DreamButton>
@@ -128,7 +128,7 @@ export function UpdateDialog() {
       {phase === 'ready' && (
         <>
           <p className="text-fore-dim">更新已下載完成，若安裝畫面未自動開啟請點擊下方按鈕。</p>
-          <div className="flex justify-end gap-3 pt-4 pb-6">
+          <div className="actions pt-4 pb-6">
             <DreamButton type="button" variant="ghost" onClick={dismiss}>
               關閉
             </DreamButton>
@@ -142,7 +142,7 @@ export function UpdateDialog() {
       {phase === 'error' && (
         <>
           <p className="text-warn">更新失敗，請確認網路連線後再試一次。</p>
-          <div className="flex justify-end gap-3 pt-4 pb-6">
+          <div className="actions pt-4 pb-6">
             <DreamButton type="button" variant="ghost" onClick={dismiss}>
               關閉
             </DreamButton>

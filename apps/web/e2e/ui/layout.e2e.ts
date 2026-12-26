@@ -1,5 +1,5 @@
 import { expect, test } from '../fixtures'
-import { chooseFullMotion, expectCanvasMoves, expectCanvasStill, expectNoHorizontalOverflow, expectTouchTargets } from '../page-checks'
+import { chooseFullMotion, expectCanvasMoves, expectCanvasStill, expectFormsFill, expectNoHorizontalOverflow, expectTouchTargets } from '../page-checks'
 import { today } from './steps'
 
 const screens = [
@@ -41,6 +41,7 @@ test.describe('by touch', () => {
           await page.setViewportSize(screen)
           await expectNoHorizontalOverflow(page)
           await expectTouchTargets(page)
+          if (screen.width < 768) await expectFormsFill(page)
         })
       }
     }

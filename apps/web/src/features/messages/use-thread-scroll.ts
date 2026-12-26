@@ -9,10 +9,11 @@ interface Options {
   count: number
   newest: string | undefined
   isMine: boolean
+  unread: number | undefined
 }
 
 // The box is laid out from its bottom, where scrollTop is 0, so older messages above never move the ones on screen.
-export function useThreadScroll({ handle, count, newest, isMine }: Options) {
+export function useThreadScroll({ handle, count, newest, isMine, unread }: Options) {
   const boxRef = useRef<HTMLDivElement>(null)
   const height = useRef(0)
   const shownNewest = useRef(newest)
@@ -52,7 +53,7 @@ export function useThreadScroll({ handle, count, newest, isMine }: Options) {
     see()
     document.addEventListener('visibilitychange', see)
     return () => document.removeEventListener('visibilitychange', see)
-  }, [newest])
+  }, [newest, unread])
 
   return {
     boxRef,

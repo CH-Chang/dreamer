@@ -43,6 +43,23 @@ export async function expectTouchTargets(page: Page, size = 44) {
   expect((await measureControls(page)).filter(isSmall), `controls under ${size}px`).toEqual([])
 }
 
+// Every row of a form reaches both edges of its form.
+export async function expectFormsFill(page: Page) {
+  const ragged = await page.locator('main form:not(.composer)').evaluateAll((forms) =>
+    forms.flatMap((form) => {
+      const { left, right } = form.getBoundingClientRect()
+      const rows = new Map<number, { left: number; right: number; name: string }>()
+      for (const part of form.querySelectorAll('.field, .segment, .choices, .swatches, .actions, :scope > .btn')) {
+        const box = part.getBoundingClientRect()
+        const row = rows.get(Math.round(box.top)) ?? { left: Infinity, right: 0, name: part.className }
+        rows.set(Math.round(box.top), { ...row, left: Math.min(row.left, box.left), right: Math.max(row.right, box.right) })
+      }
+      return [...rows.values()].filter((row) => row.left > left + 1 || row.right < right - 1)
+    }),
+  )
+  expect(ragged, 'rows that end inside the form').toEqual([])
+}
+
 // Test machines draw by CPU, where motion reduces by itself.
 export const chooseFullMotion = (page: Page) => page.addInitScript(() => localStorage.setItem('dreamer_motion', 'full'))
 

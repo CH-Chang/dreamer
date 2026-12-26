@@ -30,7 +30,7 @@ export function SignedInDevices() {
   return (
     <SettingsSection title="登入的裝置">
       <p className="text-sm text-fore-dim">手機遺失或用過別人的電腦時，可以讓所有裝置都登出，包括這一台。</p>
-      <DreamButton type="button" variant="ghost" loading={busy} onClick={run} className="justify-self-start">
+      <DreamButton type="button" variant="ghost" loading={busy} onClick={run} className="md:justify-self-start">
         登出所有裝置
       </DreamButton>
       <ErrorText>{error}</ErrorText>
@@ -44,7 +44,7 @@ export function DataDownload() {
   return (
     <SettingsSection title="我的資料">
       <p className="text-sm text-fore-dim">一個 JSON 檔，裡面是你自己的紀錄。圖片和影片在你的 Google 雲端硬碟。</p>
-      <DreamButton type="button" variant="ghost" loading={busy} onClick={run} className="justify-self-start">
+      <DreamButton type="button" variant="ghost" loading={busy} onClick={run} className="md:justify-self-start">
         下載我的資料
       </DreamButton>
       <ErrorText>{error}</ErrorText>
@@ -63,7 +63,7 @@ export function AccountDeletion({ handle }: { handle: string }) {
         type="button"
         variant="ghost"
         onClick={() => setDeleting(true)}
-        className="justify-self-start text-warn"
+        className="md:justify-self-start text-warn"
       >
         刪除帳號
       </DreamButton>
@@ -112,7 +112,7 @@ function DeletionForm({ handle, onCancel }: { handle: string; onCancel: () => vo
         />
       </div>
       <ErrorText>{deletion.error}</ErrorText>
-      <div className="flex justify-end gap-3">
+      <div className="actions">
         <DreamButton type="button" variant="quiet" onClick={onCancel} disabled={deletion.busy}>
           取消
         </DreamButton>

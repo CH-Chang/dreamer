@@ -42,11 +42,13 @@ it('keeps the choice on the device', async () => {
   expect((await start()).useTheme.getState()).toMatchObject({ choice: 'light', theme: 'light' })
 })
 
-it('darkens for the cinema and comes back', async () => {
-  const { chooseTheme, setCinema } = await start()
+it('works while the browser blocks storage', async () => {
+  const blocked = vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+    throw new DOMException('blocked', 'SecurityError')
+  })
+  vi.spyOn(Storage.prototype, 'setItem').mockImplementation(blocked.getMockImplementation() as never)
+  const { chooseTheme, useTheme } = await start()
   chooseTheme('light')
-  setCinema(true)
-  expect(root.dataset.theme).toBe('dark')
-  setCinema(false)
-  expect(root.dataset.theme).toBe('light')
+  expect(useTheme.getState()).toMatchObject({ choice: 'light', theme: 'light' })
+  vi.restoreAllMocks()
 })

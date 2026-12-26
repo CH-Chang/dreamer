@@ -36,7 +36,7 @@ export function DayCell({ date, column, content, today, isSelected, onSelect }: 
       tabIndex={isSelected ? 0 : -1}
       onClick={onSelect}
       style={{ gridColumnStart: column, '--k': day } as CSSProperties}
-      className="day"
+      className="day ink"
     >
       <span className={`orb ${content && !isToday ? 'orb-lit' : ''}`}>
         {isToday && (

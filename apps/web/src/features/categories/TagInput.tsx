@@ -69,7 +69,7 @@ export function TagInput({ selected, onChange }: Props) {
               <m.li
                 key={category.id}
                 layout
-                initial={{ opacity: 0, scale: 0.9 }}
+                initial={{ opacity: 0, scale: 0.6 }}
                 animate={{ opacity: 1, scale: 1 }}
                 exit={{ opacity: 0, scale: 0.9 }}
                 transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
@@ -81,7 +81,7 @@ export function TagInput({ selected, onChange }: Props) {
                   type="button"
                   aria-label={`移除標籤 ${category.name}`}
                   onClick={() => remove(category.id)}
-                  className="-my-2 flex h-11 w-11 items-center justify-center rounded-control transition-colors hover:text-warn active:text-accent"
+                  className="ink -my-2 flex h-11 w-11 items-center justify-center rounded-control transition-colors hover:text-warn active:text-accent"
                 >
                   <svg viewBox="0 0 12 12" className="h-3 w-3" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true">
                     <path d="m2.5 2.5 7 7m0-7-7 7" />

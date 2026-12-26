@@ -86,7 +86,7 @@ function ReportRow({ report, onResolve }: { report: ReportView; onResolve: () =>
         size="sm"
         aria-label={`處理完成 ${reported ? `@${reported.handle}` : '已離開的使用者'} 的檢舉`}
         onClick={onResolve}
-        className="justify-self-start"
+        className="md:justify-self-start"
       >
         處理完成
       </DreamButton>

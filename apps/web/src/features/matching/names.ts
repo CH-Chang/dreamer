@@ -1,4 +1,5 @@
-import { OMENS, REGIONS, type Gender, type Likeness, type MatchChat, type OmenKey, type Stranger } from '@dreamer/core'
+import { OMENS, type Gender, type Likeness, type MatchChat, type OmenKey } from '@dreamer/core'
+import type { IconName } from '../../shared/motifs/Icon'
 
 export const genderNames: Record<Gender, string> = {
   female: '女性',
@@ -7,6 +8,15 @@ export const genderNames: Record<Gender, string> = {
   private: '不透露',
 }
 
+export const genderIcons: Record<Gender, IconName> = {
+  female: 'female',
+  male: 'male',
+  nonbinary: 'nonbinary',
+  private: 'veiled',
+}
+
+export const genderChoice = (value: Gender) => ({ value, label: genderNames[value], icon: genderIcons[value] })
+
 export const likenessNames: Record<Likeness, string> = {
   strong: '你們的夢很像',
   clear: '你們的夢相像',
@@ -14,9 +24,6 @@ export const likenessNames: Record<Likeness, string> = {
 }
 
 export const omenName = (key: OmenKey) => OMENS[key].name
-
-export const factsOf = ({ ageBand, region, gender }: Stranger) =>
-  [ageBand, region && REGIONS[region], gender && genderNames[gender]].filter(Boolean).join('，')
 
 const opens: Record<1 | 2 | 3, string> = {
   1: '讀到你們最像的夢',

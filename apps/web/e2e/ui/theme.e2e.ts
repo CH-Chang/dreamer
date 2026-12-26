@@ -1,8 +1,9 @@
+import type { Page } from '@playwright/test'
 import { expect, test } from '../fixtures'
 import { expectAccessible } from '../page-checks'
 import { today } from './steps'
 
-test('keeps the chosen theme, and the feed dark', { tag: '@desktop' }, async ({ signedInPage: page, guard }) => {
+test('keeps the chosen theme on every page', { tag: '@desktop' }, async ({ signedInPage: page, guard }) => {
   guard.allow(/ERR_FAILED/)
   const root = page.locator('html')
   await expect(root).toHaveAttribute('data-theme', 'dark')
@@ -17,7 +18,7 @@ test('keeps the chosen theme, and the feed dark', { tag: '@desktop' }, async ({ 
   await page.unroute('**/assets/*.js')
 
   await page.goto('/feed')
-  await expect(root).toHaveAttribute('data-theme', 'dark')
+  await expect(root).toHaveAttribute('data-theme', 'light')
   await page.goto('/settings')
   await expect(root).toHaveAttribute('data-theme', 'light')
   await page.getByRole('radio', { name: '跟隨系統' }).check()
@@ -27,12 +28,20 @@ test('keeps the chosen theme, and the feed dark', { tag: '@desktop' }, async ({ 
   await expect(page.locator('canvas[data-ready]')).toBeVisible({ timeout: 15_000 })
 })
 
-test('reads well on the main pages in both themes', { tag: '@desktop' }, async ({ signedInPage: page, member, phrase }) => {
-  const { id } = await member.gateway.dreams.create({ date: today, title: phrase, description: '海', visibility: 'public' })
-  for (const path of ['/calendar', '/explore', `/dream/${id}`, '/me', '/settings', '/privacy']) {
+async function expectReadable(page: Page, paths: string[]) {
+  for (const path of paths) {
     await test.step(path, async () => {
       await page.goto(path, { waitUntil: 'networkidle' })
       await expectAccessible(page)
     })
   }
+}
+
+test('reads well on the pages of dreams in both themes', { tag: '@desktop' }, async ({ signedInPage: page, member, phrase }) => {
+  const { id } = await member.gateway.dreams.create({ date: today, title: phrase, description: '海', visibility: 'public' })
+  await expectReadable(page, ['/calendar', '/explore', `/feed?author=${member.name}`, `/dream/${id}`, '/me'])
+})
+
+test('reads well on the pages with forms in both themes', { tag: '@desktop' }, async ({ signedInPage: page }) => {
+  await expectReadable(page, ['/me/edit', '/messages/dream-friends', '/categories', '/settings', '/privacy'])
 })

@@ -57,7 +57,7 @@ export function Preferences({ user }: { user: User }) {
           onChange={(language) => run({ language })}
           options={languageOptions}
           disabled={busy}
-          className="w-48"
+          className="md:max-w-48"
         />
         <p className="mt-1.5 text-label text-fore-dim">影響 AI 漫畫與影片的風格。</p>
       </div>

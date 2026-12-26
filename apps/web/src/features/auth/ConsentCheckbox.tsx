@@ -8,13 +8,13 @@ interface Props {
 }
 
 export const ConsentCheckbox = ({ checked, onChange }: Props) => (
-  <label className="flex min-h-11 cursor-pointer items-center gap-3 text-[0.9375rem]">
+  <label className="option text-[0.9375rem]">
     <input
       type="checkbox"
       required
       checked={checked}
       onChange={(event) => onChange(event.target.checked)}
-      className="size-5 shrink-0 accent-accent"
+      className="tick"
     />
     <span>
       我已滿 {operator.minimumAge} 歲，並同意

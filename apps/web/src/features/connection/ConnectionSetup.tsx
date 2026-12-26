@@ -36,13 +36,14 @@ export default function ConnectionSetup() {
           <legend className="sr-only">連線方式</legend>
           <div className="connection-choices">
             {modes.map(({ value, name, hint }) => (
-              <label key={value} className="panel connection-choice">
+              <label key={value} className="panel ink connection-choice">
                 <input
                   type="radio"
                   name="connection"
                   checked={mode === value}
                   onChange={() => setMode(value)}
                   aria-describedby={`connection-${value}`}
+                  className="tick"
                 />
                 <span>{name}</span>
                 <span id={`connection-${value}`} className="connection-hint">
@@ -67,6 +68,7 @@ export default function ConnectionSetup() {
                     clearError()
                   }}
                   required
+                  aria-invalid={error != null}
                   readOnly={busy}
                   inputMode="url"
                   autoCapitalize="none"

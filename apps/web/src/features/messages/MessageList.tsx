@@ -33,6 +33,7 @@ export function MessageList({ handle, thread, withLinks = true, onOptions }: Pro
     count: items.length,
     newest: newestOutgoing?.clientId ?? newest?.clientId,
     isMine: newestOutgoing !== undefined || (newest?.is_mine ?? false),
+    unread: (conversation ?? chat)?.unread,
   })
 
   return (

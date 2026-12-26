@@ -2,6 +2,7 @@ import { HANDLE_CHANGE_DAYS, MAX_BIO_LENGTH, type User } from '@dreamer/core'
 import { useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { OmenAvatar } from '../../shared/motifs'
+import { FieldCount } from '../../shared/ui/FieldCount'
 import { isComposing } from '../../shared/ui/isComposing'
 import { DreamButton, DreamLink } from '../../shared/ui/motion'
 import { ErrorText } from '../../shared/ui/Notice'
@@ -107,13 +108,11 @@ function ProfileForm({ user }: { user: User }) {
           rows={3}
           className="field resize-none"
         />
-        <p className="mt-1.5 text-right text-label text-fore-dim tabular-nums">
-          {editor.bio.length} / {MAX_BIO_LENGTH}
-        </p>
+        <FieldCount length={editor.bio.length} max={MAX_BIO_LENGTH} />
       </div>
       <UnsavedGuard when={editor.isDirty} />
       <ErrorText>{editor.error}</ErrorText>
-      <div className="flex justify-end gap-3">
+      <div className="actions">
         <DreamLink to="/me" variant="quiet" replace>
           取消
         </DreamLink>

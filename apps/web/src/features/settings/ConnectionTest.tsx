@@ -15,7 +15,7 @@ export function ConnectionTest() {
 
   return (
     <SettingsSection title="連線狀態">
-      <DreamButton type="button" variant="ghost" loading={busy} onClick={run} className="justify-self-start">
+      <DreamButton type="button" variant="ghost" loading={busy} onClick={run} className="md:justify-self-start">
         檢查連線
       </DreamButton>
       <p role="status" className="text-label text-fore-dim">

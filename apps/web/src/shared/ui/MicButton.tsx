@@ -84,7 +84,7 @@ export function MicButton({ onTranscript, disabled }: Props) {
         aria-pressed={listening}
         onClick={listening ? stop : start}
         disabled={disabled}
-        className={listening ? 'text-warn ring-1 ring-warn' : ''}
+        className={listening ? 'mic-live text-warn ring-1 ring-warn' : ''}
       >
         <Icon name="mic" />
       </IconButton>

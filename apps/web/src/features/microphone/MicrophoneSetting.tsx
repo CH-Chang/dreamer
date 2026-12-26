@@ -23,7 +23,7 @@ export function MicrophoneSetting() {
           variant="ghost"
           loading={busy}
           onClick={() => (canAsk ? run() : openMicrophoneSettings())}
-          className="justify-self-start"
+          className="md:justify-self-start"
         >
           {canAsk ? '允許使用麥克風' : '開啟系統設定'}
         </DreamButton>

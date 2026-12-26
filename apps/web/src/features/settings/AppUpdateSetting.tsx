@@ -23,7 +23,7 @@ export function AppUpdateSetting() {
         loading={phase === 'checking'}
         disabled={phase === 'downloading'}
         onClick={() => void check({ manual: true })}
-        className="justify-self-start"
+        className="md:justify-self-start"
       >
         檢查更新
       </DreamButton>

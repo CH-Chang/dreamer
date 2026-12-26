@@ -31,7 +31,7 @@ export function AiAccess({ user: { custom_gcp_project_id: project } }: { user: U
           <p className="wrap-anywhere">
             {key ? '使用 Gemini API 金鑰，只存在這台裝置。' : `使用 GCP 專案「${project}」。`}
           </p>
-          <div className="flex flex-wrap gap-2">
+          <div className="actions md:justify-start">
             <DreamButton type="button" variant="ghost" loading={test.busy} onClick={test.run}>
               測試
             </DreamButton>
@@ -46,14 +46,14 @@ export function AiAccess({ user: { custom_gcp_project_id: project } }: { user: U
       ) : (
         <>
           <p className="text-sm text-fore-dim">還沒設定。費用由 Google 直接向你的帳號收取。</p>
-          <DreamButton type="button" variant="ghost" onClick={() => open()} className="justify-self-start">
+          <DreamButton type="button" variant="ghost" onClick={() => open()} className="md:justify-self-start">
             開始設定
           </DreamButton>
         </>
       )}
       <ErrorText>{test.error ?? removal.error}</ErrorText>
       {findings && <FindingList findings={findings} />}
-      <DreamButton type="button" variant="quiet" onClick={() => open('key')} className="-ml-2.5 justify-self-start">
+      <DreamButton type="button" variant="quiet" onClick={() => open('key')} className="md:-ml-2.5 md:justify-self-start">
         怎麼取得金鑰
       </DreamButton>
     </div>

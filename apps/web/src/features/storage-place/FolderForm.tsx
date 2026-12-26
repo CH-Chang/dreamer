@@ -43,7 +43,7 @@ export function FolderForm({ label, initial, submitLabel, busy, onSubmit, action
         />
       </div>
       {children}
-      <div className="flex justify-end gap-3">
+      <div className="actions">
         {actions}
         <DreamButton loading={busy} disabled={!name.trim()}>
           {submitLabel}

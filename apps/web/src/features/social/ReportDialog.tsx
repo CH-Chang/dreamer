@@ -1,5 +1,6 @@
 import { MAX_REPORT_NOTE_LENGTH, type ReportReason } from '@dreamer/core'
 import { useId, useState } from 'react'
+import { FieldCount } from '../../shared/ui/FieldCount'
 import { Dialog, DreamButton } from '../../shared/ui/motion'
 import { ErrorText } from '../../shared/ui/Notice'
 import { useAction } from '../../shared/use-action'
@@ -32,7 +33,7 @@ export function ReportForm({ hint, onSend, onClose }: FormProps) {
     return (
       <>
         <p role="status">謝謝你的檢舉，管理員會查看。</p>
-        <div className="mt-6 flex justify-end">
+        <div className="actions mt-6">
           <DreamButton type="button" variant="ghost" onClick={onClose} autoFocus>
             完成
           </DreamButton>
@@ -53,14 +54,14 @@ export function ReportForm({ hint, onSend, onClose }: FormProps) {
       <fieldset disabled={busy} className="min-w-0">
         <legend className="field-label">原因</legend>
         {reportReasons.map(({ value, label }, index) => (
-          <label key={value} className="flex min-h-11 cursor-pointer items-center gap-3">
+          <label key={value} className="option">
             <input
               type="radio"
               name={id}
               checked={reason === value}
               onChange={() => setReason(value)}
               autoFocus={index === 0}
-              className="size-4.5 flex-none accent-accent"
+              className="tick"
             />
             {label}
           </label>
@@ -79,9 +80,10 @@ export function ReportForm({ hint, onSend, onClose }: FormProps) {
           rows={2}
           className="field resize-y"
         />
+        <FieldCount length={note.length} max={MAX_REPORT_NOTE_LENGTH} />
       </div>
       <ErrorText>{error}</ErrorText>
-      <div className="flex justify-end gap-3 max-sm:*:flex-1">
+      <div className="actions">
         <DreamButton type="button" variant="quiet" onClick={onClose}>
           取消
         </DreamButton>

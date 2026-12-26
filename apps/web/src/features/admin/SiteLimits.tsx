@@ -1,9 +1,9 @@
-import { DreamButton } from '../../shared/ui/motion'
 import { ErrorText, LoadError } from '../../shared/ui/Notice'
 import { Spinner } from '../../shared/ui/Spinner'
 import { AmountField } from './AmountField'
 import { periods } from './amounts'
 import { kindName } from './kinds'
+import { SaveRow } from './SaveRow'
 import { useSiteLimits } from './use-site-limits'
 
 export function SiteLimits() {
@@ -53,14 +53,9 @@ export function SiteLimits() {
             ))}
           </div>
           <ErrorText>{error}</ErrorText>
-          <div className="mt-1 flex items-center gap-4">
-            <DreamButton loading={busy} disabled={!canSave}>
-              儲存全站上限
-            </DreamButton>
-            <span role="status" className="text-label text-fore-dim">
-              {saved && '已儲存'}
-            </span>
-          </div>
+          <SaveRow busy={busy} saved={saved} disabled={!canSave}>
+            儲存全站上限
+          </SaveRow>
         </>
       )}
     </form>

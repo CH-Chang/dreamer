@@ -557,6 +557,7 @@ describe('the anonymous chat', () => {
     expect((await app.social.blocked(OWNER)).items).toEqual([
       { handle: `~${code}`, name: stranger.alias, avatar_url: '', bio: '', ...nobody, blocked: true },
     ])
+    expect((await app.dreams.listPublic(OWNER, 'other')).items).not.toEqual([])
     await rejects(app.social.unblock(ADMIN, `~${code}`), 'not-found')
     expect(await app.social.unblock(OWNER, `~${code}`)).toEqual(nobody)
     expect((await app.social.blocked(OWNER)).items).toEqual([])

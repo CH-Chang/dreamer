@@ -38,7 +38,9 @@ export function ChoiceGroup<T extends string>({ label, value, choices, disabled,
       </div>
       {hint && (
         <p id={`${name}-hint`} aria-live="polite" className="mt-1.5 text-label text-fore-dim">
-          {hint}
+          <span key={value} className="ink-in">
+            {hint}
+          </span>
         </p>
       )}
     </fieldset>

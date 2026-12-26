@@ -337,7 +337,7 @@ export function createMessageUsecases({ store, counters, createId, now, notify, 
       const receiver = await settle(async () => {
         const message = await store.messages.get(messageId)
         const mine = message && (await store.conversations.get(sideId(message.thread_id, me.id)))
-        if (!mine || message.user_id !== me.id) throw notFound('訊息')
+        if (!mine || message.user_id !== me.id || !canSee(mine, message)) throw notFound('訊息')
         const { thread_id, created_at } = message
         const newest = { orderBy: { field: 'created_at', direction: 'desc' }, limit: 2 } as const
         const [theirs, latest, own] = await Promise.all([

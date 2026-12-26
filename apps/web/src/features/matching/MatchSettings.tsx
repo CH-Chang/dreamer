@@ -18,7 +18,7 @@ export function MatchSettings() {
       {profile === null && (
         <>
           <p className="text-sm text-fore-dim">還沒加入。加入後，公開的夢會用來找和你相像的人。</p>
-          <DreamLink to={matchesAddress()} variant="ghost" className="justify-self-start">
+          <DreamLink to={matchesAddress()} variant="ghost" className="md:justify-self-start">
             看看夢友
           </DreamLink>
         </>
@@ -38,7 +38,7 @@ export function MatchProfileButtons({ profile }: { profile: MatchProfile }) {
   const close = () => setStep(null)
 
   return (
-    <div className="flex flex-wrap gap-2">
+    <div className="actions md:justify-start">
       <DreamButton type="button" variant="ghost" size="sm" onClick={() => setStep('change')}>
         更改條件
       </DreamButton>

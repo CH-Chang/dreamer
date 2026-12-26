@@ -5,7 +5,7 @@ import { clearReturnTo, readReturnTo } from './return-to'
 
 function EnterApp() {
   const [destination] = useState(() => readReturnTo() ?? '/calendar')
-  useEffect(clearReturnTo, [])
+  useEffect(() => void clearReturnTo(), [])
   return <Navigate to={destination} replace />
 }
 
