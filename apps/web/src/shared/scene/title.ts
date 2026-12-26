@@ -36,7 +36,7 @@ export function createTitle(u: Uniforms) {
       place.y = 1 - (fromTop + tall) / height
       place.width = wide / height
       place.height = tall / height
-      place.sink = 1 - (bottom + window.scrollY - size * 0.27) / height
+      place.sink = 1 - (bottom + window.scrollY - size * 0.14) / height
 
       const look = [font, wide, tall].join()
       if (look === drawn) return !wasShown || x !== place.x || y !== place.y

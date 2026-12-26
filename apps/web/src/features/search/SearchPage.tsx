@@ -14,7 +14,7 @@ export default function SearchPage() {
     <div className="mx-auto grid max-w-2xl gap-6">
       <header className="grid gap-1">
         <BackToMe />
-        <h1 className="font-serif text-title">{query ? '搜尋結果' : '搜尋'}</h1>
+        <h1 className="text-title">{query ? '搜尋結果' : '搜尋'}</h1>
       </header>
       <div>
         <SearchBox key={query} initialQuery={query} />
@@ -37,7 +37,7 @@ function Results({ query }: { query: string }) {
       )}
       {!results && (error ? <LoadError error={error} onRetry={retry} /> : <SearchListSkeleton />)}
       {results && (
-        <p role="status" className="font-whisper text-fore-dim">
+        <p role="status" className="text-fore-dim">
           {results.length ? `共 ${results.length} 則` : '找不到符合的夢境'}
         </p>
       )}

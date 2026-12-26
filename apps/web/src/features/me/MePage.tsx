@@ -40,7 +40,7 @@ export default function MePage() {
       {error ? <LoadError error={error} onRetry={reload} /> : <TileGrid label="我的夢境" placeKey="me" tiles={tiles} />}
       {tiles?.length === 0 && (
         <div className="grid justify-items-center gap-4 py-8">
-          <p className="font-whisper text-fore-dim">這裡還沒有夢</p>
+          <p className="text-fore-dim">這裡還沒有夢</p>
           <DreamLink to="/calendar" variant="ghost">
             記下一個夢
           </DreamLink>
@@ -61,14 +61,14 @@ function Identity({ user, counts }: { user: User; counts: DreamCount[] }) {
         <OmenAvatar seed={user.handle} src={user.avatar_url} name={user.name} />
       </Astrolabe>
       <div className="grid max-w-full min-w-0 justify-items-center gap-1.5 md:justify-items-start">
-        <h1 className="font-serif text-title wrap-anywhere">{user.name}</h1>
+        <h1 className="text-title wrap-anywhere">{user.name}</h1>
         {handles && <p className="text-label text-accent">@{user.handle}</p>}
         {user.bio && <p className="max-w-[28em] text-[0.9375rem] whitespace-pre-wrap wrap-anywhere">{user.bio}</p>}
         <dl className="my-2.5 flex gap-7">
           {counts.map(({ label, value }) => (
             <div key={label} className="flex items-baseline gap-2">
               <dt className="text-label text-fore-dim">{label}</dt>
-              <dd className="font-serif text-lg tabular-nums">{value ?? '…'}</dd>
+              <dd className="text-lg tabular-nums">{value ?? '…'}</dd>
             </div>
           ))}
         </dl>
@@ -96,7 +96,7 @@ const MyFollowCounts = ({ handle }: { handle: string }) => (
 )
 
 const menuRow =
-  'flex min-h-13 w-full items-center justify-between border-b border-line font-whisper text-[0.9375rem] transition-[color,scale] hover:text-accent active:scale-[0.98]'
+  'flex min-h-13 w-full items-center justify-between border-b border-line text-[0.9375rem] transition-[color,scale] hover:text-accent active:scale-[0.98]'
 
 function Menu({ isAdmin, hasFriends }: { isAdmin: boolean; hasFriends: boolean }) {
   const [confirming, setConfirming] = useState(false)

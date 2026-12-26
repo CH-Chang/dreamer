@@ -79,7 +79,6 @@
     position: absolute;
     left: 0;
     color: var(--color-accent);
-    font-family: var(--font-serif);
   }
 
   .ai-notes {

@@ -18,7 +18,7 @@ export function Reports() {
 
   return (
     <section aria-labelledby="reports-heading" className="grid gap-3">
-      <h2 id="reports-heading" ref={headingRef} tabIndex={-1} className="font-serif text-xl">
+      <h2 id="reports-heading" ref={headingRef} tabIndex={-1} className="text-xl">
         檢舉
       </h2>
       <p className="text-sm text-fore-dim">只會附上被檢舉的那一則訊息或留言。匿名聊天的雙方不知道彼此是誰，處理時請不要透露。</p>
@@ -26,7 +26,7 @@ export function Reports() {
       <PagedList
         label="檢舉"
         pages={pages}
-        empty={<p className="py-3 font-whisper text-fore-dim">沒有待處理的檢舉</p>}
+        empty={<p className="py-3 text-fore-dim">沒有待處理的檢舉</p>}
       >
         {(report) => (
           <ReportRow

@@ -67,7 +67,7 @@ export function SessionGate({ children }: { children: ReactNode }) {
           </div>
         </>
       ) : (
-        <p role="status" className="font-whisper text-fore-dim">
+        <p role="status" className="text-fore-dim">
           載入中
         </p>
       )}

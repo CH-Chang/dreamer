@@ -96,7 +96,7 @@
     max-width: round(down, 100%, 2.1em);
     height: min(100%, 17.5em);
     overflow: hidden;
-    font: 400 1.25rem/2.1 var(--font-whisper);
+    font: 400 1.25rem/2.1 var(--font-sans);
     overflow-wrap: anywhere;
   }
 

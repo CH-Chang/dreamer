@@ -39,7 +39,7 @@ export function ModelSettings({ withKey = false }) {
       }}
     >
       <div className="grid gap-3">
-        <h2 id="models-heading" className="font-serif text-xl">
+        <h2 id="models-heading" className="text-xl">
           AI 模型
         </h2>
         <p className="text-sm text-fore-dim">變更只影響之後的生成，費用依模型與選項而不同。</p>

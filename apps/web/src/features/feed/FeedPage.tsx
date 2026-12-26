@@ -92,7 +92,7 @@ export default function FeedPage() {
         {sheet?.kind === 'comments' && <Comments dream={sheet.dream} />}
         {sheet?.kind === 'text' && (
           <div className="space-y-4">
-            <p className="whitespace-pre-wrap font-serif leading-loose wrap-anywhere">{sheet.dream.description}</p>
+            <p className="whitespace-pre-wrap leading-loose wrap-anywhere">{sheet.dream.description}</p>
             <TagChips tags={sheet.dream.tags} owner={sheet.dream.author?.handle} />
           </div>
         )}

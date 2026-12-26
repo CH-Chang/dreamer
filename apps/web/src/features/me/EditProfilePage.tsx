@@ -17,7 +17,7 @@ export default function EditProfilePage() {
   return (
     user && (
       <div className="mx-auto max-w-md space-y-7">
-        <h1 className="font-serif text-title">編輯個人檔案</h1>
+        <h1 className="text-title">編輯個人檔案</h1>
         <AvatarPicker user={user} />
         <ProfileForm key={user.id} user={user} />
       </div>

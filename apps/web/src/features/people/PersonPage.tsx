@@ -30,7 +30,7 @@ export default function PersonPage({ handle }: { handle: string }) {
             <div className="flex items-center gap-5">
               <OmenAvatar seed={person.handle} src={person.avatar_url} size={68} name={person.name} />
               <div className="min-w-0">
-                <h1 className="font-serif text-title wrap-anywhere">{person.name}</h1>
+                <h1 className="text-title wrap-anywhere">{person.name}</h1>
                 <p className="text-label text-accent">@{person.handle}</p>
                 {person.bio && (
                   <p className="max-w-[28em] whitespace-pre-wrap text-[0.9375rem] wrap-anywhere">{person.bio}</p>
@@ -80,7 +80,7 @@ function PersonActions({ person }: { person: Author }) {
 
 const NobodyFound = () => (
   <div className="flex min-h-[50dvh] flex-col items-center justify-center gap-4 text-center">
-    <h1 className="font-serif text-title">找不到這位作夢的人</h1>
+    <h1 className="text-title">找不到這位作夢的人</h1>
     <DreamLink to="/explore" variant="ghost">
       回到探索
     </DreamLink>

@@ -19,7 +19,7 @@
     clip-path: polygon(0 3px, 32% 0, 70% 2px, 100% 0, 99.4% 48%, 100% calc(100% - 3px), 61% 100%, 24% calc(100% - 3px), 0.6% 100%);
     background: #e8dfc9;
     color: var(--color-on-paper);
-    font: 400 0.9375rem/1.75 var(--font-serif);
+    font: 400 0.9375rem/1.75 var(--font-sans);
     overflow-wrap: anywhere;
     rotate: -0.7deg;
     transform-origin: 50% 0;

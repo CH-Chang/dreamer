@@ -30,7 +30,7 @@ export default function SettingsPage() {
     <div className="mx-auto grid max-w-md gap-8">
       <header className="grid gap-1">
         <BackToMe />
-        <h1 className="font-serif text-title">設定</h1>
+        <h1 className="text-title">設定</h1>
       </header>
       <Preferences user={user} />
       <SecuritySection />

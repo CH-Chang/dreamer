@@ -18,7 +18,7 @@ export function SiteLimits() {
         void save()
       }}
     >
-      <h2 id="site-heading" className="font-serif text-xl">
+      <h2 id="site-heading" className="text-xl">
         全站上限
       </h2>
       <p className="text-sm text-fore-dim">

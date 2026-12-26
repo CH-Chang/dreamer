@@ -16,7 +16,7 @@ export const FollowCounts = ({ handle, counts }: Props) => (
           className="inline-flex min-h-11 min-w-11 items-baseline gap-2 py-2 transition-colors hover:text-accent-bright"
         >
           <span className="text-label text-fore-dim">{followLists[list].title}</span>{' '}
-          <span className="font-serif text-lg tabular-nums">{counts?.[list] ?? '…'}</span>
+          <span className="text-lg tabular-nums">{counts?.[list] ?? '…'}</span>
         </Link>
       </li>
     ))}

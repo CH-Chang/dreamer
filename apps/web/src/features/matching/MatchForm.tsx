@@ -93,7 +93,7 @@ export function MatchForm({ profile, action, onSaved }: Props) {
         </div>
       </div>
       <fieldset className="grid min-w-0 gap-4">
-        <legend className="mb-1 font-serif text-lg">想認識誰</legend>
+        <legend className="mb-1 text-lg">想認識誰</legend>
         <p className="text-sm text-fore-dim">這些選擇只用來配對，不會顯示給任何人，認出彼此後也不會。</p>
         <WishField label="交朋友" icon="friends" value={friends} onChange={setFriends} />
         <WishField

@@ -12,10 +12,10 @@ export default function PeoplePage({ handle, list }: { handle: string; list: Fol
     <div className="grid max-w-2xl gap-6">
       <header className="grid gap-1">
         <BackButton />
-        <h1 className="font-serif text-title">{title}</h1>
+        <h1 className="text-title">{title}</h1>
         <p className="text-label text-accent wrap-anywhere">@{handle}</p>
       </header>
-      <PeopleList label={title} pages={pages} empty={<p className="py-8 font-whisper text-fore-dim">{empty}</p>} />
+      <PeopleList label={title} pages={pages} empty={<p className="py-8 text-fore-dim">{empty}</p>} />
     </div>
   )
 }

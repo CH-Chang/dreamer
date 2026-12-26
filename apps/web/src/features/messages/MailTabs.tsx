@@ -15,7 +15,7 @@ export function MailTabs({ active, handle }: { active: MailTab; handle?: string 
 
   return (
     <>
-      <h1 className="font-serif text-heading">訊息</h1>
+      <h1 className="text-heading">訊息</h1>
       <div role="group" aria-label="對話種類" className="flex flex-wrap gap-2">
         {tabs.map(({ value, label, unit }) => (
           <button

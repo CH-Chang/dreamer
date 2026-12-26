@@ -21,7 +21,7 @@ export default function ConnectionSetup() {
   return (
     <main className="connection">
       <header className="grid gap-2">
-        <h1 className="font-serif text-title whitespace-nowrap">夢要收在哪裡</h1>
+        <h1 className="text-title whitespace-nowrap">夢要收在哪裡</h1>
         <p className="text-sm text-fore-dim">之後可以在設定裡更換。</p>
       </header>
       <form

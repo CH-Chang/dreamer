@@ -18,7 +18,7 @@ export function DefaultLimits({ defaults }: { defaults: RateLimitInput[] }) {
         void save()
       }}
     >
-      <h2 id="defaults-heading" className="font-serif text-xl">
+      <h2 id="defaults-heading" className="text-xl">
         系統預設
       </h2>
       <p className="text-sm text-fore-dim">沒有個人上限的人都照這裡計算，0 代表不能生成。</p>

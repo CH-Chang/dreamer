@@ -17,7 +17,7 @@ export function DreamPreview({ dream, showDate = false }: { dream: DreamView; sh
           {summaryOf(dream)}
         </span>
         <span className="dream-preview-title">{dream.title || '無標題'}</span>
-        <span className="line-clamp-2 font-whisper text-fore-dim wrap-anywhere">{dream.description}</span>
+        <span className="line-clamp-2 text-fore-dim wrap-anywhere">{dream.description}</span>
         <TagChips tags={dream.tags} />
       </span>
     </Link>

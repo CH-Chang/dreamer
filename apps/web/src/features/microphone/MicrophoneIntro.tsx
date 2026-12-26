@@ -23,7 +23,7 @@ export default function MicrophoneIntro() {
   return (
     <main className="connection">
       <header className="grid gap-2">
-        <h1 className="font-serif text-title">用說的記夢</h1>
+        <h1 className="text-title">用說的記夢</h1>
         <p className="text-sm text-fore-dim">
           <Phrases>半夢半醒時不想打字，按下麥克風就能把夢說出來。</Phrases>
         </p>

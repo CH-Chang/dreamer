@@ -84,7 +84,7 @@ const Dream = ({ label, dream: { title, description, date } }: { label: string; 
     <p className="field-label">
       {label}，<time dateTime={date}>{dateLabel(date)}</time>
     </p>
-    {title && <h4 className="font-serif text-lg wrap-anywhere">{title}</h4>}
-    <p className="font-whisper whitespace-pre-wrap wrap-anywhere">{description}</p>
+    {title && <h4 className="text-lg wrap-anywhere">{title}</h4>}
+    <p className="whitespace-pre-wrap wrap-anywhere">{description}</p>
   </article>
 )

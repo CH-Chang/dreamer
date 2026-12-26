@@ -27,9 +27,8 @@
     position: absolute;
     top: 27.5svh;
     right: 17vw;
-    font-family: var(--font-serif);
     font-size: clamp(5.25rem, 11.6svh, 6.5rem);
-    font-weight: 500;
+    font-weight: 400;
     line-height: 1.02;
     transition: color 1.2s;
   }
@@ -47,7 +46,6 @@
     top: 30svh;
     left: var(--side);
     writing-mode: vertical-rl;
-    font-family: var(--font-whisper);
     font-size: 1.125rem;
     line-height: 1.9;
     text-shadow: 0 0 12px var(--color-ground-950), 0 0 3px var(--color-ground-950);
@@ -75,7 +73,6 @@
     display: flex;
     justify-content: center;
     gap: 0.375rem;
-    font-family: var(--font-whisper);
     font-size: 0.8125rem;
     color: var(--color-fore-dim);
     text-shadow: 0 0 12px var(--color-ground-950), 0 0 3px var(--color-ground-950);

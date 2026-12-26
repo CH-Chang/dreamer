@@ -2,7 +2,7 @@
   .writing-field {
     display: block;
     resize: none;
-    font: 400 1rem/1.9 var(--font-whisper);
+    font: 400 1rem/1.9 var(--font-sans);
   }
 
   .text-phase {
@@ -99,7 +99,7 @@
   }
 
   .dream-preview-title {
-    font: 500 1.125rem/1.5 var(--font-serif);
+    font: 500 1.125rem/1.5 var(--font-sans);
     overflow-wrap: anywhere;
     transition: color 0.18s;
   }

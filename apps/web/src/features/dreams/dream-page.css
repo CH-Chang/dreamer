@@ -16,7 +16,7 @@
   }
 
   .dream-head h1 {
-    font: 500 min(var(--text-title), 8svh) / 1.35 var(--font-serif);
+    font: 500 min(var(--text-title), 8svh) / 1.35 var(--font-sans);
     text-wrap: pretty;
   }
 
@@ -60,7 +60,7 @@
 
   .dream-words {
     max-width: 32em;
-    font: 400 1.0625rem/2 var(--font-whisper);
+    font: 400 1.0625rem/2 var(--font-sans);
     white-space: pre-wrap;
     text-wrap: pretty;
     overflow-wrap: anywhere;

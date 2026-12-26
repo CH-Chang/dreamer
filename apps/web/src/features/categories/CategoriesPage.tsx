@@ -25,11 +25,11 @@ export default function CategoriesPage() {
     <div className="mx-auto grid max-w-xl gap-7">
       <header className="grid gap-1">
         <BackToMe />
-        <h1 className="font-serif text-title">類別</h1>
+        <h1 className="text-title">類別</h1>
       </header>
       <CategoryForm nameLabel="類別名稱" submitText="新增" onSubmit={createCategory} />
       {!categories && (error ? <LoadError error={error} onRetry={reload} /> : <Spinner />)}
-      {categories?.length === 0 && <p className="font-whisper text-fore-dim">還沒有類別</p>}
+      {categories?.length === 0 && <p className="text-fore-dim">還沒有類別</p>}
       <ul className="border-t border-line empty:hidden">
         {categories?.map((category) => (
           <li key={category.id} className="border-b border-line">
@@ -91,7 +91,7 @@ const CategoryRow = ({ category: { name, icon, color }, count, onEdit, onDelete 
       <CategoryIcon icon={icon} name={name} />
     </span>
     <span className="min-w-0 flex-1">
-      <span className="font-serif wrap-anywhere">{name}</span>
+      <span className="wrap-anywhere">{name}</span>
       {count !== undefined && <span className="block text-label text-fore-dim">{count} 個夢</span>}
     </span>
     <span className="flex shrink-0">

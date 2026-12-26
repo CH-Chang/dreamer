@@ -71,7 +71,7 @@
   }
 
   .matching-card strong {
-    font: 500 1.0625rem/1.5 var(--font-serif);
+    font: 500 1.0625rem/1.5 var(--font-sans);
   }
 
   .matching-card span > span {
@@ -132,7 +132,6 @@
 
   .match-steps > li::before {
     content: counter(step);
-    font-family: var(--font-whisper);
     color: var(--color-accent);
   }
 
@@ -348,7 +347,7 @@
 
   .reveal-figure > figcaption {
     max-width: 100%;
-    font: 500 1.125rem/1.5 var(--font-serif);
+    font: 500 1.125rem/1.5 var(--font-sans);
     overflow-wrap: anywhere;
     animation: reveal-words 1s var(--ease-tide) 2.3s backwards;
   }

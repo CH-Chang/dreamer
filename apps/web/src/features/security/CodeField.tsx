@@ -34,7 +34,7 @@ export function CodeField({ value, busy, invalid, onChange, onComplete, ref }: P
         inputMode="numeric"
         autoComplete="one-time-code"
         data-autofocus
-        className="field text-center font-serif text-heading tracking-[0.35em] tabular-nums"
+        className="field text-center text-heading tracking-[0.35em] tabular-nums"
       />
     </div>
   )

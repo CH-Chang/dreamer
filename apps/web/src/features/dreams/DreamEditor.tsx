@@ -34,7 +34,7 @@ export function DreamEditor({ dream, onClose }: { dream: DreamView; onClose: () 
           id="dream-title"
           value={fields.title}
           onChange={(event) => change({ title: event.target.value })}
-          className="field font-serif"
+          className="field"
         />
       </div>
       <WritingField value={fields.description} onChange={(description) => change({ description })} rows={9} />

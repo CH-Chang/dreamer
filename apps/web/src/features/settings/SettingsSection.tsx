@@ -5,7 +5,7 @@ export function SettingsSection({ title, children }: { title: string; children: 
 
   return (
     <section aria-labelledby={id} className="grid gap-4 border-b border-line pb-8 last:border-0">
-      <h2 id={id} className="font-serif text-lg">
+      <h2 id={id} className="text-lg">
         {title}
       </h2>
       {children}

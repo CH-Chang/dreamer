@@ -16,7 +16,7 @@ export function PersonalLimits({ personal, remove }: Props) {
 
   return (
     <section aria-labelledby="personal-heading" className="grid gap-3">
-      <h2 id="personal-heading" className="font-serif text-xl">
+      <h2 id="personal-heading" className="text-xl">
         個人上限
       </h2>
       <p className="text-sm text-fore-dim">設了以後，會取代那個人的系統預設。</p>
@@ -35,7 +35,7 @@ export function PersonalLimits({ personal, remove }: Props) {
           ))}
         </ul>
       ) : (
-        <p className="py-3 font-whisper text-fore-dim">還沒有個人上限</p>
+        <p className="py-3 text-fore-dim">還沒有個人上限</p>
       )}
       <ErrorText>{remove.error}</ErrorText>
       <DreamButton

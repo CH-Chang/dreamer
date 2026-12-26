@@ -37,7 +37,6 @@
   .mail-none {
     place-self: center;
     color: var(--color-fore-faint);
-    font-family: var(--font-whisper);
   }
 
   .mail-row {
@@ -286,7 +285,7 @@
   }
 
   .message-dream strong {
-    font: 500 1rem/1.5 var(--font-serif);
+    font: 500 1rem/1.5 var(--font-sans);
   }
 
   .message-dream span > span {
@@ -400,7 +399,7 @@
   }
 
   .once-text > strong {
-    font: 500 1rem/1.6 var(--font-serif);
+    font: 500 1rem/1.6 var(--font-sans);
   }
 
   .once-text > span {
