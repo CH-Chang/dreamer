@@ -2,7 +2,8 @@ import type { Attachment } from '@dreamer/core'
 import { create } from 'zustand'
 import { deleteMedia, uploadMedia } from '../../app/drive-files'
 import { authorize, driveScope } from '../../app/google-access'
-import { messageOf } from '../../shared/errors'
+import { fetchConfig } from '../../app/server-gateway'
+import { messageOf, NoticeError } from '../../shared/errors'
 import { rememberMedia } from '../../shared/media/media-cache'
 import { channelOf, refreshConversation, rememberMessage } from '../../stores/messages'
 import { onAccountChange, viewerId } from '../../stores/session'
@@ -80,6 +81,11 @@ async function upload(clientId: string, { blob, kind, name, width, height, secon
   return { kind, url: run.url, name, size: blob.size, width, height, seconds } satisfies Attachment
 }
 
+// A server that does not know the choice would send the photo like any other.
+async function requireOnce() {
+  if (!(await fetchConfig()).viewOnce) throw new NoticeError('現在還不能傳只能看一次的照片，請稍後再試')
+}
+
 async function perform({ clientId, handle, text, file }: Outgoing) {
   const run: Run = { controller: new AbortController(), url: runs.get(clientId)?.url }
   const { signal } = run.controller
@@ -89,6 +95,7 @@ async function perform({ clientId, handle, text, file }: Outgoing) {
     const attachment = file && (await upload(clientId, file, run))
     change(clientId, { phase: 'sending' })
     const message = await inTurn(handle, async () => {
+      if (file?.once) await requireOnce()
       signal.throwIfAborted()
       return channelOf(handle).send(clientId, text, attachment)
     })

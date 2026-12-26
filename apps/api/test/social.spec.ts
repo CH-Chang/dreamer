@@ -74,7 +74,7 @@ describe('a photo seen once', () => {
     }
     const attachment = { kind: 'image', url: 'drive://photo', name: '月.jpg', size: 1, once: true }
     const { id } = (await (await send(alice, 'bob', { attachment })).json()) as MessageView
-    const open = (session?: Session) => post('messages/openOnce', [id], session)
+    const open = (session?: Session, key: string = crypto.randomUUID()) => post('messages/openOnce', [id, key], session)
     const read = (session?: Session, path = 'media/photo', headers = {}) => get(path, session, headers)
     return { ...harness, clock, attachment, id, open, read }
   }
@@ -112,6 +112,23 @@ describe('a photo seen once', () => {
     expect([again.status, await again.json()]).toEqual([409, expect.objectContaining({ reason: 'opened' })])
   })
 
+  it('is forgotten only when Drive has no such file for the server either', async () => {
+    const { open, call, alice, bob, clock, id, upstream } = await withPhoto()
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {})
+    await open(bob)
+    clock.now += minute
+    const spent = () => call('messages/spentPhotos', [], alice)
+    for (const status of [200, 401, 403, 429, 500]) {
+      upstream.respond = () => new Response('{}', { status })
+      await call('messages/forgetPhotos', [[id]], alice)
+      expect(await spent(), String(status)).toEqual([{ id, url: 'drive://photo' }])
+    }
+    upstream.respond = () => new Response('', { status: 404 })
+    await call('messages/forgetPhotos', [[id]], alice)
+    expect(await spent()).toEqual([])
+    log.mockRestore()
+  })
+
   it('opens for one of two requests at once', async () => {
     const { open, bob } = await withPhoto()
     const answers = await Promise.all([open(bob), open(bob)])
@@ -123,7 +140,7 @@ describe('a photo seen once', () => {
     for (const fields of [{ once: false }, { once: 'yes' }]) {
       expect((await send(alice, 'bob', { attachment: { ...attachment, ...fields } })).status).toBe(400)
     }
-    expect((await post('messages/forgetPhotos', [Array(51).fill('x')], alice)).status).toBe(400)
+    expect((await post('messages/forgetPhotos', [Array(21).fill('x')], alice)).status).toBe(400)
     expect((await post('messages/spentPhotos', [])).status).toBe(401)
   })
 })

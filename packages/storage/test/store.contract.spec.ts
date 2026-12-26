@@ -44,7 +44,7 @@ const samples: Change[] = [
   save('conversations', conversation('w1')),
   save('messages', message('n1')),
   save('messages', message('n2', { text: '', url: 'drive://3', attachment: { kind: 'audio', name: '錄音', size: 9, seconds: 1.5 } })),
-  save('messages', message('n3', { url: 'drive://4', attachment: { kind: 'image', name: '', size: 9 }, once: true, opened_at: at })),
+  save('messages', message('n3', { url: 'drive://4', attachment: { kind: 'image', name: '', size: 9 }, once: true, opened_at: at, opened_by: 'hash' })),
   save('reports', report('o1')),
   save('reports', report('o3', { type: 'comment', comment: { text: '你好', dreamId: 'd1' } })),
   save('reports', report('o2', { type: 'message', message: { text: '你好', attachment: null } })),

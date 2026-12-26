@@ -303,7 +303,7 @@ export function createApp({
   })
 
   app.get('/health', (c) => c.json({ ok: true }))
-  app.get('/config', (c) => c.json({ googleClientId, mediaReader: serviceAccount.email }))
+  app.get('/config', (c) => c.json({ googleClientId, mediaReader: serviceAccount.email, viewOnce: true }))
 
   app.get('/session/nonce', async (c) => {
     await requireRate('address', addressOf(c))

@@ -126,12 +126,13 @@ POST
 
 私訊的附件只給對話中的兩個人，寄件人收回訊息或刪除帳號後就不再提供。伺服器先向 Drive 確認檔案帶有寄件人的 `dreamerMessage` 標記，種類與大小也以 Drive 的回答為準。附件讀不到時不會更改任何夢。
 
-只能看一次的照片在 `messages` 以 `once` 與 `opened_at` 記錄。
+只能看一次的照片在 `messages` 以 `once`、`opened_at` 與 `opened_by` 記錄。
 
-- `messages.openOnce` 以 `Store.replace` 寫入 `opened_at`，兩台裝置同時打開時只有一台成功。
+- `messages.openOnce` 以 `Store.replace` 寫入 `opened_at`，兩台裝置同時打開時只有一台成功。每次打開都帶一個隨機的代碼，資料庫只存雜湊；沒收到回答時，60 秒內以同一個代碼可以再取得檔案位置。
 - 打開後的 60 秒內只有收件人能讀取檔案，回應一律是 `no-store`。其他時間任何人都不能讀取，包括寄件人與縮圖。
 - 檔案位置只出現在 `openOnce` 的回答，以及寄件人的 `messages.spentPhotos`。訊息、匯出與檢舉只有狀態或標記。
-- 14 天沒有打開就過期。寄件人的瀏覽器在看完、過期或收回後刪除 Drive 的檔案，再以 `messages.forgetPhotos` 清除位置。
+- 14 天沒有打開就過期。寄件人的瀏覽器在看完、過期或收回後刪除 Drive 的檔案，再以 `messages.forgetPhotos` 清除位置。伺服器向 Drive 確認檔案真的不在才清除，否則留到下次。其他訊息也使用的檔案不會交出去刪除。
+- `GET /api/config` 的 `viewOnce` 表示伺服器支援這項功能。沒有這個欄位時，用戶端不能傳送這種照片，舊伺服器會把它當成一般照片。
 - 收回的照片先移出對話，`thread_id` 是空字串，檔案刪除後才移除資料列。
 
 自訂模式由瀏覽器直接呼叫 Vertex 或 Gemini API，使用者的 Google token 與金鑰不會送到伺服器。金鑰存在裝置的 IndexedDB，以 `x-goog-api-key` 標頭傳送。

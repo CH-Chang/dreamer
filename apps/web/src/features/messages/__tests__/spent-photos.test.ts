@@ -20,13 +20,16 @@ describe('spent photos', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     createLocalApp()
-    useSession.setState({ gateway: { messages } as never })
+    useSession.getState().open({ id: crypto.randomUUID() } as never, { messages } as never)
     useStoragePlace.setState({ isGranted: false })
     findToken.mockReturnValue('token')
     deleteMedia.mockResolvedValue(true)
   })
 
-  afterEach(() => vi.useRealTimers())
+  afterEach(() => {
+    watchSpentPhotos()()
+    vi.useRealTimers()
+  })
 
   it('forgets only what left the Drive', async () => {
     deleteMedia.mockResolvedValueOnce(false)
@@ -60,5 +63,29 @@ describe('spent photos', () => {
     expect(messages.spentPhotos).not.toHaveBeenCalled()
     await vi.advanceTimersByTimeAsync(5000)
     expect(messages.forgetPhotos).toHaveBeenCalledTimes(1)
+  })
+
+  it('is not held up by a stream of signals', async () => {
+    vi.useFakeTimers()
+    for (let second = 0; second < 7; second++) {
+      cleanPhotosLater()
+      await vi.advanceTimersByTimeAsync(10_000)
+    }
+    expect(messages.spentPhotos).toHaveBeenCalledTimes(1)
+    await vi.advanceTimersByTimeAsync(65_000)
+    expect(messages.spentPhotos).toHaveBeenCalledTimes(2)
+    await vi.advanceTimersByTimeAsync(200_000)
+    expect(messages.spentPhotos).toHaveBeenCalledTimes(2)
+  })
+
+  it('asks for a photo the server keeps only after new access', async () => {
+    const stop = watchSpentPhotos()
+    await cleanPhotos()
+    await cleanPhotos()
+    expect(deleteMedia).toHaveBeenCalledTimes(2)
+    expect(messages.forgetPhotos).toHaveBeenCalledTimes(1)
+    useStoragePlace.setState({ isGranted: true })
+    await vi.waitFor(() => expect(messages.forgetPhotos).toHaveBeenCalledTimes(2))
+    stop()
   })
 })

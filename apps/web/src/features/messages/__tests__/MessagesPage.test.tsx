@@ -7,15 +7,16 @@ import { siteAddress } from '../../../shared/site-address'
 import { createLocalApp, renderAt } from '../../../test/local-app'
 import MessagesPage from '../MessagesPage'
 
-const { authorize, deleteMedia, fetchServer, shrinkImage } = vi.hoisted(() => ({
+const { authorize, deleteMedia, fetchConfig, fetchServer, shrinkImage } = vi.hoisted(() => ({
   shrinkImage: vi.fn(async () => ({ blob: new Blob(['x'], { type: 'image/webp' }), width: 4, height: 3 })),
   authorize: vi.fn(async () => {}),
   deleteMedia: vi.fn(async () => true),
+  fetchConfig: vi.fn(async () => ({ viewOnce: true }) as { viewOnce?: boolean }),
   fetchServer: vi.fn(),
 }))
 vi.mock('../../../app/google-access', () => ({ authorize, driveScope: 'drive', findToken: () => 'token', prepareGoogle: async () => {} }))
 vi.mock('../../../app/drive-files', () => ({ uploadMedia: vi.fn(), deleteMedia }))
-vi.mock('../../../app/server-gateway', () => ({ fetchServer }))
+vi.mock('../../../app/server-gateway', () => ({ fetchConfig, fetchServer }))
 vi.mock('../../../shared/media/shrink-image', () => ({ shrinkImage }))
 
 const open = (path: string) =>
@@ -146,6 +147,17 @@ describe('messages page', () => {
     await press('移除檔案')
     await userEvent.upload(screen.getByLabelText('選擇檔案'), new File(['x'], 'sea.png', { type: 'image/png' }))
     expect(await screen.findByRole('switch', { name: '只能看一次' })).not.toBeChecked()
+  })
+
+  it('does not offer it on a server that cannot do it', async () => {
+    fetchConfig.mockResolvedValueOnce({})
+    await app.befriend('ann', 'bob')
+    open('/messages/bob')
+    await box()
+    await userEvent.upload(screen.getByLabelText('選擇檔案'), new File(['x'], 'moon.png', { type: 'image/png' }))
+    expect(await screen.findByRole('button', { name: '移除檔案' })).toBeInTheDocument()
+    await waitFor(() => expect(fetchConfig).toHaveBeenCalled())
+    expect(screen.queryByRole('switch', { name: '只能看一次' })).not.toBeInTheDocument()
   })
 
   it('deletes a conversation on this side only', async () => {

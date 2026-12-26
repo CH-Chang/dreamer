@@ -42,7 +42,7 @@ const indexes: { [K in EntityName]?: (keyof Entities[K])[][] } = {
 }
 
 // Columns that a later migration adds to a table.
-const added: { [K in EntityName]?: (keyof Entities[K])[] } = { messages: ['once', 'opened_at'] }
+const added: { [K in EntityName]?: (keyof Entities[K])[] } = { messages: ['once', 'opened_at', 'opened_by'] }
 
 const createIndex = (table: string, fields: readonly string[], type = 'INDEX') =>
   `CREATE ${type} IF NOT EXISTS "${table}_${fields.join('_')}" ON "${table}" (${fields.map((field) => `"${field}"`).join(', ')})`
@@ -93,6 +93,7 @@ export const migrations: Record<string, readonly string[]> = {
   '0006_view_once': [
     `ALTER TABLE "messages" ADD COLUMN "once" ${sqlTypes.boolean} DEFAULT 0`,
     `ALTER TABLE "messages" ADD COLUMN "opened_at" ${sqlTypes.text} DEFAULT ''`,
+    `ALTER TABLE "messages" ADD COLUMN "opened_by" ${sqlTypes.text} DEFAULT ''`,
     createIndex('messages', ['user_id', 'once', 'url']),
   ],
 }

@@ -42,7 +42,7 @@ export function Composer({ composer }: { composer: ComposerState }) {
           <IconButton label="移除檔案" disabled={isSending} onClick={() => composer.attach(null)}>
             <Icon name="close" />
           </IconButton>
-          {file.kind === 'image' && (
+          {composer.offersOnce && (
             <div className="composer-once">
               <label className="option">
                 <input

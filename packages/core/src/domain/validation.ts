@@ -52,6 +52,7 @@ export const isReportReason = isOneOf<ReportReason>('spam', 'harassment', 'sexua
 export const isGender = isOneOf<Gender>(...GENDERS)
 export const isRegion = isOneOf<Region>(...REGION_KEYS)
 export const isGcpProject = matches(/^[a-z][a-z0-9-]{4,28}[a-z0-9]$/)
+export const isOpeningKey = matches(/^[\w-]{16,64}$/)
 export const isDriveUrl = matches(/^drive:\/\/[\w-]+$/)
 export const isAvatarUrl = (value: unknown): value is string =>
   value === '' || isDriveUrl(value) || isGooglePicture(value)

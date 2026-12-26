@@ -2,6 +2,7 @@ import { act, fireEvent, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { Route, Routes } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { useSession } from '../../../stores/session'
 import { RequestError } from '../../../shared/errors'
 import { createLocalApp, renderAt } from '../../../test/local-app'
 import MessagesPage from '../MessagesPage'
@@ -17,7 +18,7 @@ const { fetchServer, cover, uncover, steps } = vi.hoisted(() => {
 })
 vi.mock('../../../app/google-access', () => ({ driveScope: 'drive', findToken: () => undefined, prepareGoogle: async () => {} }))
 vi.mock('../../../app/drive-files', () => ({ uploadMedia: vi.fn(), deleteMedia: vi.fn() }))
-vi.mock('../../../app/server-gateway', () => ({ fetchServer }))
+vi.mock('../../../app/server-gateway', () => ({ fetchConfig: vi.fn(async () => ({})), fetchServer }))
 vi.mock('../../../platform/native', async (original) => ({ ...(await original<object>()), isNative: true }))
 vi.mock('../../../platform/native/screenshots-plugin', () => ({ Screenshots: { cover, uncover } }))
 vi.mock('../../../platform/native/microphone', () => ({
@@ -101,11 +102,41 @@ describe('photo that can be seen once', () => {
     show()
     await sealed()
     const [{ id }] = (await app.as('ann').messages.list('bob')).items
-    await app.as('ann').messages.openOnce(id)
+    await app.as('ann').messages.openOnce(id, crypto.randomUUID())
     await openPhoto()
     expect(await screen.findByText('這張照片已經看過了')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: '重試' })).not.toBeInTheDocument()
     expect(fetchServer).not.toHaveBeenCalled()
+  })
+
+  it('asks with the same key when the answer was lost', async () => {
+    const working = app.as('ann')
+    const keys: string[] = []
+    const openOnce = async (id: string, key: string) => {
+      keys.push(key)
+      const answer = await working.messages.openOnce(id, key)
+      if (keys.length === 1) throw new RequestError(0, '無法連線')
+      return answer
+    }
+    show()
+    await sealed()
+    useSession.setState({ gateway: { ...working, messages: new Proxy(working.messages, { get: (target, name) => (name === 'openOnce' ? openOnce : target[name as keyof typeof target]) }) } })
+    await openPhoto()
+    await userEvent.click(await screen.findByRole('button', { name: '重試' }))
+    await waitFor(() => expect(photo()).toBeInTheDocument())
+    expect(keys).toHaveLength(2)
+    expect(keys[1]).toBe(keys[0])
+  })
+
+  it('breaks the seal of a photo beyond the newest page', async () => {
+    for (let index = 0; index < 35; index++) {
+      await app.as('bob').messages.send({ handle: 'ann', clientId: `new-${index}`, text: `第 ${index} 則` })
+    }
+    show()
+    await openPhoto()
+    await waitFor(() => expect(photo()).toBeInTheDocument())
+    await userEvent.click(screen.getByRole('button', { name: '關閉' }))
+    await waitFor(async () => expect(await sealed()).toHaveTextContent('你看過了'))
   })
 
   it('keeps loading through a lost connection', async () => {
@@ -123,6 +154,7 @@ describe('photo that can be seen once', () => {
     const button = await screen.findByRole('button', { name: '打開照片' })
     vi.useFakeTimers()
     fireEvent.click(button)
+    await act(() => vi.waitFor(() => expect(fetchServer).toHaveBeenCalled()))
     await act(() => vi.advanceTimersByTimeAsync(62_000))
     expect(screen.getByText('照片來不及載入，已經不能再看')).toBeInTheDocument()
     expect(steps).toEqual(['cover', 'uncover'])

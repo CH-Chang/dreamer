@@ -4,6 +4,7 @@ import { quotaPeriods, STRANGER_DAILY_LIMIT } from '../domain/quotas'
 import {
   isAttachmentKind,
   isDriveUrl,
+  isOpeningKey,
   MAX_ATTACHMENT_SIZE,
   MAX_MESSAGE_LENGTH,
   requireString,
@@ -11,6 +12,7 @@ import {
   requireValid,
 } from '../domain/validation'
 import { remove, save, stored, swap } from '../ports/store'
+import { sha256Hex } from '../signing'
 import { findByHandle, notFound, readTie, requireUser, requireViewer, type Dependencies, type Viewer } from './context'
 import { countNews, seeToday } from './matches'
 import { findPage, type Page } from './paging'
@@ -68,7 +70,8 @@ export interface UnreadCounts {
 const CONVERSATION_PAGE_SIZE = 20
 const MESSAGE_PAGE_SIZE = 30
 const MAX_NAME_LENGTH = 200
-const MAX_SPENT_PHOTOS = 50
+// Each is looked up in Drive, and a Worker may send 50 requests for one answer.
+const MAX_SPENT_PHOTOS = 20
 // Stands in for the ID of a person who left, and no handle can look like this.
 const GONE_HANDLE = '~'
 
@@ -95,7 +98,7 @@ const answered = (mine: Conversation, theirs: Conversation): [Conversation, Conv
   { ...toOpen(theirs), read_up_to: mine.last_message_id || theirs.read_up_to },
 ]
 
-export function createMessageUsecases({ store, counters, createId, now, notify, findAttachment }: Dependencies) {
+export function createMessageUsecases({ store, counters, createId, now, notify, findAttachment, hasFile }: Dependencies) {
   const viewAll = async (userId: string, sides: Conversation[]): Promise<ConversationView[]> => {
     const [people, messages] = await Promise.all([
       readPeople(store, userId, sides.map(({ other_id }) => other_id)),
@@ -153,6 +156,14 @@ export function createMessageUsecases({ store, counters, createId, now, notify, 
     const { width, height, seconds } = input
     const name = requireString(input.name, '檔案名稱', MAX_NAME_LENGTH)
     return { url, attachment: { kind, name, size, width, height, seconds }, once: false }
+  }
+
+  // One stray 404 must not count as a lost file, so Drive is asked again.
+  const isLost = async (url: string) => {
+    for (let count = 0; count < 2; count++) {
+      if ((await hasFile?.(url).catch(() => true)) !== false) return false
+    }
+    return true
   }
 
   const markRead = async (mine: Conversation, { created_at }: Message) => {
@@ -269,6 +280,7 @@ export function createMessageUsecases({ store, counters, createId, now, notify, 
           text,
           ...file,
           opened_at: '',
+          opened_by: '',
           created_at,
         }
         const news = { last_message_id: message.id, last_at: created_at }
@@ -391,22 +403,25 @@ export function createMessageUsecases({ store, counters, createId, now, notify, 
       if (receiver) notify?.(receiver, { type: 'unsend', handle: me.handle })
     },
 
-    async openOnce(viewer: Viewer, messageId: string): Promise<{ url: string }> {
+    async openOnce(viewer: Viewer, messageId: string, key: string): Promise<{ url: string }> {
       const me = await requireUser(store, viewer)
-      const { url, user_id } = await settle(async () => {
+      const opened_by = await sha256Hex(`${messageId}:${requireValid(key, isOpeningKey, '開啟代碼')}`)
+      const { url, receiver } = await settle(async () => {
         const message = await store.messages.get(messageId)
         const mine = message && (await store.conversations.get(sideId(message.thread_id, me.id)))
         if (!mine || !canOpen(mine, message)) throw notFound('照片')
         const time = now()
+        const { url, user_id } = message
+        if (message.opened_by === opened_by && isBeingOpened(message, time)) return { url, receiver: '' }
         const state = onceStateOf(message, time)
         if (state === 'opened') throw new DomainError('conflict', '這張照片已經看過了', state)
         if (state === 'expired') throw new DomainError('conflict', '這張照片已經過期', state)
         const isRead = message.created_at <= mine.read_at
         const writes = isRead ? [put('conversations', mine, mine)] : (await markRead(mine, message)).writes
-        const opened = put('messages', message, { ...message, opened_at: time.toISOString() })
-        return (await tryWrite(store, [...writes, opened])) ? message : undefined
+        const opened = put('messages', message, { ...message, opened_at: time.toISOString(), opened_by })
+        return (await tryWrite(store, [...writes, opened])) ? { url, receiver: user_id } : undefined
       })
-      notify?.(user_id, { type: 'read', handle: me.handle })
+      if (receiver) notify?.(receiver, { type: 'read', handle: me.handle })
       return { url }
     },
 
@@ -414,22 +429,26 @@ export function createMessageUsecases({ store, counters, createId, now, notify, 
       const where = { user_id: requireViewer(viewer), once: true }
       const photos = await store.messages.find({ where, range: { field: 'url', from: ' ' } })
       const time = now()
-      return photos
-        .filter((photo) => isSpent(photo, time))
+      const spent = photos.filter((photo) => isSpent(photo, time))
+      const uses = await store.messages.countBy('url', { where: { url: spent.map(({ url }) => url) } })
+      return spent
+        .filter(({ url }) => uses.get(url) === 1)
+        .sort((a, b) => (a.created_at < b.created_at ? 1 : -1))
         .slice(0, MAX_SPENT_PHOTOS)
         .map(({ id, url }) => ({ id, url }))
     },
 
     async forgetPhotos(viewer: Viewer, ids: string[]): Promise<void> {
       const where = { id: ids, user_id: requireViewer(viewer), once: true }
-      await settle(async () => {
-        const time = now()
-        const photos = (await store.messages.find({ where })).filter((photo) => isSpent(photo, time))
-        const changes = photos.map((photo) =>
-          photo.thread_id ? save('messages', { ...photo, url: '' }) : remove('messages', photo.id),
-        )
-        return (await tryWrite(store, changes, stored('messages', photos))) || undefined
-      })
+      const time = now()
+      const photos = (await store.messages.find({ where })).filter(({ url }) => url)
+      const spent = photos.filter((photo) => isSpent(photo, time))
+      const areLost = await Promise.all(spent.map(({ url }) => isLost(url)))
+      const lost = spent.filter((_, index) => areLost[index])
+      const changes = lost.map((photo) =>
+        photo.thread_id ? save('messages', { ...photo, url: '' }) : remove('messages', photo.id),
+      )
+      await tryWrite(store, changes, stored('messages', lost))
     },
 
     // Only the two people of a conversation, and nobody after the sender left.

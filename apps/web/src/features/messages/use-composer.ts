@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ClipboardEvent, type DragEvent, type KeyboardEvent } from 'react'
 import { prepareGoogle } from '../../app/google-access'
+import { fetchConfig } from '../../app/server-gateway'
 import { isComposing } from '../../shared/ui/isComposing'
 import { useAction } from '../../shared/use-action'
 import { onAccountChange } from '../../stores/session'
@@ -28,6 +29,7 @@ export function useComposer(handle: string, canAttach: boolean, refusal = 'Â∞çÊñ
   const [draft, setDraft] = useState(drafts.get(handle) ?? nothing)
   const [note, setNote] = useState<string | null>(null)
   const [isDropping, setIsDropping] = useState(false)
+  const [canSendOnce, setCanSendOnce] = useState(false)
   const inputRef = useRef<HTMLTextAreaElement>(null)
   const { text, file } = draft
 
@@ -40,6 +42,15 @@ export function useComposer(handle: string, canAttach: boolean, refusal = 'Â∞çÊñ
   useEffect(() => {
     if (canAttach) prepareGoogle().catch(() => undefined)
   }, [canAttach])
+
+  const isImage = file?.kind === 'image'
+  useEffect(() => {
+    if (!isImage) return
+    fetchConfig().then(
+      ({ viewOnce = false }) => setCanSendOnce(viewOnce),
+      () => undefined,
+    )
+  }, [isImage])
 
   const attach = (next: PreparedFile | null) => {
     discardFile(drafts.get(handle)?.file ?? null)
@@ -81,6 +92,7 @@ export function useComposer(handle: string, canAttach: boolean, refusal = 'Â∞çÊñ
     addFiles: preparation.run,
     attach,
     setOnce,
+    offersOnce: isImage && (canSendOnce || file.once === true),
     submit,
     onKeyDown: (event: KeyboardEvent) => {
       if (event.key !== 'Enter' || event.shiftKey || isComposing(event) || !sendsWithEnter()) return

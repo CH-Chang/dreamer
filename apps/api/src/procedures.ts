@@ -164,9 +164,9 @@ const procedures: Schemas = {
     read: z.tuple([handle, id]),
     unread: z.tuple([]),
     unsend: z.tuple([id]),
-    openOnce: z.tuple([id]),
+    openOnce: z.tuple([id, z.string().max(64)]),
     spentPhotos: z.tuple([]),
-    forgetPhotos: z.tuple([z.array(id).max(50)]),
+    forgetPhotos: z.tuple([z.array(id).max(20)]),
     clear: z.tuple([handle]),
   },
   matching: {

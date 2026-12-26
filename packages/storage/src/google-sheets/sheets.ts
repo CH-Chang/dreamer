@@ -256,6 +256,7 @@ export const sheets = {
     ['created_at', 'created_at', text],
     ['once', 'once', flag],
     ['opened_at', 'opened_at', text],
+    ['opened_by', 'opened_by', text],
   ]),
   reports: sheet('reports', [
     ['id', 'id', text],

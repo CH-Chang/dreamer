@@ -167,6 +167,7 @@ export const message = (id: string, patch: Partial<Message> = {}): Message => ({
   attachment: null,
   once: false,
   opened_at: '',
+  opened_by: '',
   created_at: at,
   ...patch,
 })

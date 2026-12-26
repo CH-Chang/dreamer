@@ -132,6 +132,7 @@ describe('procedures', () => {
     expect(await response.json()).toEqual({
       googleClientId: 'client',
       mediaReader: 'reader@example.iam.gserviceaccount.com',
+      viewOnce: true,
     })
     expect(response.headers.get('cache-control')).toBe('no-store')
   })

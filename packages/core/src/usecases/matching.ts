@@ -642,6 +642,7 @@ export function createMatchingUsecases(dependencies: Dependencies) {
           attachment: null,
           once: false,
           opened_at: '',
+          opened_by: '',
           created_at: time > mine.last_at ? time : justAfter(mine.last_at),
         }
         // Both have written since the last exchange.

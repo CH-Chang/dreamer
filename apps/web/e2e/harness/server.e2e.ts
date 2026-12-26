@@ -3,7 +3,7 @@ import { readerEmail } from '../google-api'
 
 test('answers health and public settings', async ({ request }) => {
   expect(await (await request.get('/api/health')).json()).toEqual({ ok: true })
-  expect(await (await request.get('/api/config')).json()).toEqual({ googleClientId: 'e2e', mediaReader: readerEmail })
+  expect(await (await request.get('/api/config')).json()).toEqual({ googleClientId: 'e2e', mediaReader: readerEmail, viewOnce: true })
 })
 
 test('serves the built web on every page address', async ({ request }) => {

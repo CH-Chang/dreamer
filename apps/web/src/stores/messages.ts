@@ -1,4 +1,4 @@
-import type { Attachment, ConversationView, MatchChat, MessageBox, MessageView, UnreadCounts } from '@dreamer/core'
+import type { Attachment, ConversationView, MatchChat, MessageBox, MessageView, OnceState, UnreadCounts } from '@dreamer/core'
 import { create } from 'zustand'
 import { refreshResources } from '../shared/resource'
 import { gateway, onAccountChange, viewerId } from './session'
@@ -261,6 +261,12 @@ export function forgetMessage(handle: string, id: string) {
   changeMessages(handle, (items) => items.filter((item) => item.id !== id))
   refreshConversation(handle)
 }
+
+// The newest page may no longer hold this message.
+export const rememberOnce = (handle: string, id: string, once: OnceState) =>
+  changeMessages(handle, (items) =>
+    items.map((item) => (item.id === id && item.attachment ? { ...item, attachment: { ...item.attachment, once } } : item)),
+  )
 
 export function rememberConversation(conversation: ConversationView) {
   const { handle } = conversation.person

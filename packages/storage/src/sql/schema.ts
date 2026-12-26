@@ -126,6 +126,7 @@ export const schema: Schema = {
     attachment: 'json',
     once: 'boolean',
     opened_at: 'text',
+    opened_by: 'text',
     created_at: 'text',
   },
   reports: {

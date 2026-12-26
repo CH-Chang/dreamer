@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import type { Attachment, MessageInput } from '../src'
+import { remove, save, type Attachment, type MessageInput } from '../src'
 import { ADMIN, google, OTHER, OWNER, rejects, setup, type Fixture } from './setup'
 
 let fixture: Fixture
@@ -320,6 +320,7 @@ describe('a photo seen once', () => {
     send(OWNER, OTHER, { text: '', attachment: { ...photo, once: true, ...fields } })
   const pass = (ms: number) => (fixture.clock.now = new Date(Date.parse(fixture.clock.now) + ms).toISOString())
   const access = () => Promise.all([OWNER, OTHER, ADMIN, null].map((viewer) => messages.accessTo(viewer, photo.url)))
+  const openOnce = (viewer: string | null, id: string, key: string = crypto.randomUUID()) => messages.openOnce(viewer, id, key)
   const nobody = [null, null, null, null]
   const receiver = [null, 'once', null, null]
   const states = async () =>
@@ -361,7 +362,7 @@ describe('a photo seen once', () => {
   it('opens for one of two at once and counts as read', async () => {
     const { id } = await share()
     fixture.signals.length = 0
-    const results = await Promise.allSettled([messages.openOnce(OTHER, id), messages.openOnce(OTHER, id)])
+    const results = await Promise.allSettled([openOnce(OTHER, id), openOnce(OTHER, id)])
     expect(results).toMatchObject([
       { status: 'fulfilled', value: { url: photo.url } },
       { status: 'rejected', reason: { code: 'conflict', reason: 'opened' } },
@@ -372,33 +373,60 @@ describe('a photo seen once', () => {
     expect(await states()).toEqual(['opened', 'opened'])
   })
 
+  it('gives its url again to the key that opened it, for 60 seconds', async () => {
+    const { id } = await share()
+    const key = crypto.randomUUID()
+    const answers = await Promise.all([openOnce(OTHER, id, key), openOnce(OTHER, id, key)])
+    expect(answers).toEqual([{ url: photo.url }, { url: photo.url }])
+    const saved = await fixture.store.messages.get(id)
+    expect(JSON.stringify(saved)).not.toContain(key)
+    fixture.signals.length = 0
+    pass(MINUTE - 1)
+    expect(await openOnce(OTHER, id, key)).toEqual({ url: photo.url })
+    await expect(openOnce(OTHER, id)).rejects.toMatchObject({ reason: 'opened' })
+    await expect(openOnce(OTHER, id, saved!.opened_by)).rejects.toMatchObject({ reason: 'opened' })
+    for (const viewer of [OWNER, ADMIN]) await rejects(openOnce(viewer, id, key), 'not-found')
+    expect([fixture.signals, await fixture.store.messages.get(id)]).toEqual([[], saved])
+    await fixture.app.social.block(OWNER, 'other')
+    await rejects(openOnce(OTHER, id, key), 'not-found')
+    await fixture.app.social.unblock(OWNER, 'other')
+    pass(1)
+    await expect(openOnce(OTHER, id, key)).rejects.toMatchObject({ reason: 'opened' })
+  })
+
+  it('needs a key that cannot be guessed', async () => {
+    const { id } = await share()
+    for (const key of ['', 'short', 'x'.repeat(65), undefined as never]) await rejects(messages.openOnce(OTHER, id, key), 'invalid')
+    expect(await states()).toEqual(['waiting', 'waiting'])
+  })
+
   it('opens after it was read, and the sender still hears of it', async () => {
     const { id } = await share()
     await messages.read(OTHER, 'owner', id)
     fixture.signals.length = 0
-    expect(await messages.openOnce(OTHER, id)).toEqual({ url: photo.url })
+    expect(await openOnce(OTHER, id)).toEqual({ url: photo.url })
     expect(fixture.signals).toEqual([{ to: OWNER, type: 'read', handle: 'other' }])
   })
 
   it('can be read by the receiver for 60 seconds and by nobody else', async () => {
     const { id } = await share()
     expect(await access()).toEqual(nobody)
-    for (const viewer of [OWNER, ADMIN]) await rejects(messages.openOnce(viewer, id), 'not-found')
-    await rejects(messages.openOnce(null, id), 'unauthenticated')
-    await rejects(messages.openOnce(OTHER, 'missing'), 'not-found')
+    for (const viewer of [OWNER, ADMIN]) await rejects(openOnce(viewer, id), 'not-found')
+    await rejects(openOnce(null, id), 'unauthenticated')
+    await rejects(openOnce(OTHER, 'missing'), 'not-found')
     expect(await access()).toEqual(nobody)
-    await messages.openOnce(OTHER, id)
+    await openOnce(OTHER, id)
     expect(await access()).toEqual(receiver)
     pass(MINUTE - 1)
     expect(await access()).toEqual(receiver)
     pass(1)
     expect(await access()).toEqual(nobody)
-    await expect(messages.openOnce(OTHER, id)).rejects.toMatchObject({ reason: 'opened' })
+    await expect(openOnce(OTHER, id)).rejects.toMatchObject({ reason: 'opened' })
   })
 
   it('refuses to open an ordinary photo', async () => {
     const { id } = await send(OWNER, OTHER, { attachment: photo })
-    await rejects(messages.openOnce(OTHER, id), 'not-found')
+    await rejects(openOnce(OTHER, id), 'not-found')
   })
 
   it('expires after 14 days', async () => {
@@ -407,7 +435,7 @@ describe('a photo seen once', () => {
     expect([await states(), await messages.spentPhotos(OWNER)]).toEqual([['waiting', 'waiting'], []])
     pass(1)
     expect(await states()).toEqual(['expired', 'expired'])
-    await expect(messages.openOnce(OTHER, id)).rejects.toMatchObject({ code: 'conflict', reason: 'expired' })
+    await expect(openOnce(OTHER, id)).rejects.toMatchObject({ code: 'conflict', reason: 'expired' })
     expect(await access()).toEqual(nobody)
     expect(await messages.spentPhotos(OWNER)).toEqual([{ id, url: photo.url }])
   })
@@ -415,7 +443,7 @@ describe('a photo seen once', () => {
   it('is handed to its sender for deleting once nobody reads it any more', async () => {
     const { id } = await share()
     await messages.forgetPhotos(OWNER, [id])
-    await messages.openOnce(OTHER, id)
+    await openOnce(OTHER, id)
     await messages.forgetPhotos(OWNER, [id])
     expect([await messages.spentPhotos(OWNER), await access()]).toEqual([[], receiver])
     pass(MINUTE)
@@ -431,11 +459,44 @@ describe('a photo seen once', () => {
     await rejects(messages.forgetPhotos(null, [id]), 'unauthenticated')
   })
 
-  it('hands over at most 50', async () => {
-    for (let index = 0; index < 51; index++) await share()
+  it('is not forgotten while its file is there or cannot be checked', async () => {
+    const { files } = fixture
+    const { id } = await share()
+    await openOnce(OTHER, id)
+    pass(MINUTE)
+    const spent = [{ id, url: photo.url }]
+    files.add(photo.url)
+    await messages.forgetPhotos(OWNER, [id])
+    expect(await messages.spentPhotos(OWNER)).toEqual(spent)
+    files.delete(photo.url)
+    for (const answer of [async () => true, async () => Promise.reject(new Error('down'))]) {
+      vi.spyOn(files, 'has').mockImplementationOnce(() => false).mockImplementationOnce(answer as never)
+      await messages.forgetPhotos(OWNER, [id])
+      expect(await messages.spentPhotos(OWNER)).toEqual(spent)
+    }
+    await messages.forgetPhotos(OWNER, [id])
+    expect(await messages.spentPhotos(OWNER)).toEqual([])
+  })
+
+  it('keeps a file that another message uses', async () => {
+    const { id } = await share()
+    await openOnce(OTHER, id)
+    pass(MINUTE)
+    const other = { ...(await fixture.store.messages.get(id))!, id: 'other', user_id: OTHER, client_id: '', once: false }
+    await fixture.store.commit([save('messages', other)])
+    expect(await messages.spentPhotos(OWNER)).toEqual([])
+    await fixture.store.commit([remove('messages', 'other')])
+    expect(await messages.spentPhotos(OWNER)).toEqual([{ id, url: photo.url }])
+  })
+
+  it('hands over the newest 20', async () => {
+    for (let index = 0; index < 21; index++) {
+      fixture.attachments.set(`${OWNER} drive://${index}`, { kind: 'image', size: 1 })
+      await share({ url: `drive://${index}` })
+    }
     pass(14 * DAY + MINUTE)
     const photos = await messages.spentPhotos(OWNER)
-    expect(photos).toHaveLength(50)
+    expect(photos.map(({ url }) => url)).toEqual(Array.from({ length: 20 }, (_, index) => `drive://${20 - index}`))
     await messages.forgetPhotos(OWNER, photos.map(({ id }) => id))
     expect(await messages.spentPhotos(OWNER)).toHaveLength(1)
   })
@@ -443,10 +504,10 @@ describe('a photo seen once', () => {
   it('closes at once when it is unsent, and its file can still be deleted', async () => {
     for (const isOpened of [false, true]) {
       const { id } = await share()
-      if (isOpened) await messages.openOnce(OTHER, id)
+      if (isOpened) await openOnce(OTHER, id)
       await messages.unsend(OWNER, id)
       expect(await access()).toEqual(nobody)
-      await rejects(messages.openOnce(OTHER, id), 'not-found')
+      await rejects(openOnce(OTHER, id), 'not-found')
       expect([await texts(OWNER, 'other'), await texts(OTHER, 'owner')]).toEqual([[], []])
       expect(JSON.stringify(await fixture.app.users.exportData(OWNER))).not.toContain(id)
       expect(await messages.spentPhotos(OWNER)).toEqual([{ id, url: photo.url }])
@@ -458,7 +519,7 @@ describe('a photo seen once', () => {
   it('does not open while it is being unsent', async () => {
     const { id } = await share()
     during('replace', () => messages.unsend(OWNER, id))
-    await rejects(messages.openOnce(OTHER, id), 'not-found')
+    await rejects(openOnce(OTHER, id), 'not-found')
     expect(await access()).toEqual(nobody)
   })
 
@@ -467,14 +528,14 @@ describe('a photo seen once', () => {
     const { id } = await share()
     for (const [viewer, handle] of [[OWNER, 'other'], [OTHER, 'owner']]) {
       await social.block(viewer, handle)
-      await rejects(messages.openOnce(OTHER, id), 'not-found')
+      await rejects(openOnce(OTHER, id), 'not-found')
       await social.unblock(viewer, handle)
     }
     during('replace', () => social.block(OTHER, 'owner'))
-    await rejects(messages.openOnce(OTHER, id), 'not-found')
+    await rejects(openOnce(OTHER, id), 'not-found')
     await social.unblock(OTHER, 'owner')
 
-    await messages.openOnce(OTHER, id)
+    await openOnce(OTHER, id)
     await social.block(OWNER, 'other')
     expect(await access()).toEqual(nobody)
     await social.unblock(OWNER, 'other')
@@ -484,14 +545,14 @@ describe('a photo seen once', () => {
 
     const { id: next } = await share()
     await messages.clear(OTHER, 'owner')
-    await rejects(messages.openOnce(OTHER, next), 'not-found')
+    await rejects(openOnce(OTHER, next), 'not-found')
   })
 
   it('closes when the sender deletes the account, also at the same moment', async () => {
     const leave = () => fixture.app.users.deleteAccount(OWNER, 'owner')
     const { id } = await share()
     during('replace', leave)
-    await rejects(messages.openOnce(OTHER, id), 'not-found')
+    await rejects(openOnce(OTHER, id), 'not-found')
     const [{ person }] = (await messages.conversations(OTHER, 'open')).items
     expect((await messages.list(OTHER, person.handle)).items).toMatchObject([{ attachment: { url: '', once: 'expired' } }])
     expect(await access()).toEqual(nobody)
@@ -499,7 +560,7 @@ describe('a photo seen once', () => {
 
   it('closes when it was opened while the sender was leaving', async () => {
     const { id } = await share()
-    during('commit', () => messages.openOnce(OTHER, id))
+    during('commit', () => openOnce(OTHER, id))
     await fixture.app.users.deleteAccount(OWNER, 'owner')
     expect(await fixture.store.messages.get(id)).toMatchObject({ user_id: '', opened_at: fixture.clock.now })
     expect(await access()).toEqual(nobody)
@@ -530,7 +591,7 @@ describe('a photo seen once', () => {
   it('is reported without its url', async () => {
     const { social } = fixture.app
     const { id } = await share()
-    await messages.openOnce(OTHER, id)
+    await openOnce(OTHER, id)
     await social.report(OTHER, { type: 'message', target: id, reason: 'sexual', note: '' })
     const { items } = await social.reports(ADMIN)
     expect(items).toMatchObject([{ message: { attachment: { kind: 'image', url: '', name: '', once: true } } }])

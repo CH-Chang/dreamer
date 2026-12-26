@@ -30,7 +30,7 @@ it('keeps messages from before photos seen once', async () => {
   for (const name of live) database.exec(migrations[name].join(';'))
   database.exec('CREATE TABLE "migrations" ("name" TEXT NOT NULL PRIMARY KEY)')
   for (const name of live) database.prepare('INSERT INTO "migrations" VALUES (?)').run(name)
-  const { once: _, opened_at: __, attachment, ...old } = message('n1')
+  const { once: _, opened_at: __, opened_by: ___, attachment, ...old } = message('n1')
   const names = [...Object.keys(old), 'attachment']
   database
     .prepare(`INSERT INTO "messages" (${names.join(', ')}) VALUES (${names.map(() => '?').join(', ')})`)
@@ -198,6 +198,7 @@ describe('sql store', () => {
     await store.messages.find({ where: { thread_id: 't' }, range: { field: 'created_at', from: '' }, orderBy: { field: 'created_at', direction: 'desc' }, ...page })
     await store.messages.find({ where: { user_id: 'a', client_id: 'c' }, limit: 1 })
     await store.messages.find({ where: { url: 'drive://1' } })
+    await store.messages.countBy('url', { where: { url: ['drive://1', 'drive://2'] } })
     await store.messages.find({ where: { user_id: 'a', once: true }, range: { field: 'url', from: ' ' } })
     await store.messages.keys({ where: { user_id: 'a', thread_id: '' } })
     await store.reports.find({ orderBy: { field: 'created_at', direction: 'desc' }, ...page })

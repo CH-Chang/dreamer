@@ -7,7 +7,8 @@ import { createLocalApp } from '../../../test/local-app'
 import { cancelUpload, discardMessage, moveFailed, retryMessage, sendMessage, useOutbox } from '../outbox'
 import type { PreparedFile } from '../prepare-file'
 
-const { authorize, uploadMedia, deleteMedia, fetchServer } = vi.hoisted(() => ({
+const { authorize, uploadMedia, deleteMedia, fetchConfig, fetchServer } = vi.hoisted(() => ({
+  fetchConfig: vi.fn(),
   fetchServer: vi.fn(),
   authorize: vi.fn(async () => {}),
   uploadMedia: vi.fn(),
@@ -15,7 +16,7 @@ const { authorize, uploadMedia, deleteMedia, fetchServer } = vi.hoisted(() => ({
 }))
 vi.mock('../../../app/google-access', () => ({ authorize, driveScope: 'drive', prepareGoogle: async () => {} }))
 vi.mock('../../../app/drive-files', () => ({ uploadMedia, deleteMedia }))
-vi.mock('../../../app/server-gateway', () => ({ fetchServer }))
+vi.mock('../../../app/server-gateway', () => ({ fetchConfig, fetchServer }))
 
 const picture: PreparedFile = {
   kind: 'image',
@@ -36,6 +37,7 @@ describe('outbox', () => {
     vi.clearAllMocks()
     app = createLocalApp()
     app.attachments.set('drive://moon', 'image')
+    fetchConfig.mockReset().mockResolvedValue({ viewOnce: true })
     uploadMedia.mockReset().mockResolvedValue('drive://moon')
     await app.register('bob')
     await app.signIn('ann')
@@ -103,6 +105,19 @@ describe('outbox', () => {
     fetchServer.mockRejectedValue(new Error('refused'))
     await expect(loadMedia('drive://moon')).rejects.toThrow('refused')
     await expect(loadMedia('drive://moon?size=thumb')).rejects.toThrow('refused')
+  })
+
+  it('never sends the photo to a server that would show it like any other', async () => {
+    fetchConfig.mockResolvedValue({})
+    await sendMessage('bob', '', { ...picture, once: true })
+    await vi.waitFor(() =>
+      expect(outbox()).toMatchObject([{ phase: 'failed', error: '現在還不能傳只能看一次的照片，請稍後再試' }]),
+    )
+    expect(await received()).toEqual([])
+    fetchConfig.mockResolvedValue({ viewOnce: true })
+    await retryMessage(outbox()[0])
+    await vi.waitFor(() => expect(outbox()).toEqual([]))
+    expect(await received()).toMatchObject([{ attachment: { once: 'waiting' } }])
   })
 
   it('cancels an upload and removes the file that still arrived', async () => {

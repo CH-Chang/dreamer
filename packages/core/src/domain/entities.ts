@@ -179,6 +179,8 @@ export interface Message {
   attachment: Omit<Attachment, 'url' | 'once'> | null
   once: boolean
   opened_at: string
+  // The hash of the key that opened it.
+  opened_by: string
   created_at: string
 }
 

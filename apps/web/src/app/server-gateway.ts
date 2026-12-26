@@ -24,6 +24,7 @@ interface ServerRequest {
 interface ServerConfig {
   googleClientId: string
   mediaReader: string
+  viewOnce?: boolean
 }
 
 export interface SignIn {
