@@ -92,8 +92,10 @@ test('an admin resolves a reported comment', async ({ signedInPage: page, member
   await expect(report).toContainText('垃圾訊息或廣告')
   await expect(report).toContainText(`${phrase} 廣告`)
   await expect(report.getByRole('link', { name: '前往夢境' })).toHaveAttribute('href', `/dream/${id}`)
+  const resolved = admin.waitForResponse('**/api/social/resolveReport')
   await report.getByRole('button', { name: /^處理完成/ }).click()
   await expect(report).toHaveCount(0)
+  await resolved
   await admin.reload()
   await expect(admin.getByRole('heading', { name: '檢舉' })).toBeVisible()
   await expect(report).toHaveCount(0)

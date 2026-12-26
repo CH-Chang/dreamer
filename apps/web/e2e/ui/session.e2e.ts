@@ -18,11 +18,11 @@ test('asks for age and terms at first login and keeps the session after reload',
 
 test('explains an expired session', async ({ signedInPage: page, guard }) => {
   guard.allow(/401/)
-  // A request still under way would end the session before the reload does.
-  await page.waitForLoadState('networkidle')
+  // An open page could meet the expired session before the next visit does.
+  await page.goto('about:blank')
   const [session] = await page.context().cookies()
   await page.context().addCookies([{ ...session, value: 'expired' }])
-  await page.reload()
+  await page.goto('/calendar')
   await expect(page.getByRole('status').getByText('登入已過期，請重新登入')).toBeVisible()
   await expect(page.getByRole('button', { name: '使用 Google 登入' })).toBeVisible()
 })
