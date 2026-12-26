@@ -1,5 +1,5 @@
 import { MAX_PASSKEYS, RECOVERY_CODE_COUNT, type SecurityView } from '@dreamer/core'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Dialog, DreamButton } from '../../shared/ui/motion'
 import { ErrorText, LoadError } from '../../shared/ui/Notice'
 import { Skeleton } from '../../shared/ui/Skeleton'
@@ -8,7 +8,9 @@ import { Confirm } from '../messages/DialogParts'
 import { AuthenticatorSetup } from './AuthenticatorSetup'
 import { ConfirmDialog } from './ConfirmDialog'
 import { PasskeyList } from './PasskeyList'
+import { MissingCodesDialog } from './MissingCodesDialog'
 import { RecoveryCodesDialog } from './RecoveryCodesDialog'
+import { useSecurityStore } from './security-store'
 import { SecurityRow } from './SecurityRow'
 import {
   addPasskey,
@@ -25,8 +27,20 @@ const FEW_CODES = 3
 
 export function AccountSecurity() {
   const { data: security, error, reload } = useSecurity()
-  if (security) return <Methods security={security} />
-  return error ? <LoadError error={error} onRetry={reload} /> : <Skeleton className="mb-5 h-64" />
+
+  useEffect(() => {
+    window.addEventListener('online', reload)
+    return () => window.removeEventListener('online', reload)
+  }, [reload])
+
+  return (
+    <>
+      {security && <Methods security={security} />}
+      {!security && (error ? <LoadError error={error} onRetry={reload} /> : <Skeleton className="mb-5 h-64" />)}
+      <ConfirmDialog />
+      <RecoveryCodesDialog />
+    </>
+  )
 }
 
 const confirmations = {
@@ -49,6 +63,7 @@ function Methods({ security }: { security: SecurityView }) {
   const { twoStep, totp, passkeys, recoveryCodesLeft } = security
   const [setup, setSetup] = useState<TotpSetup | null>(null)
   const [asked, setAsked] = useState<keyof typeof confirmations | null>(null)
+  const isMissingCodes = useSecurityStore(({ unseen }) => unseen) && twoStep
   const canUsePasskeys = usePasskeysAvailable()
   const totpSetup = useAction(async () => setSetup((await beginTotp()) ?? null))
   const twoStepOn = useAction(() => switchTwoStep(true))
@@ -58,13 +73,18 @@ function Methods({ security }: { security: SecurityView }) {
   const close = () => setAsked(null)
   const question = asked && confirmations[asked]
 
+  if (isMissingCodes && (setup || asked)) {
+    setSetup(null)
+    close()
+  }
+
   return (
     <>
       <SecurityRow icon="shield" title="兩步驟驗證" state={twoStep ? '已開啟' : '未開啟'} active={twoStep}>
         <p className="text-sm text-fore-dim">
           {twoStep
             ? '用 Google 登入後，還要用下面其中一種方式確認是你。'
-            : '別人就算拿到你的 Google 帳號，也進不了你的夢貘。'}
+            : '別人就算拿到你的 Google 帳號，也進不了你的夢貘。開啟時，其他裝置會登出。'}
         </p>
         {twoStep ? (
           <RowButton onClick={() => setAsked('off')}>關閉兩步驟驗證</RowButton>
@@ -145,8 +165,7 @@ function Methods({ security }: { security: SecurityView }) {
       <Dialog open={setup !== null} onClose={() => setSetup(null)} title="設定驗證器 App" className="sm:max-w-md">
         {setup && <AuthenticatorSetup setup={setup} onClose={() => setSetup(null)} />}
       </Dialog>
-      <ConfirmDialog security={security} />
-      <RecoveryCodesDialog />
+      <MissingCodesDialog open={isMissingCodes} />
     </>
   )
 }

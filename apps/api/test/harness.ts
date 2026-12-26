@@ -87,8 +87,9 @@ export function createHarness(overrides: Partial<AppOptions> = {}) {
     ...overrides,
   })
 
+  const context = { waitUntil() {}, passThroughOnException() {}, props: {} }
   const send = async (path: string, body: string, headers: Record<string, string>) =>
-    app.request(`/api/${path}`, { method: 'POST', headers, body })
+    app.request(`/api/${path}`, { method: 'POST', headers, body }, {}, context)
 
   const post = async (path: string, value: unknown, session?: Session) => {
     const body = JSON.stringify(value)

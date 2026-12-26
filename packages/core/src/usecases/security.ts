@@ -150,17 +150,20 @@ export function createSecurity({ store, counters, now }: Pick<Dependencies, 'sto
       return (await store.securities.get(userId))?.two_step ?? false
     },
 
-    // Empty while one step is enough.
-    async methods(userId: string): Promise<SecondStepMethod[]> {
-      const security = await store.securities.get(userId)
-      if (!security?.two_step) return []
-      const passkeys = await store.passkeys.count({ where: { user_id: userId } })
-      return [
-        ...(passkeys ? (['passkey'] as const) : []),
-        ...(security.totp_secret ? (['totp'] as const) : []),
-        ...(security.recovery_codes.length ? (['recovery'] as const) : []),
-      ]
-    },
+    // Null while one step is enough. An empty list lets nobody in.
+    methods: (userId: string): Promise<SecondStepMethod[] | null> =>
+      settle(async () => {
+        const security = await store.securities.get(userId)
+        if (!security?.two_step) return null
+        const passkeys = await store.passkeys.count({ where: { user_id: userId } })
+        // Every change of a method writes this row, so both reads belong together while it is the same.
+        if ((await store.securities.get(userId))?.updated_at !== security.updated_at) return undefined
+        return [
+          ...(passkeys ? (['passkey'] as const) : []),
+          ...(security.totp_secret ? (['totp'] as const) : []),
+          ...(security.recovery_codes.length ? (['recovery'] as const) : []),
+        ]
+      }),
 
     async requireProof(userId: string, proof: Proof): Promise<void> {
       requireProof((await store.securities.get(userId)) ?? { two_step: false }, proof)

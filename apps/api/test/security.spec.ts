@@ -1,11 +1,12 @@
 import { createHash } from 'node:crypto'
 import { DatabaseSync } from 'node:sqlite'
-import { save, type SecondStepRequest, type SecurityChange, type SecurityView } from '@dreamer/core'
+import { remove, save, type SecondStepRequest, type SecurityChange, type SecurityView } from '@dreamer/core'
 import { createSqlCounters, createSqliteDriver, createSqlStore, migrate, type SqlStatement } from '@dreamer/storage/sql'
 import type { PublicKeyCredentialCreationOptionsJSON, PublicKeyCredentialRequestOptionsJSON } from '@simplewebauthn/server'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { totpCodes, totpStep } from '../src/totp'
 import { createAuthenticator, type Forgery } from './authenticator'
+import type { AppOptions } from '../src/app'
 import { createHarness, sign, type Session } from './harness'
 
 type Creation = { options: PublicKeyCredentialCreationOptionsJSON }
@@ -20,7 +21,7 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-async function open() {
+async function open(overrides: Partial<AppOptions> = {}) {
   const clock = { time: Date.now() }
   const driver = createSqliteDriver(new DatabaseSync(':memory:'))
   await migrate(driver)
@@ -30,7 +31,7 @@ async function open() {
     all: (statement) => (check(statement), driver.all(statement)),
     batch: (statements) => (statements.forEach(check), driver.batch(statements)),
   })
-  const harness = createHarness({ store, counters: createSqlCounters(driver), now: () => new Date(clock.time) })
+  const harness = createHarness({ store, counters: createSqlCounters(driver), now: () => new Date(clock.time), ...overrides })
   const { send, enter, signIn, get } = harness
 
   const post = async (path: string, value: object, session?: Session) => {
@@ -340,6 +341,44 @@ describe('second step', () => {
   })
 })
 
+describe('second step, closed doors', () => {
+  it('stops thirty failed codes a day, but not a passkey', async () => {
+    const { clock, withPasskey, ask, refusal, challenge, later } = await open()
+    const day = 24 * 60 * minute
+    clock.time = Math.ceil(clock.time / day) * day
+    const { session, confirmation, device } = await withPasskey()
+    const { recoveryCodes } = await ask<SecurityChange>('security/two-step', { confirmation, on: true }, session)
+    const wrong = { method: 'recovery', code: guess }
+    for (let count = 0; count < 30; count++) {
+      if (count && count % 10 === 0) later(15 * minute)
+      expect(await refusal('security/confirm', wrong, session)).toEqual([401, 'wrong_code'])
+    }
+    later(15 * minute)
+    const right = { method: 'recovery', code: recoveryCodes![0] }
+    expect(await refusal('security/confirm', right, session)).toEqual([429, 'too_many_tries'])
+    await ask('security/confirm', { method: 'passkey', passkey: device.get(await challenge({}, session)) }, session)
+    later(day)
+    await ask('security/confirm', right, session)
+  })
+
+  it('never lets Google alone in while the last method is swapped, or when none is left', async () => {
+    const { withPasskey, ask, askSecond, store } = await open()
+    const { session, confirmation, passkey } = await withPasskey()
+    await ask('security/two-step', { confirmation, on: true }, session)
+    const row = { ...(await store.securities.get(session.user.id))!, recovery_codes: [] }
+    await store.commit([save('securities', row)])
+    const count = store.passkeys.count.bind(store.passkeys)
+    vi.spyOn(store.passkeys, 'count').mockImplementationOnce(async (filter) => {
+      const after = { ...row, totp_secret: 'sealed', updated_at: '2030-01-01T00:00:00.000Z' }
+      await store.commit([save('securities', after), remove('passkeys', passkey.id)])
+      return count(filter)
+    })
+    expect((await askSecond()).methods).toEqual(['totp'])
+    await store.commit([save('securities', { ...row, totp_secret: '' })])
+    expect((await askSecond()).methods).toEqual([])
+  })
+})
+
 describe('passkeys', () => {
   it('signs in without Google and counts as both steps', async () => {
     const { withPasskey, ask, challenge, post, store, clock } = await open()
@@ -409,10 +448,12 @@ describe('passkeys', () => {
   })
 
   it('takes a challenge only for the purpose, the ticket and the session it was made for', async () => {
-    const { withPasskey, addPasskey, beginPasskey, signInAgain, confirm, ask, challenge, askSecond, refusal } = await open()
+    const { withPasskey, addPasskey, beginPasskey, post, confirm, ask, challenge, askSecond, refusal } = await open()
     const { session, confirmation, device } = await withPasskey()
-    const other = await signInAgain('alice')
     await ask('security/two-step', { confirmation, on: true }, session)
+    const entered = await post('session/passkey', { passkey: device.get(await challenge()) })
+    const { signingKey } = (await entered.json()) as Session
+    const other = { cookie: entered.headers.get('set-cookie')!.split(';')[0], signingKey }
     const { ticket } = await askSecond()
     const { ticket: otherTicket } = await askSecond()
     const signIn = (passkey: object) => refusal('session/passkey', { passkey })
@@ -627,7 +668,111 @@ describe('switching', () => {
   })
 })
 
+describe('other sessions', () => {
+  const asSession = (response: Response, { signingKey, token }: Session): Session =>
+    token ? { token, signingKey } : { cookie: response.headers.get('set-cookie')!.split(';')[0], signingKey }
+
+  it.each(['totp', 'passkey'])('end when two steps go on by %s, while the one in use stays', async (method) => {
+    for (const bearer of [false, true]) {
+      const { signIn, enter, signInAgain, confirm, google, setUpTotp, addPasskey, ask, post } = await open()
+      await signIn('alice')
+      const entered = await enter({ credential: 'alice', bearer })
+      const session = asSession(entered, (await entered.json()) as Session)
+      const others = [await signInAgain('alice'), await signInAgain('alice')]
+      const confirmation = await confirm(session, await google('alice'))
+      if (method === 'totp') await setUpTotp(session, confirmation)
+      else {
+        await addPasskey(session, confirmation)
+        expect((await post('security/read', {}, others[0])).status).toBe(200)
+        await ask('security/two-step', { confirmation, on: true }, session)
+      }
+      for (const other of others) {
+        const response = await post('security/read', {}, other)
+        expect([response.status, await response.json()]).toEqual([401, { message: '登入已失效，請重新登入' }])
+      }
+      expect(await ask('security/read', {}, session)).toMatchObject({ twoStep: true })
+      const renewed = await post('session/renew', {}, session)
+      const next = asSession(renewed, (await renewed.json()) as Session)
+      await ask('security/read', {}, next)
+      expect((await post('session/end-all', {}, next)).status).toBe(200)
+      for (const ended of [session, next]) expect((await post('security/read', {}, ended)).status).toBe(401)
+    }
+  })
+
+  it('end also when Google let them in while two steps were going on', async () => {
+    const { withPasskey, signInAgain, ask, post, store } = await open()
+    const { session, confirmation } = await withPasskey()
+    const read = store.securities.get.bind(store.securities)
+    vi.spyOn(store.securities, 'get').mockImplementationOnce(async (key) => {
+      const before = await read(key)
+      await ask('security/two-step', { confirmation, on: true }, session)
+      return before
+    })
+    expect((await post('security/read', {}, await signInAgain('alice'))).status).toBe(401)
+  })
+
+  it('lose their sockets and their tickets', async () => {
+    const connect = vi.fn(async () => new Response(null, { status: 200 }))
+    const close = vi.fn(async () => {})
+    const { withPasskey, signInAgain, ask, get } = await open({ realtime: { connect, close, signal: async () => {} } })
+    const { session, confirmation } = await withPasskey()
+    const other = await signInAgain('alice')
+    const ticketOf = async (owner: Session) => (await ask<{ ticket: string }>('realtime', {}, owner)).ticket
+    const connected = async (ticket: string) =>
+      (await get(`realtime?ticket=${ticket}`, undefined, { Upgrade: 'websocket', Origin: site })).status
+    const tickets = [await ticketOf(other), await ticketOf(session)]
+    await ask('security/two-step', { confirmation, on: true }, session)
+    expect(close).toHaveBeenCalledExactlyOnceWith(session.user.id)
+    expect([await connected(tickets[0]), await connected(tickets[1])]).toEqual([401, 200])
+
+    const late = await ticketOf(session)
+    await ask('session/end-all', {}, session)
+    expect(await connected(late)).toBe(401)
+  })
+})
+
+describe('lost answers', () => {
+  it('leave a way to new recovery codes with the method just added', async () => {
+    for (const method of ['totp', 'passkey']) {
+      const { signIn, confirm, google, setUpTotp, addPasskey, ask, refusal, challenge, nextCode } = await open()
+      const alice = await signIn('alice')
+      const weak = await confirm(alice, await google('alice'))
+      let answer: object
+      if (method === 'totp') {
+        const { secret } = await setUpTotp(alice, weak)
+        answer = { method, code: await nextCode(secret) }
+      } else {
+        const { device } = await addPasskey(alice, weak)
+        await ask('security/two-step', { confirmation: weak, on: true }, alice)
+        answer = { method, passkey: device.get(await challenge({}, alice)) }
+      }
+      expect(await refusal('security/two-step', { confirmation: weak, on: true }, alice)).toEqual([403, 'needs_confirmation'])
+      expect(await ask('security/read', {}, alice)).toMatchObject({ twoStep: true, recoveryCodesLeft: 10 })
+      const confirmation = await confirm(alice, answer)
+      const { recoveryCodes } = await ask<SecurityChange>('security/recovery-codes', { confirmation }, alice)
+      await confirm(alice, { method: 'recovery', code: recoveryCodes![0] })
+    }
+  })
+})
+
 describe('account', () => {
+  it('is deleted with two steps on only after a confirmation', async () => {
+    const { signIn, withTotp, signInAgain, confirm, google, nextCode, post, refusal, store, later } = await open()
+    const { session, secret } = await withTotp()
+    const bob = await signIn('bob')
+    const theirs = await confirm(bob, await google('bob'))
+    const old = await confirm(session, { method: 'totp', code: await nextCode(secret) })
+    later(10 * minute + 1000)
+    for (const args of [['alice'], ['alice', ''], ['alice', theirs], ['alice', old]]) {
+      expect(await refusal('users/deleteAccount', args, session)).toEqual([403, 'needs_confirmation'])
+    }
+    expect(await store.users.count()).toBe(2)
+    const confirmation = await confirm(session, { method: 'totp', code: await nextCode(secret) })
+    expect((await post('users/deleteAccount', ['alice', confirmation], session)).status).toBe(200)
+    expect((await post('users/deleteAccount', ['bob'], await signInAgain('bob'))).status).toBe(200)
+    expect(await store.users.count()).toBe(0)
+  })
+
   it('keeps the state to its owner, and names passkeys but no secrets in the export', async () => {
     const { withPasskey, setUpTotp, call, signIn, promote, store } = await open()
     const { session, confirmation, passkey } = await withPasskey()
@@ -646,12 +791,13 @@ describe('account', () => {
   })
 
   it('leaves nothing behind, also after signing up again', async () => {
-    const { withPasskey, setUpTotp, askSecond, call, store, ask, signIn, challenge, refusal } = await open()
+    const { withPasskey, setUpTotp, askSecond, call, store, ask, confirm, signIn, challenge, refusal } = await open()
     const { session, confirmation, device } = await withPasskey()
     const { recoveryCodes } = await setUpTotp(session, confirmation)
+    const strong = await confirm(session, { method: 'recovery', code: recoveryCodes![1] })
     const { ticket } = await askSecond()
     const request = await challenge()
-    await call('users/deleteAccount', ['alice'], session)
+    await call('users/deleteAccount', ['alice', strong], session)
     expect([await store.securities.count(), await store.passkeys.count()]).toEqual([0, 0])
     const second = { ticket, method: 'recovery', code: recoveryCodes![0] }
     expect(await refusal('session/passkey', { passkey: device.get(request) })).toEqual([401, 'unknown_passkey'])

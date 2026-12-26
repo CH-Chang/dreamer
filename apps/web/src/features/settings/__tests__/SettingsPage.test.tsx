@@ -1,3 +1,4 @@
+import { DomainError } from '@dreamer/core'
 import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -10,9 +11,9 @@ import { gateway, useSession } from '../../../stores/session'
 import { createLocalApp, renderAt } from '../../../test/local-app'
 import SettingsPage from '../SettingsPage'
 
-const { endAllSessions } = vi.hoisted(() => ({ endAllSessions: vi.fn() }))
+const { callServer, endAllSessions } = vi.hoisted(() => ({ callServer: vi.fn(), endAllSessions: vi.fn() }))
 vi.mock('../../../app/server-gateway', () => ({
-  callServer: async () => ({ twoStep: false, totp: false, recoveryCodesLeft: 0, passkeys: [] }),
+  callServer,
   checkServer: vi.fn(),
   endAllSessions,
   endServerSession: async () => {},
@@ -29,6 +30,7 @@ describe('settings', () => {
   let app: ReturnType<typeof createLocalApp>
 
   beforeEach(async () => {
+    callServer.mockResolvedValue({ twoStep: false, totp: false, recoveryCodesLeft: 0, passkeys: [] })
     app = createLocalApp()
     await app.signIn('ann')
   })
@@ -100,6 +102,35 @@ describe('settings', () => {
     await userEvent.click(button)
     await waitFor(() => expect(useSession.getState().user).toBeNull())
     expect(endAllSessions).toHaveBeenCalledTimes(2)
+  })
+
+  it('asks for a second step before it deletes the account', async () => {
+    callServer.mockImplementation(async (path: string) =>
+      path === 'security/confirm'
+        ? { confirmation: 'sure' }
+        : { twoStep: true, totp: true, recoveryCodesLeft: 10, passkeys: [] },
+    )
+    const deleteAccount = vi.fn(async (_handle: string, confirmation?: string) => {
+      if (!confirmation) throw new DomainError('forbidden', '請先確認是你本人', 'needs_confirmation')
+    })
+    useSession.setState({ gateway: { ...gateway(), users: { ...gateway().users, deleteAccount } } })
+    renderAt('/', <SettingsPage />)
+    await screen.findByText('剩 10 組')
+    const pressDelete = async () => {
+      await userEvent.click(screen.getByRole('button', { name: '永久刪除' }))
+      await screen.findByRole('dialog', { name: '確認是你' })
+    }
+    await userEvent.click(screen.getByRole('button', { name: '刪除帳號' }))
+    await userEvent.type(screen.getByRole('textbox', { name: /輸入你的 ID/ }), 'ann')
+    await pressDelete()
+    await userEvent.keyboard('{Escape}')
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    expect(useSession.getState().user).not.toBeNull()
+
+    await pressDelete()
+    await userEvent.type(screen.getByRole('textbox', { name: '驗證器上的六位數字' }), '123456')
+    await waitFor(() => expect(useSession.getState().user).toBeNull())
+    expect(deleteAccount.mock.calls).toEqual([['ann'], ['ann'], ['ann', 'sure']])
   })
 
   it('deletes the account only after its handle is typed, and forgets its drafts', async () => {

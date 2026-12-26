@@ -1,5 +1,5 @@
 import type { Counters, Proof, SecondStepMethod, SecurityUsecases, Slot } from '@dreamer/core'
-import { needsConfirmation } from '@dreamer/core'
+import { needsConfirmation, quotaPeriods } from '@dreamer/core'
 import type { AuthenticationResponseJSON } from '@simplewebauthn/server'
 import { createTokens, type Session } from './auth'
 import { ApiError } from './errors'
@@ -11,6 +11,7 @@ const lifetime = 10 * 60_000
 const TICKET_TRIES = 5
 const FAILED_CODES = 10
 const FAILED_CODES_MS = 15 * 60_000
+const FAILED_CODES_A_DAY = 30
 
 export interface Answer {
   method: SecondStepMethod
@@ -55,7 +56,7 @@ export function createSecondStep({ secret, counters, security, passkeys, generat
 
   async function takeTry(...slots: Slot[]) {
     if (!(await counters.take(...slots))) {
-      throw new ApiError(429, '試了太多次，請過 15 分鐘再試', { reason: 'too_many_tries' })
+      throw new ApiError(429, '試了太多次，請晚一點再試', { reason: 'too_many_tries' })
     }
   }
 
@@ -68,11 +69,15 @@ export function createSecondStep({ secret, counters, security, passkeys, generat
       return
     }
     const window = Math.floor(now().getTime() / FAILED_CODES_MS)
-    const failed = { id: `codes:${userId}:${window}`, limit: FAILED_CODES, expiresAt: (window + 1) * FAILED_CODES_MS }
-    await takeTry(...tries, failed)
+    const { day } = quotaPeriods(now())
+    const failed = [
+      { id: `codes:${userId}:${window}`, limit: FAILED_CODES, expiresAt: (window + 1) * FAILED_CODES_MS },
+      { id: `codes:${userId}:${day.name}`, limit: FAILED_CODES_A_DAY, expiresAt: day.endsAt },
+    ]
+    await takeTry(...tries, ...failed)
     const spend = method === 'totp' ? spendStoredTotp : security.spendRecoveryCode
     if (!(await spend(userId, code))) throw wrongCode()
-    await counters.giveBack(failed.id)
+    await counters.giveBack(...failed.map(({ id }) => id))
   }
 
   const usedId = (ticketId: string) => `second-step:${ticketId}`
@@ -83,7 +88,7 @@ export function createSecondStep({ secret, counters, security, passkeys, generat
     const { jti, sub, generation } = claims
     const methods = await security.methods(sub)
     const isUsed = (await counters.read(usedId(jti))).get(usedId(jti))
-    if (!methods.length || isUsed || generation !== (await generationOf(sub))) throw ticketExpired()
+    if (!methods?.length || isUsed || generation !== (await generationOf(sub))) throw ticketExpired()
     return { id: jti, userId: sub, methods, expiresAt: claims.exp * 1000 }
   }
 
@@ -93,7 +98,7 @@ export function createSecondStep({ secret, counters, security, passkeys, generat
     // Null while one step is enough.
     async ask(userId: string) {
       const methods = await security.methods(userId)
-      if (!methods.length) return null
+      if (!methods) return null
       return { ticket: await tickets.issue(userId, { generation: await generationOf(userId) }), methods }
     },
 

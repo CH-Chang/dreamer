@@ -16,8 +16,15 @@ async function saveCodes(page: Page) {
   return codes
 }
 
-test('switches two steps on, signs in with a code and with a recovery code', async ({ signedInPage: page, guard }) => {
-  guard.allow(/409|401/)
+test('switches two steps on, signs in with a code and a recovery code, and deletes the account', async ({
+  signedInPage: page,
+  guard,
+  account,
+  member,
+  openAs,
+}) => {
+  guard.allow(/409|401|403/)
+  const other = await openAs(account)
   await page.goto('/settings')
   await page.getByRole('button', { name: '開啟兩步驟驗證' }).click()
   await confirmation(page).getByRole('button', { name: '使用 Google 登入' }).click()
@@ -31,6 +38,10 @@ test('switches two steps on, signs in with a code and with a recovery code', asy
   await expect(savedCodes(page).getByRole('alert')).toBeVisible()
   const codes = await saveCodes(page)
   await expect(page.getByText('剩 10 組')).toBeVisible()
+
+  await other.goto('/settings')
+  await expect(other.getByRole('button', { name: '使用 Google 登入' })).toBeVisible()
+  await expect(other.getByText('登入已過期，請重新登入')).toBeVisible()
 
   await logOut(page)
   await signIn(page)
@@ -52,6 +63,16 @@ test('switches two steps on, signs in with a code and with a recovery code', asy
   await expect(page).toHaveURL(/\/calendar$/)
   await page.goto('/settings')
   await expect(page.getByText('剩 9 組')).toBeVisible()
+
+  await page.getByRole('button', { name: '刪除帳號' }).click()
+  const deletion = page.getByRole('alertdialog', { name: '刪除帳號' })
+  await deletion.getByRole('textbox').fill(member.name)
+  await deletion.getByRole('button', { name: '永久刪除' }).click()
+  await confirmation(page).getByRole('button', { name: '改用備用碼' }).click()
+  await confirmation(page).getByRole('textbox', { name: '備用碼' }).fill(codes[1])
+  await confirmation(page).getByRole('button', { name: '繼續' }).click()
+  await expect(page.getByRole('button', { name: '使用 Google 登入' })).toBeVisible()
+  expect(await page.context().cookies()).toEqual([])
 })
 
 test('adds a passkey, signs in with it and removes it @desktop', async ({ signedInPage: page, guard }) => {

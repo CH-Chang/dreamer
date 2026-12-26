@@ -38,7 +38,7 @@ Drive 模式：瀏覽器 → usecases → Store → 使用者自己的 Google Sh
 | `DELETE /api/session` | 登出這個裝置，憑證立即失效 |
 | `POST /api/session/end-all` | 登出所有裝置 |
 | `POST /api/<群組>/<方法>` | 執行 usecase，內容為參數的 JSON 陣列 |
-| `POST /api/realtime` | 取得即時通知的 `{ticket}`，1 分鐘內有效，只能使用一次；伺服器不支援時為 `null` |
+| `POST /api/realtime` | 取得即時通知的 `{ticket}`，1 分鐘內有效，登出後失效，只能使用一次；伺服器不支援時為 `null` |
 | `GET /api/realtime?ticket=…` | 建立 WebSocket，來源需在 `PUBLIC_ORIGINS` 或 `ALLOWED_ORIGINS` |
 | `GET /api/media/<檔案 ID>` | 讀取圖片、影片或錄音，支援 `Range` |
 | `GET /api/media/<檔案 ID>?size=thumb` | 約 480 像素寬的縮圖；圖片沒有縮圖時回傳原圖，影片與錄音則為 404 |
@@ -93,11 +93,12 @@ POST
 | `passkeys` | 通行密鑰的公鑰、計數與名稱 |
 
 - 開啟後，`POST /api/session` 回傳 409、`needs_second_step` 與 10 分鐘內有效的 `ticket`，完成第二步才會建立登入。通行密鑰一定要求裝置驗證本人，單獨就算兩步。
-- 更改前先以 `security/confirm` 確認本人，得到的 `confirmation` 10 分鐘內有效，只能用在同一次登入。開啟兩步驟驗證後，Google 不再算是確認。
+- 更改前先以 `security/confirm` 確認本人，得到的 `confirmation` 10 分鐘內有效，只能用在同一次登入。開啟兩步驟驗證後，Google 不再算是確認，刪除帳號也要先確認。
+- 開啟時會登出其他裝置並關閉即時通知的連線，只留下正在使用的登入。`outlived` 計數記錄它跨過幾個世代，因此不必更換憑證，回應遺失也不會被登出。
 - `ticket`、`confirmation` 與登入憑證使用同一把金鑰簽章，但對象不同，不能互相代替。
 - 每次更改方式都會替換 `securities` 的那一列，同時送出的更改只有一個成功，其他的重新讀取再試。移除最後一種方式時，兩步驟驗證在同一次寫入關閉。
 - 驗證器密鑰以 AES-GCM 加密，金鑰由 `SESSION_SECRET` 推導，使用者 `id` 是附加資料。備用碼有 60 個隨機位元，只存 SHA-256。
-- 每個 `ticket` 可試 5 次。每人每 15 分鐘最多錯 10 次驗證碼，試之前先扣，正確時退回。通行密鑰無法猜測，不受這個次數限制，因此別人亂試時本人仍能登入。
+- 每個 `ticket` 可試 5 次。每人每 15 分鐘最多錯 10 次驗證碼，每天最多 30 次，試之前先扣，正確時退回。通行密鑰無法猜測，不受這個次數限制，因此別人亂試時本人仍能登入。
 - 通行密鑰的 `challenge` 5 分鐘內有效，只能用一次，並綁定用途：登入、某張 `ticket`、某次登入的確認或新增。
 - 只有本人能從 `security/read` 看到狀態。匯出資料時列出通行密鑰的名稱，不含任何密鑰。
 - 驗證由 `@simplewebauthn/server` 執行，Worker 因此增加約 320 KB，壓縮後 90 KB。在 Node 24 測量，每次驗證的 CPU 時間平均約 1 至 3 毫秒，剛啟動的第一次約 15 至 30 毫秒。

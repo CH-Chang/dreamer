@@ -36,7 +36,7 @@ export function AuthenticatorSetup({ setup, onClose }: Props) {
       }}
     >
       <p className="text-fore-dim">
-        用 Google Authenticator 這類驗證器 App 掃描，或輸入下面的金鑰，再填入它顯示的六位數字。
+        用 Google Authenticator 這類驗證器 App 掃描，或輸入下面的金鑰，再填入它顯示的六位數字。開啟後，其他裝置會登出，要重新登入。
       </p>
       <div className="grid justify-items-center gap-4">
         <DreamButton as="a" href={setup.uri} variant="ghost" className="hidden w-full pointer-coarse:inline-flex">

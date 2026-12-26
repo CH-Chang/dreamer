@@ -60,7 +60,7 @@ const procedures: Schemas = {
     isHandleFree: z.tuple([handle]),
     listIdentities: z.tuple([]),
     exportData: z.tuple([]),
-    deleteAccount: z.tuple([handle]),
+    deleteAccount: z.tuple([handle, z.string().max(2048).optional()]),
     update: z.tuple([
       z
         .object({

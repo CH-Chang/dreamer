@@ -6,7 +6,7 @@ import { refreshResources, setResource, useResource } from '../../shared/resourc
 import { viewerId } from '../../stores/session'
 import type { SignInIdentity } from '../auth/sign-in-providers'
 import { deviceName } from './device-name'
-import { showCodes, withConfirmation } from './security-store'
+import { expectCodes, showCodes, withConfirmation } from './security-store'
 
 const KEY = 'security'
 
@@ -36,13 +36,26 @@ export function usePasskeysAvailable() {
   return available
 }
 
+// After an error the page may no longer show what the server has.
+async function ask<T>(path: string, input: object): Promise<T> {
+  try {
+    return await callServer<T>(`security/${path}`, input)
+  } catch (error) {
+    refreshResources(KEY)
+    throw error
+  }
+}
+
 const call = <T>(path: string, input: object) =>
-  withConfirmation((confirmation) => callServer<T>(`security/${path}`, { ...input, confirmation }))
+  withConfirmation((confirmation) => ask<T>(path, { ...input, confirmation }))
+
+const callForCodes = (path: string, input: object) =>
+  withConfirmation((confirmation) => expectCodes(() => ask<Changed>(path, { ...input, confirmation })))
 
 // An answer that arrives after the account changed belongs to somebody else.
-async function change(ask: () => Promise<Changed | undefined>) {
+async function change(start: () => Promise<Changed | undefined>) {
   const id = viewerId()
-  const changed = await ask()
+  const changed = await start()
   if (!changed || viewerId() !== id) return false
   setResource(KEY, changed.security)
   showCodes(changed.recoveryCodes)
@@ -55,7 +68,7 @@ const viewOnly = async (asked: Promise<SecurityView | undefined>): Promise<Chang
 }
 
 export async function confirmIdentity(answer: SecondStepAnswer | ({ method: 'google' } & SignInIdentity)) {
-  const { confirmation } = await callServer<{ confirmation: string }>('security/confirm', answer)
+  const { confirmation } = await ask<{ confirmation: string }>('confirm', answer)
   if (answer.method === 'recovery') refreshResources(KEY)
   return confirmation
 }
@@ -65,7 +78,8 @@ export const fetchConfirmationRequest = async () =>
 
 export const beginTotp = () => call<TotpSetup>('totp/begin', {})
 
-export const finishTotp = (pending: string, code: string) => change(() => call('totp/finish', { pending, code }))
+export const finishTotp = (pending: string, code: string) =>
+  change(() => callForCodes('totp/finish', { pending, code }))
 
 export const removeTotp = () => change(() => viewOnly(call('totp/remove', {})))
 
@@ -76,10 +90,11 @@ export async function addPasskey() {
 }
 
 export const renamePasskey = (id: string, name: string) =>
-  change(() => viewOnly(callServer('security/passkeys/rename', { id, name })))
+  change(() => viewOnly(ask('passkeys/rename', { id, name })))
 
 export const removePasskey = (id: string) => change(() => viewOnly(call('passkeys/remove', { id })))
 
-export const switchTwoStep = (on: boolean) => change(() => call('two-step', { on }))
+export const switchTwoStep = (on: boolean) =>
+  change(() => (on ? callForCodes('two-step', { on }) : call('two-step', { on })))
 
-export const renewCodes = () => change(() => call('recovery-codes', {}))
+export const renewCodes = () => change(() => callForCodes('recovery-codes', {}))

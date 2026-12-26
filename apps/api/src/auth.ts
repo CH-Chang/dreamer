@@ -79,17 +79,26 @@ export function createTokens(secret: string, audience: string, lifetime: number,
   }
 }
 
+type SessionMark = Omit<Session, 'signingKey'>
+
 // Opens one WebSocket, which cannot carry a signature.
-export function createTickets(secret: string, counters: Counters, now: () => Date) {
+export function createTickets(
+  secret: string,
+  counters: Counters,
+  isActive: (session: SessionMark) => Promise<boolean>,
+  now: () => Date,
+) {
   const { issue, read } = createTokens(secret, 'dreamer-realtime', 60_000, now)
 
   return {
-    issue: (userId: string) => issue(userId),
+    issue: ({ id, userId, generation }: SessionMark) => issue(userId, { session: id, generation }),
 
     async use(ticket: string): Promise<string | null> {
       const claims = await read(ticket)
       if (!claims) return null
-      return (await counters.take({ id: `ticket:${claims.jti}`, limit: 1, expiresAt: claims.exp * 1000 })) ? claims.sub : null
+      const { session, generation, sub } = claims
+      if (!(await isActive({ id: String(session), userId: sub, generation: Number(generation) }))) return null
+      return (await counters.take({ id: `ticket:${claims.jti}`, limit: 1, expiresAt: claims.exp * 1000 })) ? sub : null
     },
   }
 }
@@ -102,7 +111,9 @@ export function createSessions(secret: string, counters: Counters, now: () => Da
   const root = importSigningKey(secret)
   const deriveSigningKey = async (sessionId: string) => signText(await root, `signing:${sessionId}`)
 
-  const endedId = ({ id }: Session) => `ended:${id}`
+  const endedId = ({ id }: SessionMark) => `ended:${id}`
+  // Counts the generations that a session outlived, because it was the one that ended the others.
+  const outlivedId = ({ id }: SessionMark) => `outlived:${id}`
   // Every sign-out on all devices starts a new generation, and older sessions stop working.
   const generationId = (userId: string) => `sessions:${userId}`
   const readGeneration = async (userId: string) => (await counters.read(generationId(userId))).get(generationId(userId)) ?? 0
@@ -110,9 +121,8 @@ export function createSessions(secret: string, counters: Counters, now: () => Da
   return {
     generationOf: readGeneration,
 
-    async issue(userId: string, renewed?: Session) {
-      const id = renewed?.id ?? crypto.randomUUID()
-      const generation = renewed?.generation ?? (await readGeneration(userId))
+    async issue(userId: string, known: Partial<SessionMark> = {}) {
+      const { id = crypto.randomUUID(), generation = await readGeneration(userId) } = known
       const issuedAt = Math.floor(now().getTime() / 1000)
       const token = await new SignJWT({ generation })
         .setProtectedHeader({ alg: 'HS256' })
@@ -137,19 +147,21 @@ export function createSessions(secret: string, counters: Counters, now: () => Da
       }
     },
 
-    async isActive(session: Session): Promise<boolean> {
-      const ids = [endedId(session), generationId(session.userId)]
+    async isActive(session: SessionMark): Promise<boolean> {
+      const ids = [endedId(session), generationId(session.userId), outlivedId(session)]
       const counts = await counters.read(...ids)
-      return !counts.get(ids[0]) && (counts.get(ids[1]) ?? 0) === session.generation
+      const [ended, current, outlived] = ids.map((id) => counts.get(id) ?? 0)
+      return !ended && current === session.generation + outlived
     },
 
     async end(session: Session): Promise<void> {
       await counters.take({ id: endedId(session), limit: 1, expiresAt: now().getTime() + sessionLifetime * 1000 })
     },
 
-    async endAll(userId: string): Promise<void> {
+    async endAll(userId: string, kept?: Session): Promise<void> {
       const forever = Number.MAX_SAFE_INTEGER
-      await counters.take({ id: generationId(userId), limit: forever, expiresAt: forever })
+      const ids = [generationId(userId), ...(kept ? [outlivedId(kept)] : [])]
+      await counters.take(...ids.map((id) => ({ id, limit: forever, expiresAt: forever })))
     },
   }
 }
