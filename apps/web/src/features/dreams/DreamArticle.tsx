@@ -6,7 +6,9 @@ import { MessageBox } from '../../shared/ui/MessageBox'
 import { Row, Rows } from '../../shared/ui/Row'
 import { useCapabilities } from '../../stores/connection'
 import { TagChips } from '../categories/TagChips'
+import { KeepsakeRow } from '../keepsakes/KeepsakeRow'
 import { personAddress } from '../people/use-person'
+import { PostcardRow } from '../postcards/PostcardRow'
 import { summaryOf } from './dream-options'
 import { EditHistory } from './EditHistory'
 import { ShareLinks } from './ShareLinks'
@@ -49,7 +51,13 @@ export const DreamTale = ({ dream, isOwner }: Props) => (
   </section>
 )
 
-export function DreamActions({ dream, isOwner, onEdit }: Props & { onEdit: () => void }) {
+interface ActionProps {
+  dream: AuthoredDream
+  comicUrl: string | undefined
+  onEdit: () => void
+}
+
+export function DreamActions({ dream, isOwner, comicUrl, onEdit }: Props & ActionProps) {
   const { sharing } = useCapabilities()
   const isShared = sharing && dream.visibility === 'public'
 
@@ -57,7 +65,7 @@ export function DreamActions({ dream, isOwner, onEdit }: Props & { onEdit: () =>
     (isOwner || isShared) && (
       <div className="dream-actions">
         {isShared && <ShareLinks dream={dream} />}
-        {isOwner && <OwnerActions dream={dream} onEdit={onEdit} />}
+        {isOwner && <OwnerActions dream={dream} comicUrl={comicUrl} onEdit={onEdit} />}
       </div>
     )
   )
@@ -72,7 +80,7 @@ function DreamDate({ date }: { date: string }) {
   )
 }
 
-function OwnerActions({ dream, onEdit }: { dream: AuthoredDream; onEdit: () => void }) {
+function OwnerActions({ dream, comicUrl, onEdit }: ActionProps) {
   const navigate = useNavigate()
   const historyId = useId()
   const [showHistory, setShowHistory] = useState(false)
@@ -95,6 +103,8 @@ function OwnerActions({ dream, onEdit }: { dream: AuthoredDream; onEdit: () => v
             <EditHistory dreamId={dream.id} />
           </li>
         )}
+        <PostcardRow dream={dream} comicUrl={comicUrl} />
+        <KeepsakeRow dream={dream} />
         <Row icon="trash" label="刪除" tone="warn" onClick={() => setConfirming(true)} />
       </Rows>
       <MessageBox

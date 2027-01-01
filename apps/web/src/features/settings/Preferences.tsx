@@ -8,6 +8,7 @@ import { useAction } from '../../shared/use-action'
 import { useCapabilities } from '../../stores/connection'
 import { chooseTheme, useTheme, type ThemeChoice } from '../../stores/theme'
 import { visibilityChoices } from '../dreams/dream-options'
+import { chooseKeepsakes, useKeepsakeChoice, type KeepsakeChoice } from '../keepsakes/keepsake-setting'
 import { updateUser } from '../me/use-profile-editor'
 import { SettingsSection } from './SettingsSection'
 
@@ -23,11 +24,17 @@ const motionChoices: Choice<MotionChoice>[] = [
   { value: 'reduced', label: '減少' },
 ]
 
+const keepsakeChoices: Choice<KeepsakeChoice>[] = [
+  { value: 'on', label: '顯示' },
+  { value: 'off', label: '不顯示' },
+]
+
 export function Preferences({ user }: { user: User }) {
   const { run, busy, error } = useAction(updateUser)
   const { visibility } = useCapabilities()
   const theme = useTheme((state) => state.choice)
   const motion = useMotion()
+  const keepsakes = useKeepsakeChoice((state) => state.choice)
 
   return (
     <SettingsSection title="偏好">
@@ -38,6 +45,10 @@ export function Preferences({ user }: { user: User }) {
           {motion.choice === 'auto' && motion.isSlow && (
             <p className="mt-1 text-small text-fore-dim">這台裝置畫動畫比較吃力，已經自動減少。</p>
           )}
+        </div>
+        <div>
+          <ChoiceGroup label="夢留下的東西" value={keepsakes} choices={keepsakeChoices} onChange={chooseKeepsakes} />
+          <p className="mt-1 text-small text-fore-dim">依夢見的意象，在這台裝置上挑一本書、一首曲子或一件小事。</p>
         </div>
         {visibility && (
           <ChoiceGroup

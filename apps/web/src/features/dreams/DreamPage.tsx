@@ -63,7 +63,12 @@ export default function DreamPage({ id }: { id: string }) {
         <div className="dream-body">
           <DreamTale dream={dream} isOwner={isOwner} />
           {hasArt && <ArtworkSection dream={dream} isOwner={isOwner} artworks={artworks} />}
-          <DreamActions dream={dream} isOwner={isOwner} onEdit={openEditor} />
+          <DreamActions
+            dream={dream}
+            isOwner={isOwner}
+            comicUrl={artworks.finished.find(({ kind }) => kind === 'comic')?.url}
+            onEdit={openEditor}
+          />
           {comments && (
             <section aria-labelledby="comments-heading" className="dream-section">
               <h2 id="comments-heading" className="text-head">

@@ -58,6 +58,7 @@ export function openPress(
   h: number,
   ink: Ink,
   fade: (x: number, y: number) => number = () => 1,
+  ratio = Math.min(devicePixelRatio || 1, 2),
 ): Press | null {
   const context = canvas.getContext('2d')
   const buffer = document.createElement('canvas')
@@ -65,7 +66,6 @@ export function openPress(
   if (!context || !bufferContext) return null
   const ctx = context
   const tones = bufferContext
-  const ratio = Math.min(devicePixelRatio || 1, 2)
   canvas.width = Math.round(w * ratio)
   canvas.height = Math.round(h * ratio)
   canvas.style.width = `${w}px`

@@ -13,12 +13,20 @@ export const shareLink = (text: string, url: string) => openSheet({ text, url })
 
 export const shareText = (text: string) => openSheet({ text })
 
-export async function shareFile(name: string, content: string) {
-  const { uri } = await Filesystem.writeFile({
-    path: name,
-    data: content,
-    directory: Directory.Cache,
-    encoding: Encoding.UTF8,
+const dataOf = (blob: Blob) =>
+  new Promise<string>((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onload = () => resolve((reader.result as string).split(',')[1])
+    reader.onerror = () => reject(reader.error)
+    reader.readAsDataURL(blob)
   })
+
+export const shareFile = (name: string, content: string) => shareWritten(name, content, Encoding.UTF8)
+
+// Without an encoding the data is read as base64.
+export const sharePicture = async (name: string, picture: Blob) => shareWritten(name, await dataOf(picture))
+
+async function shareWritten(name: string, data: string, encoding?: Encoding) {
+  const { uri } = await Filesystem.writeFile({ path: name, data, directory: Directory.Cache, encoding })
   await openSheet({ title: name, files: [uri] })
 }
