@@ -6,6 +6,7 @@ import { DreamPulse } from '../../shared/ui/DreamPulse'
 import { Dialog, DreamLink, IconButton } from '../../shared/ui/motion'
 import { LoadError } from '../../shared/ui/Notice'
 import { FeedSkeleton } from '../../shared/ui/Skeleton'
+import { AdSlide } from '../ads/AdSlide'
 import { TagChips } from '../categories/TagChips'
 import { Comments } from '../comments/Comments'
 import { coverOf } from '../public-dreams/public-dreams'
@@ -20,8 +21,8 @@ export default function FeedPage() {
   const [open, setOpen] = useState(false)
   const [muted, setMuted] = useState(true)
   const feed = useFeed(open)
-  const { items, index, loading, error, ended, loadMore } = feed
-  const isLast = index === items.length - 1
+  const { slides, index, loading, error, ended, loadMore } = feed
+  const isLast = index === slides.length - 1
 
   const openSheet = useCallback((kind: Sheet, dream: FeedItem) => {
     setSheet({ kind, dream })
@@ -41,23 +42,31 @@ export default function FeedPage() {
           <Icon name="back" />
         </IconButton>
       )}
-      {items.length > 0 ? (
+      {slides.length > 0 ? (
         <>
           <div ref={feed.containerRef} onScroll={feed.onScroll} className="feed-pager">
-            {items.map((dream, position) => (
-              <section key={dream.id} aria-label={dream.title || '無標題'} tabIndex={-1}>
-                {Math.abs(position - index) <= 1 && (
-                  <FeedSlide
-                    dream={dream}
-                    cover={coverOf(dream, feed.kind)}
-                    isCurrent={position === index}
-                    muted={muted}
-                    onToggleSound={toggleSound}
-                    onOpen={openSheet}
-                  />
-                )}
-              </section>
-            ))}
+            {slides.map((slide, position) => {
+              const isNear = Math.abs(position - index) <= 1
+              const isCurrent = position === index
+              return 'ad' in slide ? (
+                <section key={slide.id} aria-label={`廣告：${slide.ad.title}`} tabIndex={-1}>
+                  {isNear && <AdSlide ad={slide.ad} isCurrent={isCurrent} />}
+                </section>
+              ) : (
+                <section key={slide.id} aria-label={slide.title || '無標題'} tabIndex={-1}>
+                  {isNear && (
+                    <FeedSlide
+                      dream={slide}
+                      cover={coverOf(slide, feed.kind)}
+                      isCurrent={isCurrent}
+                      muted={muted}
+                      onToggleSound={toggleSound}
+                      onOpen={openSheet}
+                    />
+                  )}
+                </section>
+              )
+            })}
           </div>
           <div className="feed-steps">
             <IconButton label="上一個夢" disabled={index === 0} onClick={() => feed.move(-1)}>
@@ -72,11 +81,11 @@ export default function FeedPage() {
         !error && (ended ? <NoDreams /> : <FeedSkeleton />)
       )}
       {error != null && (
-        <Overlay full={!items.length}>
+        <Overlay full={!slides.length}>
           <LoadError error={error} onRetry={loadMore} />
         </Overlay>
       )}
-      {items.length > 0 && isLast && !error && (
+      {slides.length > 0 && isLast && !error && (
         <Overlay>
           <p role="status" className="text-small text-fore-dim">
             {loading ? <DreamPulse text="載入更多" /> : ended && '今晚的夢到這裡'}

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, type ReactNode } from 'react'
 import { LoadError } from '../../shared/ui/Notice'
+import { adSource, allowsAds, weaveAds } from '../ads/ads'
 import { coverOf } from '../public-dreams/public-dreams'
 import { kinds } from '../public-dreams/use-public-dreams'
 import { FilterChips } from './FilterChips'
@@ -16,8 +17,11 @@ export function Gallery({ author = '', filters, empty }: Props) {
   const { items, kind, setKind, addressOf, endRef, loading, error, ended, loadMore } = useGallery(author)
   const isWaiting = !items.length && !ended && !error
   const tiles = useMemo(
-    () => items.map((item) => ({ ...item, cover: coverOf(item, kind), to: addressOf(item.id) })),
-    [items, kind, addressOf],
+    () => {
+      const dreams = items.map((item) => ({ ...item, cover: coverOf(item, kind), to: addressOf(item.id) }))
+      return allowsAds(author) ? weaveAds(dreams, 'explore', adSource.explore) : dreams
+    },
+    [items, kind, addressOf, author],
   )
 
   // The feed has to be ready when a picture grows into it.

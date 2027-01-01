@@ -9,6 +9,8 @@ import {
 import { useNavigationType } from 'react-router-dom'
 import { Skeleton } from '../../shared/ui/Skeleton'
 import { useLeftPlace } from '../../shared/use-left-place'
+import type { AdCard, AdSlot } from '../ads/ads'
+import { AdTile } from '../ads/AdTile'
 import { lendShownPicture } from '../public-dreams/shared-picture'
 import { arrangeTiles } from './arrange-tiles'
 import './explore.css'
@@ -25,13 +27,13 @@ interface Props {
   label: string
   placeKey: string
   // Undefined while the first tiles load.
-  tiles: Tile[] | undefined
+  tiles: (Tile | AdSlot<AdCard>)[] | undefined
 }
 
 export function TileGrid({ label, placeKey, tiles }: Props) {
   const listRef = useRef<HTMLUListElement>(null)
   const columns = useColumns()
-  const shapes = useMemo(() => arrangeTiles(tiles?.map(({ cover }) => cover?.kind) ?? [], columns), [tiles, columns])
+  const shapes = useMemo(() => arrangeTiles(tiles?.map((tile) => ('ad' in tile ? undefined : tile.cover?.kind)) ?? [], columns), [tiles, columns])
   const onOpen = useReturn(listRef, placeKey)
   useSiftedTiles(listRef, tiles)
 
@@ -43,13 +45,17 @@ export function TileGrid({ label, placeKey, tiles }: Props) {
         className="tile-grid"
         style={{ '--columns': columns } as CSSProperties}
       >
-        {tiles?.map(({ id, title, description, cover, to, author, visibility }, index) => (
-          <GalleryTile
-            key={id}
-            {...{ id, title, description, cover, to, author, visibility, onOpen }}
-            shape={shapes[index]}
-          />
-        )) ??
+        {tiles?.map((tile, index) => {
+          if ('ad' in tile) return <AdTile key={tile.id} {...tile} />
+          const { id, title, description, cover, to, author, visibility } = tile
+          return (
+            <GalleryTile
+              key={id}
+              {...{ id, title, description, cover, to, author, visibility, onOpen }}
+              shape={shapes[index]}
+            />
+          )
+        }) ??
           Array.from({ length: SKELETON_TILES }, (_, index) => (
             <li key={index} aria-hidden="true">
               <Skeleton decorative className="h-full rounded-none" />

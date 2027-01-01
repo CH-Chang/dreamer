@@ -184,6 +184,17 @@ Google Drive 模式沒有這些功能，日記試算表也不會建立這些工�
 
 次數由 `Counters` 以單一 SQL 敘述增加，同時送出的請求不會超過上限。請求識別碼、登入狀態與每日新增次數也使用同一張 `counters` 資料表，過期的紀錄會在寫入時清除。
 
+## 廣告
+
+`features/ads/ads.ts` 的 `AdSource` 決定每個版位放什麼，更換時只改 `adSource`。回傳 `null` 的版位不顯示。
+
+| 種類 | 用途 |
+|---|---|
+| `card` | 自己洽談的廣告，由夢貘繪製。圖片要放在同一個網站 |
+| `frame` | 廣告聯播網，只用在動態。`mount` 把廣告放進預留的位置，並回傳移除的方法 |
+
+目前的來源是 `recruiting`。接上 Google 前，要先把 CSP 改成每次回應使用新的 nonce，並更新隱私權聲明與取得同意的流程。
+
 ## 資料表變更
 
 已上線的 migration 不可修改。變更時在 `packages/storage/src/sql/migrations.ts` 加入新的一項，再到 `apps/api` 執行 `npm run migrations` 產生檔案。

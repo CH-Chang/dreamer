@@ -51,6 +51,19 @@ describe('feed', () => {
     expect(list.scrollTop).toBe(0)
   })
 
+  it('passes an ad between dreams without naming it in the address', async () => {
+    for (const title of ['丁', '戊']) dreams.unshift(await app.dream('ann', { title }))
+    openFeed()
+    const list = await pager('戊')
+    for (let step = 0; step < 3; step++) fireEvent.keyDown(window, { key: 'ArrowDown' })
+    expect(list.scrollTop).toBe(3 * HEIGHT)
+    const ad = screen.getByRole('region', { name: '廣告：廣告招募中' })
+    expect(ad).toContainElement(screen.getByRole('link', { name: '洽談合作' }))
+    expect(screen.getByRole('status', { name: '' })).toHaveTextContent(`?dream=${dreams[2].id}`)
+    fireEvent.keyDown(window, { key: 'ArrowDown' })
+    expect(screen.getByRole('status', { name: '' })).toHaveTextContent(`?dream=${dreams[3].id}`)
+  })
+
   it('opens at the dream in the address', async () => {
     openFeed(`?dream=${dreams[2].id}`)
     const list = await pager('甲')
