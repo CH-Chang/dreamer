@@ -14,6 +14,10 @@ test('shows one labelled ad among the dreams, and none on the page of a person',
   await expect(tile).toHaveAttribute('href', contact)
   await tile.scrollIntoViewIfNeeded()
   await expect(tile).toBeVisible()
+  // Words of a tile that is still rising are too faint to read.
+  await expect
+    .poll(() => page.locator('.tile[data-up]').evaluateAll((tiles) => tiles.every((tile) => getComputedStyle(tile).opacity === '1')))
+    .toBe(true)
   await expectAccessible(page)
   await expectNoHorizontalOverflow(page)
 
