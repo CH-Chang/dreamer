@@ -63,6 +63,7 @@ async function mockAndroidBridge(page: Page, options: BridgeOptions) {
       PluginHeaders: [
         { name: 'SystemBars', methods: [{ name: 'setStyle', rtype: 'promise' }] },
         { name: 'Appearance', methods: [{ name: 'choose', rtype: 'promise' }] },
+        { name: 'DeviceSession', methods: ['read', 'save', 'clear', 'sign'].map((name) => ({ name, rtype: 'promise' })) },
         {
           name: 'App',
           methods: [
@@ -107,6 +108,7 @@ async function mockAndroidBridge(page: Page, options: BridgeOptions) {
           return
         }
         if (plugin === 'App' && method === 'getInfo') return { version, build: '1', id: 'app.dreamer.journal', name: '夢貘' }
+        if (plugin === 'DeviceSession') return method === 'save' ? { isShared: false } : {}
         if (plugin === 'Speech' && method === 'isAvailable') return { available: false }
         if (plugin === 'Speech' && method === 'checkPermissions') return { microphone: 'prompt' }
         if (plugin === 'AppUpdater' && method === 'download') {
