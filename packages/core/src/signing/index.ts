@@ -17,10 +17,12 @@ const fromHex = (hex: string) => Uint8Array.from(hex.match(/../g) ?? [], (pair) 
 export const sha256Hex = async (data: string | Uint8Array<ArrayBuffer>) =>
   toHex(await crypto.subtle.digest('SHA-256', typeof data === 'string' ? encoder.encode(data) : data))
 
-async function canonicalize({ method, path, date, nonce, body }: SignableRequest) {
+export async function requestText({ method, path, date, nonce, body }: SignableRequest) {
   const digest = await sha256Hex(body)
-  return encoder.encode(['DREAMER-HMAC-SHA256', method, path, date, nonce, digest].join('\n'))
+  return ['DREAMER-HMAC-SHA256', method, path, date, nonce, digest].join('\n')
 }
+
+const canonicalize = async (request: SignableRequest) => encoder.encode(await requestText(request))
 
 export const importSigningKey = (secret: string): Promise<CryptoKey> =>
   crypto.subtle.importKey('raw', encoder.encode(secret), algorithm, false, ['sign', 'verify'])

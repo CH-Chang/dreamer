@@ -1,6 +1,8 @@
+import type { User } from '@dreamer/core'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createFakeIndexedDb } from '../../test/fake-indexed-db'
 
+const ann = { id: 'ann' } as User
 const issued = { signingKey: btoa('k'.repeat(32)) }
 
 const openTab = async () => {
@@ -19,7 +21,7 @@ describe('session credentials', () => {
   afterEach(() => vi.unstubAllGlobals())
 
   it('opens the storage again after a failure', async () => {
-    await (await openTab()).save('ann', issued)
+    await (await openTab()).save(ann, issued)
     const restored = await openTab()
     storage.failNextOpen()
     expect(await restored.read()).toMatchObject({ userId: 'ann' })
@@ -39,7 +41,7 @@ describe('session credentials', () => {
     ['makes way for another version', (database: Record<string, any>) => database.onversionchange()],
   ])('reads on when the connection %s', async (_, interrupt) => {
     const tab = await openTab()
-    await tab.save('ann', issued)
+    await tab.save(ann, issued)
     interrupt(storage.databases[0])
     expect(await tab.read()).toMatchObject({ userId: 'ann' })
     expect(storage.databases).toHaveLength(2)
@@ -48,7 +50,7 @@ describe('session credentials', () => {
   it('keeps the session of the open page when storage is blocked', async () => {
     vi.stubGlobal('indexedDB', undefined)
     const tab = await openTab()
-    await tab.save('ann', issued)
+    await tab.save(ann, issued)
     expect(await tab.read()).toMatchObject({ userId: 'ann' })
     await tab.clear()
     expect(await tab.read()).toBeNull()
@@ -56,7 +58,7 @@ describe('session credentials', () => {
 
   it('notices a sign-out in another tab', async () => {
     const tab = await openTab()
-    await tab.save('ann', issued)
+    await tab.save(ann, issued)
     await (await openTab()).clear()
     expect(await tab.read()).toBeNull()
   })

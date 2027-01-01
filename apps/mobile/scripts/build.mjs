@@ -4,7 +4,7 @@ import { join, resolve } from 'node:path'
 
 const app = resolve(import.meta.dirname, '..')
 const root = resolve(app, '../..')
-const [task] = process.argv.slice(2)
+const tasks = process.argv.slice(2).join(' ')
 
 if (existsSync(join(app, '.env'))) process.loadEnvFile(join(app, '.env'))
 
@@ -24,7 +24,8 @@ function run(command, cwd) {
 
 run('npm run build -w @dreamer/web', root)
 run('npx cap sync android', app)
-if (task) {
+if (tasks) {
   const gradle = process.platform === 'win32' ? 'gradlew.bat' : 'sh ./gradlew'
-  run(`${gradle} ${task} --no-daemon --console=plain`, join(app, 'android'))
+  const server = process.env.VITE_API_BASE_URL
+  run(`${gradle} ${tasks} -Pdreamer.server=${server} --no-daemon --console=plain`, resolve(app, '../android'))
 }

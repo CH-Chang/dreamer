@@ -23,6 +23,8 @@ import { SettingsSection } from './SettingsSection'
 const ConnectionPanel = lazy(() => import('../connection/ConnectionPanel'))
 const AppUpdateSetting = isAndroid ? lazy(() => import('./AppUpdateSetting').then((page) => ({ default: page.AppUpdateSetting }))) : null
 
+const InterfaceSetting = isAndroid ? lazy(() => import('./InterfaceSetting').then((page) => ({ default: page.InterfaceSetting }))) : null
+
 const SafeKey = () => <Plate picture={{ kind: 'key', lit: useSecurity().data?.twoStep }} />
 
 export default function SettingsPage() {
@@ -61,6 +63,11 @@ export default function SettingsPage() {
                 {isStandalone && (
                   <Suspense>
                     <ConnectionPanel />
+                  </Suspense>
+                )}
+                {InterfaceSetting && (
+                  <Suspense>
+                    <InterfaceSetting />
                   </Suspense>
                 )}
                 {AppUpdateSetting && (

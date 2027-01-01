@@ -18,7 +18,7 @@ env:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 45
     outputs:
       signed: ${{ steps.apk.outputs.signed }}
     steps:
@@ -27,7 +27,7 @@ jobs:
       - uses: ./.github/actions/android
       - id: apk
         run: |
-          outputs=apps/mobile/android/app/build/outputs/apk
+          outputs=apps/android/app/build/outputs/apk
           if [ -n "$KEYSTORE_BASE64" ]; then
             export ANDROID_KEYSTORE_PATH="$RUNNER_TEMP/release.p12"
             printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$ANDROID_KEYSTORE_PATH"

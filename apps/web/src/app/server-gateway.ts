@@ -9,6 +9,7 @@ import {
 } from '@dreamer/core'
 import { bindNonce, signRequest } from '@dreamer/core/signing'
 import type { PasskeyAnswer, PasskeyRequest } from '../platform/passkeys'
+import { deviceSession } from '../platform/native/device-session'
 import { sessionCredentials, type Credentials, type IssuedCredentials } from '../platform/session-credentials'
 import { isDomainError, RequestError, SecondStepError } from '../shared/errors'
 import { useConnection } from '../stores/connection'
@@ -72,8 +73,8 @@ async function readCredentials() {
   return credentials && (credentials.server ?? '') !== serverUrl() ? null : credentials
 }
 
-const saveCredentials = (userId: string, issued: IssuedCredentials) =>
-  sessionCredentials.save(userId, { ...issued, server: serverUrl() })
+const saveCredentials = (user: User, issued: IssuedCredentials) =>
+  sessionCredentials.save(user, { ...issued, server: serverUrl() })
 
 async function request(path: string, init: RequestInit = {}): Promise<Response> {
   const response = await fetch(apiUrl(path), init).catch((error) => {
@@ -101,13 +102,14 @@ async function signatureHeaders({ signingKey, token }: Credentials, path: string
   const date = new Date(Date.now() + clockOffset).toISOString()
   const nonce = crypto.randomUUID()
   const { pathname, search } = apiUrl(path)
-  const signature = await signRequest(signingKey, {
+  const signed = {
     method,
     path: pathname + search,
     date,
     nonce,
     body: new TextEncoder().encode(body),
-  })
+  }
+  const signature = await (signingKey ? signRequest(signingKey, signed) : deviceSession.sign(signed))
   return {
     'X-Date': date,
     'X-Nonce': nonce,
@@ -208,7 +210,7 @@ const post = (path: string, input: object, init: RequestInit = {}) =>
 async function openServerSession(path: string, input: object): Promise<User> {
   const response = await post(path, { ...input, bearer: usesBearer() })
   const { user, ...credentials }: { user: User } & IssuedCredentials = await response.json()
-  await saveCredentials(user.id, credentials)
+  await saveCredentials(user, credentials)
   return user
 }
 
@@ -235,7 +237,7 @@ export async function restoreServerSession() {
   if (!user) return useSession.getState().expired ? undefined : close(true)
   if (Date.now() - credentials.issuedAt > renewAfter) {
     await callServer<IssuedCredentials>('session/renew', [])
-      .then((renewed) => saveCredentials(user.id, renewed))
+      .then((renewed) => saveCredentials(user, renewed))
       .catch(() => undefined)
   }
   if (useSession.getState().status === 'restoring') open(user)

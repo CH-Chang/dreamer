@@ -1,14 +1,13 @@
 # 手機 App
 
-`apps/mobile` 以 Capacitor 9 把 `apps/web` 的建置結果包成 App。網頁與 App 共用同一份程式，只有 `apps/web/src/platform/native` 會使用 Capacitor 外掛。
+`apps/mobile` 以 Capacitor 9 把 `apps/web` 的建置結果包成 App 裡的網頁版。Android 的 App 由 `apps/android` 產生，見[原生 Android App](android.md)。網頁與 App 共用同一份程式，只有 `apps/web/src/platform/native` 會使用 Capacitor 外掛。
 
 ## 上架前必須決定
 
 `capacitor.config.ts` 的 `appId` 目前是暫定的 `app.dreamer.journal`。第一次上架後就不能再更改。要改名時，以下位置需一致：
 
 - `capacitor.config.ts` 的 `appId`
-- `android/app/build.gradle` 的 `namespace` 與 `applicationId`
-- `android/app/src/main/java` 的套件路徑
+- `apps/android/app/build.gradle.kts` 的 `applicationId`
 - Google Cloud 的 Android 用戶端
 
 ## 連線方式
@@ -17,7 +16,7 @@
 
 ## 建置
 
-需要 Node 24、JDK 21，以及含 `platforms;android-37.0` 的 Android SDK。以 `JAVA_HOME` 與 `ANDROID_HOME` 指定位置，把 `apps/mobile/.env.example` 複製成 `.env` 並填寫：
+需要 Node 24、JDK 21，以及含 `platforms;android-37.1` 的 Android SDK。以 `JAVA_HOME` 與 `ANDROID_HOME` 指定位置，把 `apps/mobile/.env.example` 複製成 `.env` 並填寫：
 
 | 變數 | 內容 |
 |---|---|
@@ -27,10 +26,12 @@
 | `VITE_GOOGLE_IOS_CLIENT_ID` | iOS 用戶端 ID，只有 iOS 需要 |
 
 ```bash
-npm run sync -w @dreamer/mobile     # 建置網頁並同步到 Android 專案
+npm run sync -w @dreamer/mobile     # 建置網頁並同步到 apps/android
 npm run apk -w @dreamer/mobile      # 另外產生 debug APK
 npm run bundle -w @dreamer/mobile   # 另外產生上架用的 AAB
 ```
+
+產出的檔案在 `apps/android/app/build/outputs`。
 
 這些值會放進 App，任何人都能讀到，因此不可填入密鑰。
 
@@ -98,7 +99,7 @@ iOS 需要另寫 Swift 版的 `SpeechPlugin`，並在 `Info.plist` 加入 `NSMic
 
 ## 防止螢幕截圖
 
-`ScreenshotsPlugin` 以 `FLAG_SECURE` 阻擋截圖、錄影與螢幕分享，並隱藏最近使用的應用程式中的預覽。預設關閉，設定存在手機上，`MainActivity` 在載入頁面前套用。
+`ScreenshotsPlugin` 以 `FLAG_SECURE` 阻擋截圖、錄影與螢幕分享，並隱藏最近使用的應用程式中的預覽。預設關閉，設定存在手機上，`WebActivity` 在載入頁面前套用。
 
 顯示只能看一次的照片時，以 `cover()` 暫時阻擋，不受設定影響，也不更改設定；`uncover()` 恢復為設定的狀態。重新載入頁面或重新建立畫面時自動恢復。
 

@@ -1,5 +1,7 @@
+import type { User } from '@dreamer/core'
 import { importSigningKey } from '@dreamer/core/signing'
 import { deleteRecord, readRecord, writeRecord } from './device-records'
+import { deviceSession } from './native/device-session'
 
 export interface IssuedCredentials {
   server?: string
@@ -10,7 +12,8 @@ export interface IssuedCredentials {
 export interface Credentials {
   userId: string
   server?: string
-  signingKey: CryptoKey
+  // Absent when the device keeps the key and signs.
+  signingKey?: CryptoKey
   token?: string
   issuedAt: number
 }
@@ -24,19 +27,31 @@ export const sessionCredentials = {
   // Where the browser blocks IndexedDB the session lasts until the page closes.
   async read(): Promise<Credentials | null | undefined> {
     try {
-      inMemory = (await readRecord<Credentials>(RECORD)) ?? null
+      const shared = await deviceSession.read()
+      const own = await readRecord<Credentials>(RECORD).catch((error) => {
+        if (!shared) throw error
+      })
+      // A record of its own is for another server, or from before the session was shared.
+      inMemory = (shared && (!own || own.server === shared.server) ? shared : own) ?? null
     } catch {}
     return inMemory
   },
 
-  async save(userId: string, { server, signingKey, token }: IssuedCredentials) {
-    const credentials = { userId, server, signingKey: await importSigningKey(signingKey), token, issuedAt: Date.now() }
+  async save(user: User, issued: IssuedCredentials) {
+    if (await deviceSession.save(user, issued)) {
+      await deleteRecord(RECORD).catch(() => undefined)
+      return
+    }
+    const { server, signingKey, token } = issued
+    const credentials = { userId: user.id, server, signingKey: await importSigningKey(signingKey), token, issuedAt: Date.now() }
     inMemory = credentials
     await writeRecord(RECORD, credentials).catch(() => undefined)
   },
 
   async clear() {
+    const isShared = inMemory && !inMemory.signingKey
     inMemory = null
+    if (isShared) await deviceSession.clear()
     await deleteRecord(RECORD).catch(() => undefined)
   },
 }

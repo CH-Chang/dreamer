@@ -9,7 +9,8 @@
 | `packages/storage/src` | `memory`、`sql` 的 D1 與 SQLite、`google-sheets` |
 | `apps/api` | Hono API，`worker.ts` 與 `node.ts` 共用 `app.ts` |
 | `apps/web` | 網頁，也是 App 的畫面 |
-| `apps/mobile` | 以 Capacitor 包裝的 Android App，見[手機 App](mobile.md) |
+| `apps/android` | Android App 與它的原生版，見[原生 Android App](android.md) |
+| `apps/mobile` | App 裡的網頁版，以 Capacitor 包裝，見[手機 App](mobile.md) |
 
 畫面只呼叫 `Gateway`。伺服器模式由 API 執行 usecase；Google Drive 模式沒有伺服器，由瀏覽器直接執行同一份 usecase。每個 usecase 的第一個參數是目前使用者的 `id`，未登入時為 `null`，權限一律在 usecase 判斷。
 

@@ -61,6 +61,7 @@ jobs:
         with:
           filters: |
             android:
+              - apps/android/**
               - apps/mobile/**
               - apps/web/src/platform/native/**
               - .github/actions/android/**
@@ -69,12 +70,12 @@ jobs:
     needs: [check, changes]
     if: needs.changes.outputs.android == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
       - uses: ./.github/actions/android
-      - run: node apps/mobile/scripts/build.mjs assembleRelease
+      - run: node apps/mobile/scripts/build.mjs unitTests assembleRelease
         env:
           VITE_API_BASE_URL: https://dreamer.invalid
           VITE_SITE_URL: https://dreamer.invalid

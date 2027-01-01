@@ -10,6 +10,8 @@ runs:
         cache: gradle
         cache-dependency-path: |
           apps/mobile/android/**/*.gradle
-          apps/mobile/android/gradle/wrapper/gradle-wrapper.properties
-    - run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0" > /dev/null
+          apps/android/**/*.gradle.kts
+          apps/android/gradle/libs.versions.toml
+          apps/android/gradle/wrapper/gradle-wrapper.properties
+    - run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.1" > /dev/null
       shell: bash -e {0}
