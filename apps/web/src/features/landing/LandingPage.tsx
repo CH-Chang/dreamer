@@ -1,5 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { Link } from 'react-router-dom'
+import { isNative } from '../../platform/native'
+import { androidAppUrl } from '../../shared/android-app'
 import { Plate, sceneBus } from '../../shared/engraving'
 import { DreamLink } from '../../shared/ui/motion'
 import { useCapabilities } from '../../stores/connection'
@@ -43,6 +45,11 @@ export default function LandingPage() {
       <nav aria-label="說明" className="landing-fine">
         <Link to="/privacy">隱私權聲明</Link>
         <Link to="/terms">服務條款</Link>
+        {!isNative && (
+          <a href={androidAppUrl} target="_blank" rel="noopener noreferrer">
+            下載 Android App
+          </a>
+        )}
       </nav>
     </main>
   )

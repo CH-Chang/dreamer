@@ -1,9 +1,10 @@
 import { lazy, Suspense } from 'react'
 import { isAndroid, isNative } from '../../platform/native'
 import { isStandalone } from '../../platform/runtime'
+import { androidAppUrl } from '../../shared/android-app'
 import { Plate } from '../../shared/engraving'
 import { PageHead } from '../../shared/ui/PageHead'
-import { Rows } from '../../shared/ui/Row'
+import { Row, Rows } from '../../shared/ui/Row'
 import { useCapabilities, useConnection } from '../../stores/connection'
 import { useSession } from '../../stores/session'
 import { MatchSettings } from '../matching/MatchSettings'
@@ -67,6 +68,7 @@ export default function SettingsPage() {
                     <AppUpdateSetting />
                   </Suspense>
                 )}
+                {!isNative && <Row icon="phone" label="下載 Android App" hint="從 GitHub 下載 APK" href={androidAppUrl} />}
                 <DataDownload />
                 {handles ? <AccountDeletion handle={user.handle} /> : <DriveDeletion />}
               </Rows>

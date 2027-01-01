@@ -53,7 +53,8 @@
 
   .landing-fine {
     display: flex;
-    gap: 24px;
+    flex-wrap: wrap;
+    gap: 0 24px;
     margin-top: auto;
     font-size: var(--text-small);
     color: var(--color-fore-dim);

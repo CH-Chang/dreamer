@@ -2,6 +2,7 @@ import { DomainError } from '@dreamer/core'
 import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { androidAppUrl } from '../../../shared/android-app'
 import { reportSlowDrawing } from '../../../shared/ui/motion/calm'
 import { NoticeError } from '../../../shared/errors'
 import { useAiGuide } from '../../../stores/ai-guide'
@@ -58,6 +59,11 @@ describe('settings', () => {
     await userEvent.click(screen.getByRole('radio', { name: '私人' }))
     await waitFor(async () => expect((await gateway().users.profile())?.default_visibility).toBe('private'))
     expect(screen.getByRole('radio', { name: '私人' })).toBeChecked()
+  })
+
+  it('links to the Android app', () => {
+    renderAt('/', <SettingsPage />)
+    expect(screen.getByRole('link', { name: /^下載 Android App/ })).toHaveAttribute('href', androidAppUrl)
   })
 
   it('changes the theme at once', async () => {

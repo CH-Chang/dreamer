@@ -8,6 +8,7 @@ interface RowProps {
   hint?: ReactNode
   value?: ReactNode
   to?: string
+  href?: string
   onClick?: () => void
   tone?: 'warn'
   end?: ReactNode
@@ -23,7 +24,7 @@ export const Rows = ({ label, children }: { label?: string; children: ReactNode 
   </ul>
 )
 
-export function Row({ icon, label, hint, value, to, onClick, tone, end, busy, disabled, ...aria }: RowProps) {
+export function Row({ icon, label, hint, value, to, href, onClick, tone, end, busy, disabled, ...aria }: RowProps) {
   const content = (
     <>
       {icon && <Icon name={icon} />}
@@ -43,7 +44,7 @@ export function Row({ icon, label, hint, value, to, onClick, tone, end, busy, di
         </>
       )}
       {end}
-      {(to || onClick) && !end && <Icon name={aria['aria-expanded'] ? 'down' : 'next'} />}
+      {(to || href || onClick) && !end && <Icon name={aria['aria-expanded'] ? 'down' : 'next'} />}
     </>
   )
 
@@ -53,6 +54,10 @@ export function Row({ icon, label, hint, value, to, onClick, tone, end, busy, di
         <Link to={to} className="row" data-tone={tone}>
           {content}
         </Link>
+      ) : href ? (
+        <a href={href} target="_blank" rel="noopener noreferrer" className="row" data-tone={tone}>
+          {content}
+        </a>
       ) : onClick ? (
         <button
           {...aria}
