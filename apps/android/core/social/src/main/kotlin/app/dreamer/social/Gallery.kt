@@ -28,6 +28,7 @@ import app.dreamer.ui.DreamPulse
 import app.dreamer.ui.LoadError
 import app.dreamer.ui.LocalNavigator
 import app.dreamer.ui.Place
+import app.dreamer.ui.PullToRefresh
 
 private val filters = listOf(
     null to "全部",
@@ -61,28 +62,30 @@ fun Gallery(
     val tiles = remember(listing.dreams, kind, shelf) { listing.dreams.tiles(shelf, kind) }
     val isWaiting = tiles.isEmpty() && !listing.isEnded && listing.notice == null
     LaunchedEffect(isWaiting, listing.needsMore) { if (isWaiting && listing.needsMore) viewModel.loadMore() }
-    TileWall(
-        tiles = tiles.takeUnless { isWaiting },
-        onOpen = { navigator.go(Place.Feed(it.id, shelf, kind)) },
-        header = {
-            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                header()
-                KindChips(kind, filters) { kind = it }
-            }
-        },
-        footer = {
-            val notice = listing.notice
-            Box(Modifier.fillMaxWidth().heightIn(min = 60.dp), Alignment.Center) {
-                when {
-                    notice != null -> LoadError(notice, viewModel::loadMore)
-                    listing.isLoading -> DreamPulse("墨正在浮上來")
-                    listing.isEnded && tiles.isEmpty() -> empty()
-                    listing.isEnded -> Dim("今晚的夢到這裡")
+    PullToRefresh({ viewModel.refresh() }) {
+        TileWall(
+            tiles = tiles.takeUnless { isWaiting },
+            onOpen = { navigator.go(Place.Feed(it.id, shelf, kind)) },
+            header = {
+                Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                    header()
+                    KindChips(kind, filters) { kind = it }
                 }
-            }
-        },
-        onNearEnd = { if (listing.needsMore) viewModel.loadMore() },
-    )
+            },
+            footer = {
+                val notice = listing.notice
+                Box(Modifier.fillMaxWidth().heightIn(min = 60.dp), Alignment.Center) {
+                    when {
+                        notice != null -> LoadError(notice, viewModel::loadMore)
+                        listing.isLoading -> DreamPulse("墨正在浮上來")
+                        listing.isEnded && tiles.isEmpty() -> empty()
+                        listing.isEnded -> Dim("今晚的夢到這裡")
+                    }
+                }
+            },
+            onNearEnd = { if (listing.needsMore) viewModel.loadMore() },
+        )
+    }
 }
 
 @Composable

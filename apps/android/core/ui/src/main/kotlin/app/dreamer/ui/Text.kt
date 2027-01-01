@@ -5,6 +5,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorProducer
 import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -40,6 +41,16 @@ fun Text(
     val shown = color.takeOrElse { LocalContentColor.current }
     BasicText(text, modifier, style.merge(textAlign = align), maxLines = maxLines, overflow = TextOverflow.Ellipsis, color = { shown })
 }
+
+@Composable
+fun Text(
+    text: String,
+    color: ColorProducer,
+    modifier: Modifier = Modifier,
+    style: TextStyle = Type.body,
+    align: TextAlign = TextAlign.Unspecified,
+    maxLines: Int = Int.MAX_VALUE,
+) = BasicText(text, modifier, style.merge(textAlign = align), maxLines = maxLines, overflow = TextOverflow.Ellipsis, color = color)
 
 @Composable
 fun Dim(text: String, modifier: Modifier = Modifier, align: TextAlign = TextAlign.Unspecified, maxLines: Int = Int.MAX_VALUE) =

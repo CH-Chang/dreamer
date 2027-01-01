@@ -1,13 +1,7 @@
 package app.dreamer.ui
 
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -18,23 +12,26 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathOperation
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
-import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -52,7 +49,8 @@ fun <T> ChoiceGroup(
 ) = Column(modifier.alpha(if (isEnabled) 1f else DISABLED)) {
     val palette = LocalPalette.current
     val index = choices.indexOfFirst { it.value == value }
-    val place = animateFloatAsState(index.toFloat(), tween(500, easing = Tide), label = "segment")
+    val place = animateFloatAsState(index.toFloat(), landing(), label = "segment")
+    val feel = rememberFeel()
     if (label != null) Dim(label)
     Row(
         Modifier.fillMaxWidth().drawBehind {
@@ -67,17 +65,20 @@ fun <T> ChoiceGroup(
         },
     ) {
         for (choice in choices) {
-            val color by animateColorAsState(if (choice.value == value) palette.accent else palette.dim, tween(180), label = "choice")
-            val source = remember { MutableInteractionSource() }
+            val isChosen = choice.value == value
+            val color = tinted(if (isChosen) palette.accent else palette.dim)
             Box(
                 modifier = Modifier
                     .weight(1f)
                     .clip(Corner)
-                    .selectable(choice.value == value, source, InkTouch, isEnabled, Role.RadioButton) { onChange(choice.value) }
+                    .selectable(isChosen, isEnabled, Role.RadioButton) {
+                        if (!isChosen) feel(Feel.Step)
+                        onChange(choice.value)
+                    }
                     .heightIn(min = 44.dp)
                     .padding(horizontal = 8.dp),
                 contentAlignment = Alignment.Center,
-            ) { Text(choice.label, color = color, align = TextAlign.Center) }
+            ) { Text(choice.label, color, align = TextAlign.Center) }
         }
     }
     choices.getOrNull(index)?.hint?.let { Dim(it, Modifier.padding(top = 6.dp)) }
@@ -86,28 +87,29 @@ fun <T> ChoiceGroup(
 @Composable
 fun Tick(isChecked: Boolean, isRound: Boolean = false) {
     val palette = LocalPalette.current
-    val fill by animateFloatAsState(if (isChecked) 1f else 0f, tween(240, easing = Tide), label = "tick")
-    val shape = if (isRound) CircleShape else RoundedCornerShape(5.dp)
-    Box(Modifier.size(20.dp).border(1.dp, if (isChecked) palette.accent else palette.faint, shape), Alignment.Center) {
-        Box(
-            Modifier
-                .size(if (isRound) 12.dp else 20.dp)
-                .graphicsLayer {
-                    alpha = fill
-                    scaleX = 0.3f + 0.7f * fill
-                    scaleY = 0.3f + 0.7f * fill
-                }
-                .background(palette.accent, shape),
-        )
-        if (!isRound) Canvas(Modifier.size(20.dp)) {
+    val fill = animateFloatAsState(if (isChecked) 1f else 0f, popping(), label = "tick")
+    Box(
+        Modifier.size(20.dp).drawWithCache {
+            val ring = Stroke(1.dp.toPx())
+            val line = engravedLine(2.dp.toPx())
+            val half = ring.width / 2
+            val corner = CornerRadius(if (isRound) size.width / 2 else 5.dp.toPx())
+            val inner = Size(size.width - ring.width, size.height - ring.width)
             val mark = Path().apply {
                 moveTo(size.width * 0.27f, size.height * 0.5f)
                 lineTo(size.width * 0.44f, size.height * 0.68f)
                 lineTo(size.width * 0.74f, size.height * 0.3f)
             }
-            clipRect(right = size.width * fill) { drawPath(mark, palette.onAccent, style = engravedLine(2.dp.toPx())) }
-        }
-    }
+            onDrawBehind {
+                val shown = fill.value.coerceIn(0f, 1f)
+                val grown = 0.3f + 0.7f * fill.value
+                if (isRound) drawCircle(palette.accent, 6.dp.toPx() * grown, alpha = shown)
+                else scale(grown) { drawRoundRect(palette.accent, cornerRadius = corner, alpha = shown) }
+                drawRoundRect(lerp(palette.faint, palette.accent, shown), Offset(half, half), inner, corner, ring)
+                if (!isRound) clipRect(right = size.width * shown) { drawPath(mark, palette.onAccent, style = line) }
+            }
+        },
+    )
 }
 
 @Composable
@@ -119,11 +121,13 @@ fun TickRow(
     isEnabled: Boolean = true,
     content: @Composable () -> Unit,
 ) {
-    val source = remember { MutableInteractionSource() }
-    val touch = if (isRound) {
-        Modifier.selectable(isChecked, source, InkTouch, isEnabled, Role.RadioButton) { onChange(true) }
-    } else {
-        Modifier.toggleable(isChecked, source, InkTouch, isEnabled, Role.Checkbox, onChange)
+    val feel = rememberFeel()
+    val touch = if (isRound) Modifier.selectable(isChecked, isEnabled, Role.RadioButton) {
+        if (!isChecked) feel(Feel.Step)
+        onChange(true)
+    } else Modifier.toggleable(isChecked, isEnabled, Role.Checkbox) {
+        feel(if (it) Feel.On else Feel.Off)
+        onChange(it)
     }
     Row(
         modifier = modifier.fillMaxWidth().clip(Corner).then(touch).heightIn(min = 44.dp).alpha(if (isEnabled) 1f else DISABLED),
@@ -135,25 +139,40 @@ fun TickRow(
     }
 }
 
+internal class MoonDisc {
+    private val disc = Path()
+    private val shade = Path()
+    private val dark = Path()
+
+    fun DrawScope.drawMoon(center: Offset, radius: Float, fill: Float, light: Color, ground: Color) {
+        disc.rewind()
+        disc.addOval(Rect(center, radius))
+        shade.rewind()
+        shade.addOval(Rect(center + Offset(radius * (0.5f + 2 * fill), -radius * 0.12f), radius))
+        dark.op(disc, shade, PathOperation.Intersect)
+        drawPath(disc, light)
+        drawPath(dark, ground)
+    }
+}
+
 @Composable
 fun Switch(isOn: Boolean) {
     val palette = LocalPalette.current
-    val shift = animateDpAsState(if (isOn) 16.dp else 0.dp, tween(600, easing = Tide), label = "switch")
-    val fill = animateFloatAsState(if (isOn) 1f else 0f, tween(600, easing = Tide), label = "switch")
-    val shape = RoundedCornerShape(12.dp)
-    Canvas(
-        Modifier
-            .size(40.dp, 24.dp)
-            .background(palette.accent.copy(alpha = if (isOn) 0.1f else 0f), shape)
-            .border(1.dp, if (isOn) palette.accent else palette.edge, shape),
-    ) {
-        val radius = 8.dp.toPx()
-        val center = Offset(12.dp.toPx() + shift.value.toPx(), size.height / 2)
-        val disc = Path().apply { addOval(Rect(center, radius)) }
-        drawPath(disc, if (isOn) palette.leaf else palette.edge)
-        val shade = Path().apply {
-            addOval(Rect(center + Offset(radius * (0.5f + 2 * fill.value), -radius * 0.12f), radius))
-        }
-        drawPath(Path.combine(PathOperation.Intersect, disc, shade), palette.ground)
+    val fill = animateFloatAsState(if (isOn) 1f else 0f, landing(), label = "switch")
+    val moon = remember { MoonDisc() }
+    Canvas(Modifier.size(40.dp, 24.dp)) {
+        val shown = fill.value.coerceIn(0f, 1f)
+        val line = 1.dp.toPx()
+        val corner = CornerRadius(12.dp.toPx())
+        drawRoundRect(palette.accent, cornerRadius = corner, alpha = 0.1f * shown)
+        drawRoundRect(
+            color = lerp(palette.edge, palette.accent, shown),
+            topLeft = Offset(line / 2, line / 2),
+            size = Size(size.width - line, size.height - line),
+            cornerRadius = corner,
+            style = Stroke(line),
+        )
+        val center = Offset(12.dp.toPx() + 16.dp.toPx() * fill.value, size.height / 2)
+        with(moon) { drawMoon(center, 8.dp.toPx(), fill.value, lerp(palette.edge, palette.leaf, shown), palette.ground) }
     }
 }

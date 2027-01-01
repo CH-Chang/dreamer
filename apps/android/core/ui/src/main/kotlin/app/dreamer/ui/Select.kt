@@ -7,8 +7,9 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -33,7 +34,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
@@ -66,11 +69,12 @@ fun Menu(isOpen: Boolean, onClose: () -> Unit, modifier: Modifier = Modifier, is
     if (!presence.currentState && !presence.targetState) return
     val palette = LocalPalette.current
     val gap = with(LocalDensity.current) { 6.dp.roundToPx() }
+    val root = TransformOrigin(if (isEnd) 1f else 0f, 0f)
     Popup(remember(gap, isEnd) { Beside(gap, isEnd) }, onClose, PopupProperties(focusable = true)) {
         AnimatedVisibility(
             visibleState = presence,
-            enter = fadeIn(tween(250, easing = Swift)) + slideInVertically(tween(250, easing = Swift)) { -gap },
-            exit = fadeOut(tween(120)) + slideOutVertically(tween(120)) { -gap },
+            enter = fadeIn(tween(Beat.SHORT)) + scaleIn(tween(Beat.MEDIUM, easing = Swift), 0.92f, root) + slideInVertically(tween(Beat.MEDIUM, easing = Swift)) { -gap },
+            exit = fadeOut(tween(Beat.QUICK)) + scaleOut(tween(Beat.QUICK), 0.96f, root),
         ) {
             Column(
                 modifier = modifier
@@ -131,7 +135,7 @@ fun <T> Select(
 ) {
     var isOpen by remember { mutableStateOf(false) }
     var width by remember { mutableIntStateOf(0) }
-    val turn = animateFloatAsState(if (isOpen) -1f else 1f, tween(300, easing = Tide), label = "select")
+    val turn = animateFloatAsState(if (isOpen) -1f else 1f, landing(), label = "select")
     val shown = options.firstOrNull { it.value == value }?.label.orEmpty()
     Column(modifier) {
         if (label != null) Dim(label, Modifier.padding(bottom = 4.dp))
@@ -140,6 +144,7 @@ fun <T> Select(
                 modifier = Modifier
                     .fillMaxWidth()
                     .underlined(isOpen)
+                    .clip(Corner)
                     .clickable(isEnabled, role = Role.DropdownList) { isOpen = true }
                     .semantics { if (name != null) contentDescription = "$name，$shown" }
                     .heightIn(min = 44.dp)
@@ -147,7 +152,7 @@ fun <T> Select(
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                AnimatedContent(shown, Modifier.weight(1f), { fadeIn(tween(280)) togetherWith fadeOut(tween(120)) }, label = "select") {
+                AnimatedContent(shown, Modifier.weight(1f), { fadeIn(tween(Beat.MEDIUM)) togetherWith fadeOut(tween(Beat.QUICK)) }, label = "select") {
                     Text(it, maxLines = 1)
                 }
                 Icon(Glyph.Down, Modifier.graphicsLayer { scaleY = turn.value }, color = LocalPalette.current.accent)

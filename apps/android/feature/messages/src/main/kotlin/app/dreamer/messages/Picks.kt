@@ -26,6 +26,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import app.dreamer.ui.Beat
 import app.dreamer.ui.Corner
 import app.dreamer.ui.Dim
 import app.dreamer.ui.Glyph
@@ -35,6 +36,7 @@ import app.dreamer.ui.Text
 import app.dreamer.ui.Tide
 import app.dreamer.ui.Type
 import app.dreamer.ui.ink
+import app.dreamer.ui.popping
 
 private const val COLUMNS = 4
 private val pickStyle = Type.body.copy(fontSize = 14.sp, lineHeight = 21.sp)
@@ -75,9 +77,9 @@ internal fun <T> Picks(
 @Composable
 private fun PickChip(pick: Pick<*>, isPicked: Boolean, isEnabled: Boolean, modifier: Modifier, onClick: () -> Unit) {
     val palette = LocalPalette.current
-    val color by animateColorAsState(if (isPicked) palette.accentBright else palette.dim, tween(180), label = "pick")
-    val ground by animateColorAsState(if (isPicked) palette.glow else palette.glow.copy(alpha = 0f), tween(320, easing = Tide), label = "pick")
-    val growth = animateFloatAsState(if (isPicked) 1.12f else 1f, tween(280, easing = Tide), label = "pick")
+    val color by animateColorAsState(if (isPicked) palette.accentBright else palette.dim, tween(Beat.SHORT), label = "pick")
+    val ground by animateColorAsState(if (isPicked) palette.glow else palette.glow.copy(alpha = 0f), tween(Beat.MEDIUM, easing = Tide), label = "pick")
+    val growth = animateFloatAsState(if (isPicked) 1.12f else 1f, popping(), label = "pick")
     Column(
         modifier = modifier
             .ink(isEnabled = isEnabled, onClick = onClick)

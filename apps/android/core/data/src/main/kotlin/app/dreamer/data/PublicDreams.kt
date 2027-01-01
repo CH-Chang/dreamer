@@ -72,6 +72,15 @@ class PublicDreams @Inject internal constructor(private val api: Api) {
         }
     }
 
+    suspend fun refresh(shelf: Shelf) = when (val result = attempt { page(shelf, null) }) {
+        is Loaded.Ready -> {
+            val (items, cursor) = result.value
+            put(shelf, Listing(items.distinctBy(Dream::id), cursor, isEnded = cursor == null))
+        }
+        is Loaded.Failed -> put(shelf, now(shelf).copy(notice = result.notice))
+        Loaded.Waiting -> Unit
+    }
+
     fun reset(shelf: Shelf) = listings.update { it - shelf }
 
     fun clear() = listings.update { emptyMap() }

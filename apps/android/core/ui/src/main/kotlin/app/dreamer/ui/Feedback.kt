@@ -3,11 +3,11 @@ package app.dreamer.ui
 import androidx.compose.animation.core.EaseInOut
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.StartOffset
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.core.StartOffset
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -24,12 +24,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -73,15 +74,15 @@ fun Waiting(modifier: Modifier = Modifier) = Box(modifier.fillMaxSize().semantic
 @Composable
 fun Skeleton(modifier: Modifier = Modifier) {
     val palette = LocalPalette.current
-    val isCalm = LocalCalm.current
+    val ground = modifier.clip(Corner).background(palette.lifted.copy(alpha = 0.6f))
+    if (LocalCalm.current) return Box(ground)
     val pass = rememberInfiniteTransition(label = "shimmer")
         .animateFloat(-1f, 1f, infiniteRepeatable(tween(2300, easing = EaseInOut)), label = "pass")
     Box(
-        modifier.clip(Corner).background(palette.lifted.copy(alpha = 0.6f)).drawWithContent {
-            if (isCalm) return@drawWithContent
-            val from = size.width * pass.value
+        ground.drawWithCache {
             val colors = listOf(Color.Transparent, palette.accent.copy(alpha = 0.1f), Color.Transparent)
-            drawRect(Brush.horizontalGradient(colors, from, from + size.width))
+            val light = Brush.horizontalGradient(colors, 0f, size.width)
+            onDrawBehind { translate(size.width * pass.value) { drawRect(light) } }
         },
     )
 }
@@ -116,7 +117,7 @@ fun ErrorText(error: String?, modifier: Modifier = Modifier) {
     if (error == null) return
     Text(
         error,
-        modifier.padding(top = 6.dp).semantics { liveRegion = LiveRegionMode.Assertive },
+        modifier.settling(error, Beat.MEDIUM).padding(top = 6.dp).semantics { liveRegion = LiveRegionMode.Assertive },
         Type.small,
         LocalPalette.current.warn,
     )

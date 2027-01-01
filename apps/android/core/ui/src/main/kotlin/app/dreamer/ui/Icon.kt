@@ -6,6 +6,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorProducer
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
@@ -28,3 +29,7 @@ fun Icon(glyph: Glyph, modifier: Modifier = Modifier, size: Dp = 20.dp, color: C
     val shown = color.takeOrElse { LocalContentColor.current }
     Canvas(modifier.size(size)) { engraved(glyph.path, BOX, 1.5f, shown) }
 }
+
+@Composable
+fun Icon(glyph: Glyph, color: ColorProducer, modifier: Modifier = Modifier, size: Dp = 20.dp) =
+    Canvas(modifier.size(size)) { engraved(glyph.path, BOX, 1.5f, color.invoke()) }

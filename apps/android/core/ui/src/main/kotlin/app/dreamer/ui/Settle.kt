@@ -15,7 +15,7 @@ import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.dp
 
 @Composable
-fun Modifier.settling(key: Any?, lasts: Int = 700, after: Int = 0): Modifier {
+fun Modifier.settling(key: Any?, lasts: Int = Beat.SLOW, after: Int = 0): Modifier {
     val age = remember(key) { Animatable(0f) }
     LaunchedEffect(key) { age.animateTo(1f, tween(lasts, after, Tide)) }
     return graphicsLayer {

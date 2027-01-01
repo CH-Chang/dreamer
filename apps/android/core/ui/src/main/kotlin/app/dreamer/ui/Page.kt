@@ -81,18 +81,23 @@ fun LazyPage(
     picture: Picture? = null,
     spacing: Dp = 0.dp,
     state: LazyListState = rememberLazyListState(),
+    onRefresh: (suspend () -> Unit)? = null,
     content: LazyListScope.() -> Unit,
 ) = Framed(picture) { frame ->
     val hasTop = picture != null && !LocalIsWide.current
-    LazyColumn(
-        modifier = frame.imePadding(),
-        state = state,
-        contentPadding = PaddingValues(top = if (hasTop) 0.dp else topInset() + 18.dp, bottom = LocalDock.current + 40.dp),
-        verticalArrangement = Arrangement.spacedBy(spacing),
-    ) {
-        if (hasTop) item("plate") { Plate(picture, Modifier.fillMaxWidth().height(plateHeight())) }
-        content()
+    val list = @Composable { modifier: Modifier ->
+        LazyColumn(
+            modifier = modifier,
+            state = state,
+            contentPadding = PaddingValues(top = if (hasTop) 0.dp else topInset() + 18.dp, bottom = LocalDock.current + 40.dp),
+            verticalArrangement = Arrangement.spacedBy(spacing),
+        ) {
+            if (hasTop) item("plate") { Plate(picture, Modifier.fillMaxWidth().height(plateHeight())) }
+            content()
+        }
     }
+    if (onRefresh == null) list(frame.imePadding())
+    else PullToRefresh(onRefresh, frame.imePadding()) { list(Modifier.fillMaxSize()) }
 }
 
 @Composable

@@ -1,10 +1,7 @@
 package app.dreamer.ui
 
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -12,11 +9,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.ColorProducer
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import app.dreamer.data.Category
@@ -29,14 +27,14 @@ fun DreamPreview(dream: Dream, categories: List<Category>, modifier: Modifier = 
     val navigator = LocalNavigator.current
     val palette = LocalPalette.current
     val source = remember { MutableInteractionSource() }
-    val isPressed by source.collectIsPressedAsState()
-    val shift = animateFloatAsState(if (isPressed) 1f else 0f, tween(350, easing = Tide), label = "preview")
+    val press = rememberPress(source)
+    val title = remember(press, palette) { ColorProducer { lerp(palette.fore, palette.accent, press.value.coerceIn(0f, 1f)) } }
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .clickable(source, InkTouch, role = Role.Button) { navigator.go(Place.Dream(dream.id)) }
+            .clickable(source, rowTouch, role = Role.Button) { navigator.go(Place.Dream(dream.id)) }
             .padding(vertical = 16.dp)
-            .graphicsLayer { translationX = 8.dp.toPx() * shift.value },
+            .graphicsLayer { translationX = 6.dp.toPx() * press.value },
         horizontalArrangement = Arrangement.spacedBy(16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -44,7 +42,7 @@ fun DreamPreview(dream: Dream, categories: List<Category>, modifier: Modifier = 
         Cover(kind, dream.id, Modifier.size(64.dp, 84.dp))
         Column(Modifier.weight(1f)) {
             Dim((if (showsDate) "${dream.date} · " else "") + summaryOf(dream.kind, dream.visibility))
-            Text(dream.title.ifEmpty { "無標題" }, style = Type.head, color = if (isPressed) palette.accent else palette.fore)
+            Text(dream.title.ifEmpty { "無標題" }, title, style = Type.head)
             Text(dream.description, color = palette.dim, maxLines = 1)
             TagChips(dream.tags, categories)
         }

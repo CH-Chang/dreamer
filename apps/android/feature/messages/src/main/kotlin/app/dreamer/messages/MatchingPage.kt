@@ -42,7 +42,7 @@ internal fun MatchingPage(active: String?, desk: MatchDesk, head: LazyListScope.
     val isWide = LocalIsWide.current
     WhileStarted("chats") { viewModel.watchChats() }
 
-    LazyPage {
+    LazyPage(onRefresh = { viewModel.chats.refresh() }) {
         head()
         listedItems(chats, viewModel.chats, "更早的聊天", empty = {}) { chat ->
             ChatRow(chat, Modifier.animateItem().then(acrossPage), chat.code == active) { onChat(chat.code) }

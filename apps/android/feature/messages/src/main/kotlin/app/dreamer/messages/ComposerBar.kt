@@ -4,11 +4,16 @@ import android.content.res.Configuration
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts.OpenDocument
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -35,8 +40,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.dreamer.ui.Beat
 import app.dreamer.ui.Button
 import app.dreamer.ui.ErrorText
+import app.dreamer.ui.Feel
 import app.dreamer.ui.Field
 import app.dreamer.ui.Glyph
 import app.dreamer.ui.IconButton
@@ -46,6 +53,8 @@ import app.dreamer.ui.Microphone
 import app.dreamer.ui.Text
 import app.dreamer.ui.hasMicrophone
 import app.dreamer.ui.openAppSettings
+import app.dreamer.ui.popping
+import app.dreamer.ui.rememberFeel
 import app.dreamer.ui.rememberMicrophone
 
 private val accepted = arrayOf("image/*", "video/*", "audio/*")
@@ -98,6 +107,11 @@ private fun WritingRow(composer: Composer, isPreparing: Boolean, isSending: Bool
     val context = LocalContext.current
     val voice = LocalVoice.current
     val recorder = composer.recorder
+    val feel = rememberFeel()
+    val send = {
+        if (composer.hasContent) feel(Feel.Done)
+        composer.submit()
+    }
     val pick = rememberLauncherForActivityResult(OpenDocument()) { uri: Uri? -> uri?.let { composer.add(listOf(it)) } }
     val configuration = LocalConfiguration.current
     val hasKeys = configuration.keyboard == Configuration.KEYBOARD_QWERTY &&
@@ -110,7 +124,7 @@ private fun WritingRow(composer: Composer, isPreparing: Boolean, isSending: Bool
             state = composer.text,
             modifier = Modifier.weight(1f).focusRequester(focus).onPreviewKeyEvent {
                 val sends = hasKeys && it.key == Key.Enter && !it.isShiftPressed && composer.text.composition == null
-                if (sends && it.type == KeyEventType.KeyDown) composer.submit()
+                if (sends && it.type == KeyEventType.KeyDown) send()
                 sends
             },
             name = "訊息",
@@ -121,8 +135,15 @@ private fun WritingRow(composer: Composer, isPreparing: Boolean, isSending: Bool
             showsCount = false,
         )
         val canSend = composer.hasContent && !isPreparing
-        if (composer.canAttach && !canSend && !isPreparing) {
-            IconButton(Glyph.Mic, "錄音", {
+        AnimatedContent(
+            targetState = composer.canAttach && !canSend && !isPreparing,
+            transitionSpec = {
+                val enter = fadeIn(tween(Beat.SHORT)) + scaleIn(popping(), 0.6f)
+                enter togetherWith fadeOut(tween(Beat.TOUCH)) + scaleOut(tween(Beat.QUICK), 0.6f)
+            },
+            label = "send",
+        ) { isMic ->
+            if (isMic) IconButton(Glyph.Mic, "錄音", {
                 voice.pause()
                 if (context.hasMicrophone()) recorder.start() else {
                     recorder.error = null
@@ -130,8 +151,7 @@ private fun WritingRow(composer: Composer, isPreparing: Boolean, isSending: Bool
                     microphone.ask()
                 }
             })
-        } else {
-            IconButton(Glyph.Send, "傳送", composer::submit, isEnabled = canSend && !isSending, color = LocalPalette.current.accent)
+            else IconButton(Glyph.Send, "傳送", send, isEnabled = canSend && !isSending, color = LocalPalette.current.accent)
         }
     }
 }

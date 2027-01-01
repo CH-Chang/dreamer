@@ -152,7 +152,7 @@ private fun BoxPage(
     WhileStarted(box) { viewModel.watch(box) }
     if (box == MessageBox.Open) WhileStarted("profile") { viewModel.watchProfile() }
 
-    LazyPage {
+    LazyPage(onRefresh = { list.refresh() }) {
         head()
         if (box == MessageBox.Open && isUnmatched) item("#matching") {
             MatchingCard(Modifier.animateItem().then(acrossPage), onMatching)

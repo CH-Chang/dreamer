@@ -2,8 +2,8 @@ package app.dreamer.ui
 
 import android.provider.Settings
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -41,11 +41,8 @@ object Type {
 }
 
 val Corner = RoundedCornerShape(4.dp)
-val Tide = CubicBezierEasing(0.22f, 0.8f, 0.2f, 1f)
-val Swift = CubicBezierEasing(0.16f, 1f, 0.3f, 1f)
 
 private val wideFrom = 768.dp
-private const val THEME_FADE_MS = 300
 
 val LocalIsWide = staticCompositionLocalOf { false }
 
@@ -59,7 +56,7 @@ fun DreamerTheme(theme: ThemeChoice, motion: MotionChoice, content: @Composable 
     val resolver = LocalContext.current.contentResolver
     val isStill = remember { Settings.Global.getFloat(resolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f }
     val palette = if (isDark) night else day
-    val ground by animateColorAsState(palette.ground, tween(THEME_FADE_MS), label = "ground")
+    val ground by animateColorAsState(palette.ground, tween(Beat.MEDIUM), label = "ground")
     val scene = remember { Scene() }
     CompositionLocalProvider(
         LocalPalette provides palette,
@@ -67,6 +64,7 @@ fun DreamerTheme(theme: ThemeChoice, motion: MotionChoice, content: @Composable 
         LocalScene provides scene,
         LocalCalm provides (isStill || motion == MotionChoice.Reduced || motion == MotionChoice.Auto && Pace.isSlow),
         LocalContentColor provides palette.fore,
+        LocalIndication provides InkTouch(),
         LocalTextSelectionColors provides TextSelectionColors(palette.accent, palette.accent.copy(alpha = 0.35f)),
     ) {
         BoxWithConstraints(Modifier.fillMaxSize().background(ground)) {

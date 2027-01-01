@@ -109,13 +109,13 @@ private fun LazyListScope.personRows(people: LazyPagingItems<Person>, circle: Ci
         people.loadState.append.endOfPaginationReached -> item("empty") { NoPeople(circle) }
     }
     items(people.itemCount, people.itemKey(Person::handle)) { index ->
-        people[index]?.let { PersonItem(it, withMessages = circle == Circle.Friends) }
+        people[index]?.let { PersonItem(it, withMessages = circle == Circle.Friends, Modifier.animateItem()) }
     }
     item("end") { PageEnd(people, Modifier.padding(horizontal = Side)) }
 }
 
 @Composable
-private fun PersonItem(person: Person, withMessages: Boolean) = Column(Modifier.padding(horizontal = Side)) {
+private fun PersonItem(person: Person, withMessages: Boolean, modifier: Modifier) = Column(modifier.padding(horizontal = Side)) {
     val navigator = LocalNavigator.current
     val open = { navigator.go(Place.Person(person.handle)) }.takeIf { hasPage(person.handle) }
     PersonRow(person, open) {

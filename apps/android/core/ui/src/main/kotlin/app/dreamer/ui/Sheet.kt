@@ -1,16 +1,23 @@
 package app.dreamer.ui
 
+import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.MutableTransitionState
+import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.rememberTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -27,23 +34,81 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
+import app.dreamer.engraving.LocalCalm
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+
+private const val LEAN = 0.08f
+private val fling = 700.dp
+
+@Composable
+private fun Modifier.falling(pull: Pull, scroll: ScrollState, onFall: () -> Unit, height: () -> Int): Modifier {
+    val feel = rememberFeel()
+    val fall by rememberUpdatedState(onFall)
+    val speed = with(LocalDensity.current) { fling.toPx() }
+    var isHeld by remember { mutableStateOf(false) }
+    fun move(delta: Float): Float {
+        val wasShut = fallsShut(pull.offset, height().toFloat(), 0f, speed)
+        return pull.by(delta).also {
+            if (fallsShut(pull.offset, height().toFloat(), 0f, speed) != wasShut) feel(Feel.Snap)
+        }
+    }
+    fun release(velocity: Float) {
+        if (!fallsShut(pull.offset, height().toFloat(), velocity, speed)) return pull.glide(0f, velocity)
+        pull.glide(height().toFloat(), velocity)
+        fall()
+    }
+    val nested = remember(pull, speed) {
+        object : NestedScrollConnection {
+            override fun onPreScroll(available: Offset, source: NestedScrollSource) =
+                if (isHeld && available.y < 0 && pull.offset > 0) Offset(0f, move(available.y)) else Offset.Zero
+
+            override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource) =
+                if (isHeld && available.y > 0 && scroll.value == 0) Offset(0f, move(available.y)) else Offset.Zero
+
+            override suspend fun onPreFling(available: Velocity): Velocity {
+                if (pull.offset == 0f) return Velocity.Zero
+                release(available.y)
+                return available
+            }
+        }
+    }
+    return onGrip { isHeld = it }
+        .nestedScroll(nested)
+        .draggable(rememberDraggableState { move(it) }, Orientation.Vertical, onDragStopped = { release(it) })
+}
 
 @Composable
 fun Sheet(
@@ -65,23 +130,63 @@ fun Sheet(
         }
         val palette = LocalPalette.current
         val isWide = LocalIsWide.current
+        val isCalm = LocalCalm.current
+        val scope = rememberCoroutineScope()
+        val pull = remember { Pull(scope) }
+        val scroll = rememberScrollState()
+        var height by remember { mutableIntStateOf(0) }
+        var lean by remember { mutableFloatStateOf(0f) }
+        val stillOpen by rememberUpdatedState(isOpen)
+        val fall: () -> Unit = {
+            onClose()
+            scope.launch {
+                delay(Beat.SLOW.toLong())
+                if (stillOpen) pull.glide(0f)
+            }
+        }
+        LaunchedEffect(isOpen) { if (isOpen) pull.glide(0f) }
+        PredictiveBackHandler(isOpen) { events ->
+            try {
+                events.collect { lean = it.progress }
+                onClose()
+            } finally {
+                scope.launch { animate(lean, 0f, animationSpec = landing()) { value, _ -> lean = value } }
+            }
+        }
         Box(Modifier.fillMaxSize(), if (isWide) Alignment.Center else Alignment.BottomCenter) {
-            transition.AnimatedVisibility({ it }, enter = fadeIn(tween(200)), exit = fadeOut(tween(200))) {
-                Box(Modifier.fillMaxSize().background(palette.scrim).pointerInput(Unit) { detectTapGestures { onClose() } })
+            transition.AnimatedVisibility({ it }, enter = fadeIn(tween(Beat.MEDIUM)), exit = fadeOut(tween(Beat.SHORT))) {
+                Box(
+                    Modifier
+                        .fillMaxSize()
+                        .graphicsLayer { alpha = if (height == 0) 1f else 1 - (pull.offset / height).coerceIn(0f, 1f) }
+                        .background(palette.scrim)
+                        .pointerInput(Unit) { detectTapGestures { onClose() } },
+                )
             }
             transition.AnimatedVisibility(
                 visible = { it },
-                enter = fadeIn(tween(400, easing = Tide)) + slideInVertically(tween(400, easing = Tide)) { it / 6 },
-                exit = fadeOut(tween(160)) + slideOutVertically(tween(160)) { it / 10 },
+                enter = when {
+                    isCalm -> fadeIn(tween(Beat.SHORT))
+                    isWide -> fadeIn(tween(Beat.LONG, easing = Tide)) + scaleIn(tween(Beat.LONG, easing = Tide), 0.94f)
+                    else -> slideInVertically(tween(Beat.LONG, easing = Swift)) { it }
+                },
+                exit = if (isCalm || isWide) fadeOut(tween(Beat.SHORT)) else slideOutVertically(tween(Beat.SHORT)) { it },
             ) {
-                val frame = if (isWide) Modifier.padding(24.dp).widthIn(max = 512.dp).border(1.dp, palette.line, Corner) else Modifier
                 Column(
-                    frame
+                    Modifier
                         .statusBarsPadding()
-                        .padding(top = if (isWide) 0.dp else 40.dp)
+                        .then(if (isWide) Modifier.padding(24.dp) else Modifier.padding(top = 40.dp).falling(pull, scroll, fall) { height })
+                        .leaning({ lean }, { pull.offset }, isWide)
+                        .then(if (isWide) Modifier.widthIn(max = 512.dp).border(1.dp, palette.line, Corner) else Modifier)
                         .fillMaxWidth()
                         .background(palette.panel)
-                        .drawBehind { drawRect(palette.accent, size = Size(size.width, 1.dp.toPx())) }
+                        .onSizeChanged { height = it.height }
+                        .drawBehind {
+                            drawRect(palette.accent, size = Size(size.width, 1.dp.toPx()))
+                            if (isWide) return@drawBehind
+                            val grip = Size(32.dp.toPx(), 3.dp.toPx())
+                            drawRoundRect(palette.edge, Offset((size.width - grip.width) / 2, 9.dp.toPx()), grip, CornerRadius(grip.height))
+                        }
                         .pointerInput(Unit) { detectTapGestures { } }
                         .semantics { paneTitle = title }
                         .imePadding()
@@ -97,7 +202,7 @@ fun Sheet(
                     Column(
                         modifier = Modifier
                             .weight(1f, fill = false)
-                            .verticalScroll(rememberScrollState())
+                            .verticalScroll(scroll)
                             .padding(start = 24.dp, end = 24.dp, bottom = 20.dp),
                         content = content,
                     )
@@ -105,6 +210,14 @@ fun Sheet(
             }
         }
     }
+}
+
+private fun Modifier.leaning(lean: () -> Float, drop: () -> Float, isWide: Boolean) = graphicsLayer {
+    val by = lean()
+    transformOrigin = TransformOrigin(0.5f, if (isWide) 0.5f else 1f)
+    scaleX = 1 - LEAN * by
+    scaleY = scaleX
+    translationY = drop() + if (isWide) 0f else 32.dp.toPx() * by
 }
 
 @Composable

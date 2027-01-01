@@ -1,7 +1,7 @@
 package app.dreamer.ui
 
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.GenericShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -28,7 +27,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
@@ -91,6 +90,7 @@ fun Button(
     val inset = if (look == Look.Quiet) 10.dp else if (isSmall) 14.dp else 20.dp
     var center by remember { mutableStateOf(Offset.Zero) }
     val isDone = rememberDone(isBusy, hasFailed) { center }
+    val shown = animateFloatAsState(if (isBusy || isDone) 0f else 1f, tween(Beat.SHORT), label = "label")
     CompositionLocalProvider(LocalContentColor provides color) {
         Box(
             modifier = modifier
@@ -103,7 +103,7 @@ fun Button(
             contentAlignment = Alignment.Center,
         ) {
             Row(
-                modifier = Modifier.graphicsLayer { alpha = if (isBusy || isDone) 0f else 1f },
+                modifier = Modifier.graphicsLayer { alpha = shown.value },
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -119,12 +119,14 @@ fun Button(
 @Composable
 private fun rememberDone(isBusy: Boolean, hasFailed: Boolean, center: () -> Offset): Boolean {
     val scene = LocalScene.current
+    val feel = rememberFeel()
     val failed by rememberUpdatedState(hasFailed)
     var wasBusy by remember { mutableStateOf(false) }
     var isDone by remember { mutableStateOf(false) }
     LaunchedEffect(isBusy) {
         if (wasBusy && !isBusy && !failed) {
             isDone = true
+            feel(Feel.Done)
             scene.pulse(center(), 0.8)
             delay(DONE_MS)
             isDone = false
@@ -137,14 +139,14 @@ private fun rememberDone(isBusy: Boolean, hasFailed: Boolean, center: () -> Offs
 @Composable
 private fun Star(size: Dp) {
     val birth = remember { Animatable(0f) }
-    LaunchedEffect(Unit) { birth.animateTo(1f, tween(320, easing = Tide)) }
+    LaunchedEffect(Unit) { birth.animateTo(1f, popping()) }
     Box(
         Modifier
             .size(size)
             .graphicsLayer {
                 scaleX = birth.value
                 scaleY = birth.value
-                alpha = birth.value
+                alpha = birth.value.coerceIn(0f, 1f)
                 rotationZ = -90 * (1 - birth.value)
             }
             .background(LocalContentColor.current, StarShape),
@@ -164,7 +166,7 @@ fun IconButton(
 ) = CompositionLocalProvider(LocalContentColor provides color) {
     Box(
         modifier = modifier
-            .ink(CircleShape, isEnabled, onClick = onClick)
+            .ink(null, isEnabled, depth = 0.9f, onClick = onClick)
             .size(44.dp)
             .alpha(if (isEnabled) 1f else DISABLED)
             .semantics {
@@ -200,15 +202,14 @@ fun Chip(
     lead: @Composable () -> Unit = {},
 ) {
     val palette = LocalPalette.current
-    val ground by animateColorAsState(if (isSelected) palette.glow else palette.glow.copy(alpha = 0f), tween(320, easing = Tide), label = "chip")
-    val color by animateColorAsState(if (isSelected) palette.accentBright else palette.dim, tween(180), label = "chip")
+    val ground = animateFloatAsState(if (isSelected) 1f else 0f, tween(Beat.MEDIUM, easing = Tide), label = "chip")
+    val color = if (isSelected) palette.accentBright else palette.dim
     val ring = if (isSelected) palette.accent.copy(alpha = 0.38f) else if (isOutlined) palette.edge else Color.Transparent
     CompositionLocalProvider(LocalContentColor provides color) {
         Row(
             modifier = modifier
                 .ink(isEnabled = isEnabled, onClick = onClick)
-                .clip(Corner)
-                .background(ground)
+                .drawBehind { drawRect(palette.glow, alpha = ground.value) }
                 .border(1.dp, ring, Corner)
                 .alpha(if (isEnabled) 1f else DISABLED)
                 .heightIn(min = 44.dp)
@@ -218,7 +219,7 @@ fun Chip(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             lead()
-            Text(label, style = Type.body.copy(fontSize = 14.sp), align = TextAlign.Center)
+            Text(label, tinted(color), style = Type.body.copy(fontSize = 14.sp), align = TextAlign.Center)
         }
     }
 }

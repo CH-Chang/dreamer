@@ -29,6 +29,8 @@ internal class GalleryViewModel @AssistedInject constructor(
 
     val listing = dreams.listing(shelf).stateIn(viewModelScope, SharingStarted.Eagerly, Listing())
 
+    suspend fun refresh() = dreams.refresh(shelf)
+
     fun loadMore() {
         viewModelScope.launch { dreams.loadMore(shelf) }
     }

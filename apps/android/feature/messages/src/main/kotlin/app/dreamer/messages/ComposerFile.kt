@@ -21,10 +21,12 @@ import androidx.compose.ui.unit.dp
 import app.dreamer.data.AttachmentKind
 import app.dreamer.ui.Corner
 import app.dreamer.ui.Dim
+import app.dreamer.ui.Feel
 import app.dreamer.ui.Glyph
 import app.dreamer.ui.IconButton
 import app.dreamer.ui.Switch
 import app.dreamer.ui.Text
+import app.dreamer.ui.rememberFeel
 import coil3.compose.AsyncImage
 
 private fun PreparedFile.ratio() =
@@ -45,6 +47,7 @@ internal fun FilePreview(file: PreparedFile, modifier: Modifier = Modifier, heig
 internal fun ComposerFile(file: PreparedFile, composer: Composer, isSending: Boolean) = Column(
     Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp),
 ) {
+    val feel = rememberFeel()
     val isAudio = file.kind == AttachmentKind.Audio
     val about = "${file.name} · ${megabytes(file.size)}"
     Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
@@ -59,7 +62,11 @@ internal fun ComposerFile(file: PreparedFile, composer: Composer, isSending: Boo
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .toggleable(file.isOnce, enabled = !isSending, role = Role.Switch, onValueChange = composer::setOnce)
+                .clip(Corner)
+                .toggleable(file.isOnce, enabled = !isSending, role = Role.Switch) {
+                    feel(if (it) Feel.On else Feel.Off)
+                    composer.setOnce(it)
+                }
                 .heightIn(min = 44.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically,

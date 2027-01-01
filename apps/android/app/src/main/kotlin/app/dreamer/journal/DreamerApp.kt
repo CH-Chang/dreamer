@@ -2,11 +2,20 @@ package app.dreamer.journal
 
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.ContentTransform
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -30,6 +39,7 @@ import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.LocalNavAnimatedContentScope
 import androidx.navigation3.ui.NavDisplay
+import androidx.navigationevent.NavigationEvent
 import app.dreamer.account.AboutScreen
 import app.dreamer.account.AdminScreen
 import app.dreamer.account.AppUpdate
@@ -48,6 +58,7 @@ import app.dreamer.diary.SearchScreen
 import app.dreamer.dream.CommentsSheet
 import app.dreamer.dream.DreamScreen
 import app.dreamer.dream.VideoNews
+import app.dreamer.engraving.LocalCalm
 import app.dreamer.explore.ExploreScreen
 import app.dreamer.explore.FeedScreen
 import app.dreamer.messages.ConversationScreen
@@ -59,6 +70,7 @@ import app.dreamer.messages.ScreenGuard
 import app.dreamer.people.PeopleScreen
 import app.dreamer.people.PersonScreen
 import app.dreamer.ui.Actions
+import app.dreamer.ui.Beat
 import app.dreamer.ui.Button
 import app.dreamer.ui.Guard
 import app.dreamer.ui.GuardedNavigator
@@ -72,10 +84,27 @@ import app.dreamer.ui.LocalUser
 import app.dreamer.ui.Look
 import app.dreamer.ui.Place
 import app.dreamer.ui.Sheet
+import app.dreamer.ui.Swift
 import app.dreamer.ui.Tide
 
-private const val ENTER_MS = 400
-private const val LEAVE_MS = 160
+private const val SHIFT = 0.1f
+private const val SHRUNK = 0.92f
+
+private fun turn() = fadeIn(tween(Beat.LONG, easing = Tide)) togetherWith fadeOut(tween(Beat.SHORT))
+
+private fun deeper() = (slideInHorizontally(tween(Beat.LONG, easing = Swift)) { (it * SHIFT).toInt() } + fadeIn(tween(Beat.MEDIUM))) togetherWith
+    (slideOutHorizontally(tween(Beat.LONG, easing = Swift)) { -(it * SHIFT / 2).toInt() } + fadeOut(tween(Beat.SHORT)))
+
+private fun shallower() = (slideInHorizontally(tween(Beat.LONG, easing = Swift)) { -(it * SHIFT / 2).toInt() } + fadeIn(tween(Beat.MEDIUM))) togetherWith
+    (slideOutHorizontally(tween(Beat.LONG, easing = Swift)) { (it * SHIFT).toInt() } + fadeOut(tween(Beat.SHORT)))
+
+private fun following(edge: Int): ContentTransform {
+    val way = if (edge == NavigationEvent.EDGE_RIGHT) -1 else 1
+    val enter = fadeIn(tween(Beat.MEDIUM, Beat.QUICK)) + scaleIn(tween(Beat.LONG), 1 - (1 - SHRUNK) / 2)
+    val exit = scaleOut(tween(Beat.LONG), SHRUNK) + slideOutHorizontally(tween(Beat.LONG)) { (it * SHIFT).toInt() * way } +
+        fadeOut(tween(Beat.MEDIUM, Beat.TOUCH))
+    return enter togetherWith exit
+}
 
 @Composable
 @OptIn(ExperimentalLayoutApi::class)
@@ -105,7 +134,12 @@ internal fun DreamerApp(user: User?, hasExpired: Boolean, unread: Int, link: Pla
         Box(Modifier.fillMaxSize()) {
             val hasRail = isWide && trail.top != Place.Landing
             Places(trail, Modifier.padding(end = if (hasRail) railWidth else 0.dp))
-            if (hasDock) Dock(trail.top, user != null, unread, navigator::go, Modifier.align(Alignment.BottomCenter))
+            AnimatedVisibility(
+                visible = hasDock,
+                modifier = Modifier.align(Alignment.BottomCenter),
+                enter = slideInVertically(tween(Beat.MEDIUM, easing = Tide)) { it } + fadeIn(tween(Beat.SHORT)),
+                exit = if (isTyping) ExitTransition.None else slideOutVertically(tween(Beat.SHORT)) { it } + fadeOut(tween(Beat.SHORT)),
+            ) { Dock(trail.top, user != null, unread, navigator::go) }
             if (hasRail) Rail(trail.top, user != null, unread, navigator::go, Modifier.align(Alignment.CenterEnd))
             SessionNotice()
             if (user != null) VideoNews(trail.top)
@@ -131,7 +165,7 @@ private fun Leaving(trail: Trail) {
 @Composable
 @OptIn(ExperimentalSharedTransitionApi::class)
 private fun Places(trail: Trail, modifier: Modifier) = SharedTransitionLayout(modifier) {
-    val turn = fadeIn(tween(ENTER_MS, easing = Tide)) togetherWith fadeOut(tween(LEAVE_MS))
+    val isCalm = LocalCalm.current
     CompositionLocalProvider(LocalSharedScope provides this) {
         NavDisplay(
             backStack = trail.stack,
@@ -140,9 +174,9 @@ private fun Places(trail: Trail, modifier: Modifier) = SharedTransitionLayout(mo
                 rememberSaveableStateHolderNavEntryDecorator(),
                 rememberViewModelStoreNavEntryDecorator(),
             ),
-            transitionSpec = { turn },
-            popTransitionSpec = { turn },
-            predictivePopTransitionSpec = { turn },
+            transitionSpec = { if (isCalm || targetState.previousEntries.isEmpty()) turn() else deeper() },
+            popTransitionSpec = { if (isCalm) turn() else shallower() },
+            predictivePopTransitionSpec = { edge -> if (isCalm) turn() else following(edge) },
             entryProvider = entryProvider { places() },
         )
     }

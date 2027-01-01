@@ -1,5 +1,6 @@
 package app.dreamer.diary
 
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.EaseInOut
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -30,6 +31,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -65,26 +67,37 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.dreamer.engraving.LocalCalm
 import app.dreamer.engraving.phaseOf
+import app.dreamer.ui.Beat
 import app.dreamer.ui.Dim
+import app.dreamer.ui.Feel
+import app.dreamer.ui.InkTouch
 import app.dreamer.ui.LocalIsWide
 import app.dreamer.ui.LocalPalette
 import app.dreamer.ui.PhaseMoon
 import app.dreamer.ui.Rule
 import app.dreamer.ui.Side
 import app.dreamer.ui.Text
-import app.dreamer.ui.Tide
 import app.dreamer.ui.Type
+import app.dreamer.ui.landing
 import app.dreamer.ui.onKeys
+import app.dreamer.ui.popping
+import app.dreamer.ui.rememberFeel
 import java.time.LocalDate
 import java.time.YearMonth
 import kotlin.math.abs
+import kotlinx.coroutines.launch
 
 private val weekdays = listOf("日", "一", "二", "三", "四", "五", "六")
 private val steps = mapOf(Key.DirectionLeft to -1, Key.DirectionRight to 1, Key.DirectionUp to -7, Key.DirectionDown to 7)
 private val swipeDistance = 48.dp
+private const val ENTRY = 0.25f
+private const val FOLLOW = 0.5f
+private const val STIFF = 0.12f
 private val flame by lazy(LazyThreadSafetyMode.NONE) {
     PathParser().parsePathString("M5 14C1 11.5 2.5 7 5.5 0C7 6 10 11 5 14Z").toPath()
 }
+
+internal fun slideFor(share: Float, canMoveOn: Boolean) = share * if (share < 0 && !canMoveOn) STIFF else FOLLOW
 
 @Composable
 internal fun MonthGrid(
@@ -121,17 +134,32 @@ internal fun MonthGrid(
         }
         return true
     }
+    val isCalm = LocalCalm.current
+    val feel = rememberFeel()
+    val scope = rememberCoroutineScope()
+    val former = remember { MonthTrail(days.month) }
+    val slide = remember(days.month) { Animatable(if (isCalm) 0f else former.sideOf(days.month)) }
+    val current by rememberUpdatedState(slide)
+    LaunchedEffect(slide) { slide.animateTo(0f, landing()) }
     val spread = if (LocalIsWide.current) 0.dp else Side - 4.dp
     Column(
-        Modifier.spreading(spread).pointerInput(Unit) {
+        Modifier.spreading(spread).pointerInput(isCalm) {
             var across = 0f
+            fun settle() = scope.launch { current.animateTo(0f, landing()) }
             detectHorizontalDragGestures(
                 onDragStart = { across = 0f },
+                onDragCancel = { settle() },
                 onDragEnd = {
-                    if (abs(across) < swipeDistance.toPx()) return@detectHorizontalDragGestures
-                    if (across > 0) move(-1) else if (canMoveOn) move(1)
+                    val isFar = abs(across) >= swipeDistance.toPx()
+                    if (isFar && (across > 0 || canMoveOn)) {
+                        feel(Feel.Snap)
+                        move(if (across > 0) -1 else 1)
+                    } else settle()
                 },
-            ) { _, amount -> across += amount }
+            ) { _, amount ->
+                across += amount
+                if (!isCalm) scope.launch { current.snapTo(slideFor(across / size.width, canMoveOn)) }
+            }
         },
     ) {
         Row(Modifier.fillMaxWidth().padding(bottom = 8.dp)) {
@@ -140,7 +168,11 @@ internal fun MonthGrid(
         Rule(Modifier.padding(horizontal = spread))
         val first = days.month.atDay(1).dayOfWeek.value % 7
         val count = days.month.lengthOfMonth()
-        Column(Modifier.alpha(if (isLoading) 0.6f else 1f).onKeys { press(it.key) }) {
+        val sliding = Modifier.graphicsLayer {
+            translationX = size.width * slide.value
+            alpha = (1 - abs(slide.value) * 2).coerceIn(0f, 1f) * if (isLoading) 0.6f else 1f
+        }
+        Column(sliding.onKeys { press(it.key) }) {
             for (week in 0..(first + count - 1) / 7) Row(Modifier.fillMaxWidth()) {
                 for (column in 0..6) {
                     val day = week * 7 + column - first + 1
@@ -167,6 +199,14 @@ internal fun MonthGrid(
     }
 }
 
+private class MonthTrail(private var last: YearMonth) {
+    fun sideOf(month: YearMonth): Float {
+        val side = month.compareTo(last).coerceIn(-1, 1) * ENTRY
+        last = month
+        return side
+    }
+}
+
 private class GridKeys {
     var day = 1
     var hasMoved = false
@@ -186,6 +226,8 @@ private fun labelOf(date: LocalDate, isToday: Boolean, content: DayContent?) = l
     "有影片".takeIf { content?.hasVideo == true },
 ).joinToString(" ")
 
+private val dayTouch = InkTouch(isRound = true)
+
 @Composable
 private fun DayCell(
     date: LocalDate,
@@ -200,15 +242,15 @@ private fun DayCell(
     val isPressed by source.collectIsPressedAsState()
     val isFocused by source.collectIsFocusedAsState()
     val isEnabled = date <= today || content != null
-    val ring = animateFloatAsState(if (isSelected) 1f else if (isPressed || isFocused) 0.6f else 0f, tween(200), label = "ring")
-    val reach = animateFloatAsState(if (isSelected) 1f else if (isPressed) 0.94f else 0.86f, tween(500, easing = Tide), label = "reach")
-    val dip = animateFloatAsState(if (isPressed) 0.84f else 1f, tween(500, easing = Tide), label = "dip")
+    val ring = animateFloatAsState(if (isSelected) 1f else if (isPressed || isFocused) 0.6f else 0f, tween(Beat.SHORT), label = "ring")
+    val reach = animateFloatAsState(if (isSelected) 1f else if (isPressed) 0.94f else 0.86f, landing(), label = "reach")
+    val dip = animateFloatAsState(if (isPressed) 0.84f else 1f, popping(), label = "dip")
     val color = if (isSelected) palette.accent else if (content != null) palette.fore else palette.dim
     Box(
         modifier = modifier
             .height(64.dp)
             .alpha(if (isEnabled) 1f else 0.5f)
-            .clickable(source, null, isEnabled, role = Role.Button, onClick = onSelect)
+            .clickable(source, dayTouch, isEnabled, role = Role.Button, onClick = onSelect)
             .drawBehind {
                 val size = Size(minOf(size.width, 48.dp.toPx()), size.height - 6.dp.toPx()) * reach.value
                 drawRoundRect(
@@ -216,7 +258,7 @@ private fun DayCell(
                     topLeft = Offset((this.size.width - size.width) / 2, (this.size.height - size.height) / 2),
                     size = size,
                     cornerRadius = CornerRadius(4.dp.toPx()),
-                    alpha = ring.value,
+                    alpha = ring.value.coerceIn(0f, 1f),
                     style = Stroke(1.dp.toPx()),
                 )
             }

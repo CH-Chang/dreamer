@@ -1,23 +1,23 @@
 package app.dreamer.messages
 
-import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.offset
 import app.dreamer.data.Conversation
 import app.dreamer.data.ConversationState
 import app.dreamer.data.MatchChat
@@ -25,8 +25,8 @@ import app.dreamer.ui.Avatar
 import app.dreamer.ui.LocalPalette
 import app.dreamer.ui.RowFrame
 import app.dreamer.ui.Text
-import app.dreamer.ui.Tide
 import app.dreamer.ui.Type
+import app.dreamer.ui.landing
 
 @Composable
 private fun MailRow(
@@ -40,12 +40,12 @@ private fun MailRow(
     seal: @Composable () -> Unit,
 ) = RowFrame(onClick, modifier) {
     val palette = LocalPalette.current
-    val mark by animateDpAsState(if (isActive) 16.dp else 0.dp, tween(400, easing = Tide), label = "active")
+    val mark = animateFloatAsState(if (isActive) 1f else 0f, landing(), label = "active")
     val frame = Modifier.semantics { selected = isActive }.drawBehind {
-        if (!isActive) return@drawBehind
-        drawRect(palette.accent, Offset(0f, (size.height - 32.dp.toPx()) / 2), Size(2.dp.toPx(), 32.dp.toPx()))
+        val height = 32.dp.toPx() * mark.value.coerceAtLeast(0f)
+        drawRect(palette.accent, Offset(0f, (size.height - height) / 2), Size(2.dp.toPx(), height))
     }
-    Row(frame.fillMaxWidth().heightIn(min = 56.dp).padding(start = mark), Arrangement.spacedBy(16.dp), Alignment.CenterVertically) {
+    Row(frame.fillMaxWidth().heightIn(min = 56.dp).startingAt { 16.dp * mark.value }, Arrangement.spacedBy(16.dp), Alignment.CenterVertically) {
         seal()
         Column(Modifier.weight(1f)) {
             Text(name, style = Type.strong, maxLines = 1)
@@ -56,6 +56,12 @@ private fun MailRow(
             if (unread > 0) UnreadMark(unread, "則未讀")
         }
     }
+}
+
+private fun Modifier.startingAt(inset: () -> Dp) = layout { measurable, constraints ->
+    val start = inset().roundToPx().coerceAtLeast(0)
+    val row = measurable.measure(constraints.offset(horizontal = -start))
+    layout(row.width + start, row.height) { row.placeRelative(start, 0) }
 }
 
 @Composable

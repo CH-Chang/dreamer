@@ -1,8 +1,6 @@
 package app.dreamer.messages
 
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -14,7 +12,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
@@ -30,11 +27,13 @@ import androidx.compose.ui.unit.sp
 import app.dreamer.data.Unread
 import app.dreamer.ui.Heading
 import app.dreamer.ui.LocalPalette
+import app.dreamer.ui.Rolling
 import app.dreamer.ui.Rule
 import app.dreamer.ui.Text
-import app.dreamer.ui.Tide
 import app.dreamer.ui.Type
 import app.dreamer.ui.ink
+import app.dreamer.ui.landing
+import app.dreamer.ui.tinted
 
 internal enum class MailTab(val label: String, val unit: String) {
     Open("訊息", "個未讀的對話"),
@@ -53,15 +52,17 @@ private val markStyle = Type.strong.copy(fontSize = 12.sp, lineHeight = 14.sp)
 @Composable
 internal fun UnreadMark(count: Int, unit: String) {
     val palette = LocalPalette.current
-    val shown = if (count > 99) "99+" else "$count"
+    val spoken = if (count > 99) "99+" else "$count"
     Box(
         modifier = Modifier
-            .clearAndSetSemantics { contentDescription = "$shown $unit" }
+            .clearAndSetSemantics { contentDescription = "$spoken $unit" }
             .background(palette.accent, RoundedCornerShape(10.dp))
             .defaultMinSize(20.dp, 20.dp)
             .padding(horizontal = 5.dp),
         contentAlignment = Alignment.Center,
-    ) { Text(shown, style = markStyle, color = palette.onAccent) }
+    ) {
+        Rolling(count.coerceAtMost(100)) { Text(if (it > 99) "99+" else "$it", style = markStyle, color = palette.onAccent) }
+    }
 }
 
 @Composable
@@ -77,8 +78,8 @@ internal fun MailTabs(active: MailTab, unread: Unread, modifier: Modifier = Modi
 @Composable
 private fun TabButton(tab: MailTab, isActive: Boolean, count: Int, onClick: () -> Unit) {
     val palette = LocalPalette.current
-    val color by animateColorAsState(if (isActive) palette.fore else palette.dim, tween(200), label = "tab")
-    val reach = animateFloatAsState(if (isActive) 1f else 0f, tween(400, easing = Tide), label = "tab")
+    val color = tinted(if (isActive) palette.fore else palette.dim)
+    val reach = animateFloatAsState(if (isActive) 1f else 0f, landing(), label = "tab")
     Row(
         modifier = Modifier
             .ink(role = Role.Tab, onClick = onClick)
@@ -91,7 +92,7 @@ private fun TabButton(tab: MailTab, isActive: Boolean, count: Int, onClick: () -
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(tab.label, color = color)
+        Text(tab.label, color)
         if (count > 0) UnreadMark(count, tab.unit)
     }
 }

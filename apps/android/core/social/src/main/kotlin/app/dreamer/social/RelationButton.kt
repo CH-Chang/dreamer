@@ -18,9 +18,11 @@ import app.dreamer.data.Relation
 import app.dreamer.data.RelationAct
 import app.dreamer.ui.Button
 import app.dreamer.ui.ErrorText
+import app.dreamer.ui.Feel
 import app.dreamer.ui.LocalUser
 import app.dreamer.ui.Look
 import app.dreamer.ui.MessageBox
+import app.dreamer.ui.rememberFeel
 
 private enum class Asking { SignIn, Unfollow }
 
@@ -48,6 +50,7 @@ fun RelationButton(
     val current = changed ?: relation ?: stranger
     val label = labelOf(current)
     var asking by remember(handle) { mutableStateOf<Asking?>(null) }
+    val feel = rememberFeel()
     val run = { act: RelationAct -> action.run { viewModel.relate(handle, current, act) } }
 
     Column(modifier, horizontalAlignment = Alignment.End) {
@@ -58,7 +61,10 @@ fun RelationButton(
                     !isSignedIn -> asking = Asking.SignIn
                     current.blocked -> run(RelationAct.Unblock)
                     current.follows -> asking = Asking.Unfollow
-                    else -> run(RelationAct.Follow)
+                    else -> {
+                        feel(Feel.On)
+                        run(RelationAct.Follow)
+                    }
                 }
             },
             modifier = Modifier.widthIn(min = 88.dp).semantics { contentDescription = "$label $name" },

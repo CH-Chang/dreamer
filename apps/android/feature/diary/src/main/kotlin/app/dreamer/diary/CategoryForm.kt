@@ -1,7 +1,6 @@
 package app.dreamer.diary
 
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -41,10 +40,10 @@ import app.dreamer.ui.ErrorText
 import app.dreamer.ui.Field
 import app.dreamer.ui.LocalPalette
 import app.dreamer.ui.Look
-import app.dreamer.ui.Tide
 import app.dreamer.ui.categoryGlyphs
 import app.dreamer.ui.hued
 import app.dreamer.ui.ink
+import app.dreamer.ui.popping
 
 private val colors = listOf(
     "#f0cf85" to "月金色",
@@ -80,7 +79,7 @@ internal fun CategoryForm(
     Field(name, label = label, onSubmit = { send() })
     Swatches(colors, 5) { (value, title), cell ->
         val isChosen = value == color
-        val ring = animateFloatAsState(if (isChosen) 1f else 0f, tween(280, easing = Tide), label = "swatch")
+        val ring = animateFloatAsState(if (isChosen) 1f else 0f, popping(), label = "swatch")
         Swatch(title, isChosen, cell, { color = value }) {
             Box(Modifier.size(20.dp).background(Color(value.toColorInt()), CircleShape), Alignment.Center) {
                 Box(
@@ -121,7 +120,7 @@ private fun <T> Swatches(items: List<T>, columns: Int, item: @Composable (T, Mod
 @Composable
 private fun Swatch(label: String, isChosen: Boolean, modifier: Modifier, onClick: () -> Unit, content: @Composable () -> Unit) {
     val palette = LocalPalette.current
-    val grown = animateFloatAsState(if (isChosen) 1.15f else 1f, tween(280, easing = Tide), label = "swatch")
+    val grown = animateFloatAsState(if (isChosen) 1.15f else 1f, popping(), label = "swatch")
     Box(
         modifier = modifier
             .ink(depth = 0.95f, onClick = onClick)

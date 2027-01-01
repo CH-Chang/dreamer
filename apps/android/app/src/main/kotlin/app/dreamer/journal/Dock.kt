@@ -1,8 +1,12 @@
 package app.dreamer.journal
 
-import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -25,7 +29,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
@@ -43,16 +49,19 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.dreamer.data.Capabilities
 import app.dreamer.ui.BakuMark
+import app.dreamer.ui.Beat
 import app.dreamer.ui.Glyph
 import app.dreamer.ui.Icon
 import app.dreamer.ui.LocalCapabilities
 import app.dreamer.ui.LocalContentColor
 import app.dreamer.ui.LocalPalette
 import app.dreamer.ui.Place
+import app.dreamer.ui.Rolling
 import app.dreamer.ui.Text
-import app.dreamer.ui.Tide
 import app.dreamer.ui.Type
 import app.dreamer.ui.ink
+import app.dreamer.ui.popping
+import app.dreamer.ui.tinted
 
 internal val dockHeight = 60.dp
 internal val railWidth = 76.dp
@@ -144,43 +153,56 @@ internal fun Rail(shown: Place, isSignedIn: Boolean, unread: Int, onGo: (Place) 
 @Composable
 private fun TabView(tab: Tab, isSelected: Boolean, unread: Int, modifier: Modifier, lift: Float, onClick: () -> Unit) {
     val palette = LocalPalette.current
-    val color by animateColorAsState(if (isSelected) palette.accent else palette.dim, tween(200), label = "tab")
-    val rise = animateFloatAsState(if (isSelected) 1f else 0f, tween(600, easing = Tide), label = "flame")
+    val color = if (isSelected) palette.accent else palette.dim
+    val shown = tinted(color)
+    val rise = animateFloatAsState(if (isSelected) 1f else 0f, popping(), label = "flame")
     Box(modifier.semantics { selected = isSelected }, Alignment.Center) {
         CompositionLocalProvider(LocalContentColor provides color) {
             Column(
-                modifier = Modifier.ink(role = Role.Tab, onClick = onClick).sizeIn(minWidth = 56.dp, minHeight = 56.dp),
+                modifier = Modifier.ink(null, role = Role.Tab, depth = 0.92f, onClick = onClick).sizeIn(minWidth = 56.dp, minHeight = 56.dp),
                 verticalArrangement = Arrangement.spacedBy(1.dp, Alignment.CenterVertically),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Icon(tab.glyph)
-                Text(tab.label, style = Type.small.copy(lineHeight = 18.sp))
+                Icon(tab.glyph, shown, Modifier.graphicsLayer {
+                    scaleX = 1 + 0.1f * rise.value
+                    scaleY = scaleX
+                })
+                Text(tab.label, shown, style = Type.small.copy(lineHeight = 18.sp))
             }
         }
         Canvas(
             Modifier.align(Alignment.TopCenter).offset(y = lift.dp).size(9.dp, 13.dp).graphicsLayer {
-                alpha = rise.value
+                alpha = rise.value.coerceIn(0f, 1f)
                 scaleY = rise.value
                 transformOrigin = TransformOrigin(0.5f, 1f)
             },
         ) { scale(size.width / 9, Offset.Zero) { drawPath(flame, palette.leaf) } }
-        if (unread > 0) Badge(unread)
+        Badge(unread)
     }
 }
 
 @Composable
-private fun BoxScope.Badge(count: Int) {
+private fun BoxScope.Badge(unread: Int) {
     val palette = LocalPalette.current
-    Box(
-        modifier = Modifier
-            .align(Alignment.TopCenter)
-            .offset(15.dp, 3.dp)
-            .background(palette.accent, RoundedCornerShape(9.dp))
-            .sizeIn(minWidth = 18.dp, minHeight = 18.dp)
-            .padding(horizontal = 4.dp)
-            .semantics { contentDescription = "$count 個未讀的對話" },
-        contentAlignment = Alignment.Center,
+    var last by remember { mutableIntStateOf(unread) }
+    if (unread > 0) last = unread
+    AnimatedVisibility(
+        visible = unread > 0,
+        modifier = Modifier.align(Alignment.TopCenter).offset(15.dp, 3.dp),
+        enter = fadeIn(tween(Beat.SHORT)) + scaleIn(popping()),
+        exit = fadeOut(tween(Beat.QUICK)) + scaleOut(tween(Beat.SHORT)),
     ) {
-        Text(if (count > 99) "99+" else "$count", style = Type.strong.copy(fontSize = 11.sp, lineHeight = 14.sp), color = palette.onAccent)
+        Box(
+            modifier = Modifier
+                .background(palette.accent, RoundedCornerShape(9.dp))
+                .sizeIn(minWidth = 18.dp, minHeight = 18.dp)
+                .padding(horizontal = 4.dp)
+                .semantics { contentDescription = "$last 個未讀的對話" },
+            contentAlignment = Alignment.Center,
+        ) {
+            Rolling(last.coerceAtMost(100)) { count ->
+                Text(if (count > 99) "99+" else "$count", style = Type.strong.copy(fontSize = 11.sp, lineHeight = 14.sp), color = palette.onAccent)
+            }
+        }
     }
 }

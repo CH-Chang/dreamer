@@ -27,10 +27,8 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
@@ -49,11 +47,13 @@ import app.dreamer.engraving.LocalScene
 import app.dreamer.ui.Button
 import app.dreamer.ui.DreamOptions
 import app.dreamer.ui.ErrorText
+import app.dreamer.ui.Feel
 import app.dreamer.ui.LocalPalette
 import app.dreamer.ui.Look
 import app.dreamer.ui.Text
 import app.dreamer.ui.Type
 import app.dreamer.ui.WritingField
+import app.dreamer.ui.rememberFeel
 import app.dreamer.ui.settling
 import app.dreamer.ui.stickToFoot
 import java.time.LocalDate
@@ -82,7 +82,7 @@ internal fun PublishStep(
     val scope = rememberCoroutineScope()
     val scene = LocalScene.current
     val isCalm = LocalCalm.current
-    val haptics = LocalHapticFeedback.current
+    val feel = rememberFeel()
     val view = remember { BringIntoViewRequester() }
     val leaving = remember { Animatable(0f) }
     var center by remember { mutableStateOf(Offset.Zero) }
@@ -95,7 +95,7 @@ internal fun PublishStep(
         onSending(true)
         val dream = viewModel.save(date)
         if (dream != null) {
-            haptics.performHapticFeedback(HapticFeedbackType.Confirm)
+            feel(Feel.Done)
             if (!isCalm) {
                 val isPublic = dream.visibility == Visibility.Public
                 launch { leaving.animateTo(1f, if (isPublic) tween(900, 300, sendOff) else tween(1150, 300, sink)) }
