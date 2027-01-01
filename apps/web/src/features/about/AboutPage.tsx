@@ -22,6 +22,7 @@ const sections: ReadingSection[] = [
       <>
         夢貘由 {operator.name} 經營，提供給年滿 {operator.minimumAge} 歲的人使用。有建議或問題，歡迎來信 <ContactLink />
       </>,
+      '比特反轉計畫#夢貘',
     ],
   },
 ]

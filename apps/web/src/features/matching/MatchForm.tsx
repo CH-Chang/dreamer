@@ -81,7 +81,7 @@ export function MatchForm({ profile, action, onSaved }: Props) {
         <NumberField label="出生年" value={birthYear} digits={4} placeholder="西元年" onChange={setBirthYear} />
         <div>
           <label htmlFor={`${id}-region`} className="field-label">
-            地區
+            你的地區
           </label>
           <CustomSelect<Region | ''>
             id={`${id}-region`}

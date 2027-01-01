@@ -12,7 +12,11 @@ private val chapters = listOf(
         "啟發",
         "這個應用程式的誕生，源於影視颶風對於創意工具與內容創作的熱情。他們不斷探索科技與敘事的交界，啟發了我們用新的方式記錄與分享夢境。感謝影視颶風為這個世界帶來的靈感與動力。",
     ),
-    Chapter("聯絡", "夢貘由 $OPERATOR 經營，提供給年滿 $MINIMUM_AGE 歲的人使用。有建議或問題，歡迎來信 $CONTACT"),
+    Chapter(
+        "聯絡",
+        "夢貘由 $OPERATOR 經營，提供給年滿 $MINIMUM_AGE 歲的人使用。有建議或問題，歡迎來信 $CONTACT",
+        "比特反轉計畫#夢貘",
+    ),
 )
 
 @Composable

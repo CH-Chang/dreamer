@@ -134,7 +134,7 @@ describe('matching page', () => {
     show()
     const join = await screen.findByRole('button', { name: '加入夢友' })
     await userEvent.type(screen.getByRole('textbox', { name: '出生年' }), '1995')
-    await userEvent.click(screen.getByLabelText('地區'))
+    await userEvent.click(screen.getByLabelText('你的地區'))
     await userEvent.click(await screen.findByRole('option', { name: /臺北|台北/ }))
     expect(join).toBeDisabled()
     await userEvent.click(

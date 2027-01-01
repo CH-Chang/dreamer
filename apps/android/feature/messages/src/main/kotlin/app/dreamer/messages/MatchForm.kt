@@ -50,7 +50,7 @@ internal fun MatchForm(
     Row(horizontalArrangement = Arrangement.spacedBy(20.dp)) {
         NumberField("出生年", draft.birthYear, 4, Modifier.weight(1f), "西元年")
         Select(
-            label = "地區",
+            label = "你的地區",
             value = draft.region,
             options = if (draft.region.isEmpty()) regionsOrNone else regions,
             modifier = Modifier.weight(1f),

@@ -68,7 +68,7 @@ test('joins, meets someone alike and talks without knowing who it is', async ({
   await page.getByRole('link', { name: /夢友/ }).click()
   await page.getByRole('group', { name: '性別' }).getByRole('button', { name: '不透露' }).click()
   await page.getByRole('textbox', { name: '出生年' }).fill(String(Number(today.slice(0, 4)) - 25))
-  await page.getByLabel('地區', { exact: true }).click()
+  await page.getByLabel('你的地區', { exact: true }).click()
   await page.getByRole('option', { name: isMobile ? '澎湖縣' : '金門縣' }).click()
   await page.getByRole('group', { name: '對方的地區' }).getByRole('button', { name: isMobile ? '澎湖縣' : '金門縣' }).click()
   await expectNoHorizontalOverflow(page)
