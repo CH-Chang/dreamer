@@ -117,7 +117,7 @@ fun ErrorText(error: String?, modifier: Modifier = Modifier) {
     if (error == null) return
     Text(
         error,
-        modifier.settling(error, Beat.MEDIUM).padding(top = 6.dp).semantics { liveRegion = LiveRegionMode.Assertive },
+        modifier.settling(error, distance = 8.dp).padding(top = 6.dp).semantics { liveRegion = LiveRegionMode.Assertive },
         Type.small,
         LocalPalette.current.warn,
     )

@@ -1,7 +1,7 @@
 package app.dreamer.ui
 
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.ScrollState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -12,15 +12,24 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import app.dreamer.engraving.LocalCalm
+import kotlinx.coroutines.delay
+
+private val settled = spring<Float>(0.62f, 220f)
 
 @Composable
-fun Modifier.settling(key: Any?, lasts: Int = Beat.SLOW, after: Int = 0): Modifier {
+fun Modifier.settling(key: Any?, after: Int = 0, distance: Dp = 16.dp): Modifier {
+    val travel = if (LocalCalm.current) 0.dp else distance
     val age = remember(key) { Animatable(0f) }
-    LaunchedEffect(key) { age.animateTo(1f, tween(lasts, after, Tide)) }
+    LaunchedEffect(key) {
+        delay(after.toLong())
+        age.animateTo(1f, settled)
+    }
     return graphicsLayer {
-        alpha = age.value
-        translationY = 8.dp.toPx() * (1 - age.value)
+        alpha = age.value.coerceIn(0f, 1f)
+        translationY = travel.toPx() * (1 - age.value)
     }
 }
 

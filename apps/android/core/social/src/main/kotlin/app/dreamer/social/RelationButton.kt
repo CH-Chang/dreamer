@@ -22,6 +22,7 @@ import app.dreamer.ui.Feel
 import app.dreamer.ui.LocalUser
 import app.dreamer.ui.Look
 import app.dreamer.ui.MessageBox
+import app.dreamer.ui.bouncing
 import app.dreamer.ui.rememberFeel
 
 private enum class Asking { SignIn, Unfollow }
@@ -67,7 +68,7 @@ fun RelationButton(
                     }
                 }
             },
-            modifier = Modifier.widthIn(min = 88.dp).semantics { contentDescription = "$label $name" },
+            modifier = Modifier.bouncing(current.follows).widthIn(min = 88.dp).semantics { contentDescription = "$label $name" },
             look = if (current.blocked || current.follows) Look.Ghost else Look.Primary,
             isSmall = isSmall,
         )

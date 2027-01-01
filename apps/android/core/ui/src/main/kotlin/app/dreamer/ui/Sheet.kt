@@ -72,6 +72,7 @@ import kotlinx.coroutines.launch
 
 private const val LEAN = 0.08f
 private val fling = 700.dp
+private val spare = 64.dp
 
 @Composable
 private fun Modifier.falling(pull: Pull, scroll: ScrollState, onFall: () -> Unit, height: () -> Int): Modifier {
@@ -167,8 +168,8 @@ fun Sheet(
                 visible = { it },
                 enter = when {
                     isCalm -> fadeIn(tween(Beat.SHORT))
-                    isWide -> fadeIn(tween(Beat.LONG, easing = Tide)) + scaleIn(tween(Beat.LONG, easing = Tide), 0.94f)
-                    else -> slideInVertically(tween(Beat.LONG, easing = Swift)) { it }
+                    isWide -> fadeIn(tween(Beat.SHORT)) + scaleIn(soft(), 0.9f)
+                    else -> slideInVertically(softSlide) { it }
                 },
                 exit = if (isCalm || isWide) fadeOut(tween(Beat.SHORT)) else slideOutVertically(tween(Beat.SHORT)) { it },
             ) {
@@ -184,6 +185,7 @@ fun Sheet(
                         .drawBehind {
                             drawRect(palette.accent, size = Size(size.width, 1.dp.toPx()))
                             if (isWide) return@drawBehind
+                            drawRect(palette.panel, Offset(0f, size.height), Size(size.width, spare.toPx()))
                             val grip = Size(32.dp.toPx(), 3.dp.toPx())
                             drawRoundRect(palette.edge, Offset((size.width - grip.width) / 2, 9.dp.toPx()), grip, CornerRadius(grip.height))
                         }

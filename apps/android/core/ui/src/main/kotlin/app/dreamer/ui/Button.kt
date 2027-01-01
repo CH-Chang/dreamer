@@ -166,7 +166,7 @@ fun IconButton(
 ) = CompositionLocalProvider(LocalContentColor provides color) {
     Box(
         modifier = modifier
-            .ink(null, isEnabled, depth = 0.9f, onClick = onClick)
+            .ink(null, isEnabled, depth = 0.86f, onClick = onClick)
             .size(44.dp)
             .alpha(if (isEnabled) 1f else DISABLED)
             .semantics {

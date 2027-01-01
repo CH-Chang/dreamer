@@ -84,19 +84,19 @@ import app.dreamer.ui.LocalUser
 import app.dreamer.ui.Look
 import app.dreamer.ui.Place
 import app.dreamer.ui.Sheet
-import app.dreamer.ui.Swift
 import app.dreamer.ui.Tide
+import app.dreamer.ui.softSlide
 
-private const val SHIFT = 0.1f
+private const val SHIFT = 0.16f
 private const val SHRUNK = 0.92f
 
 private fun turn() = fadeIn(tween(Beat.LONG, easing = Tide)) togetherWith fadeOut(tween(Beat.SHORT))
 
-private fun deeper() = (slideInHorizontally(tween(Beat.LONG, easing = Swift)) { (it * SHIFT).toInt() } + fadeIn(tween(Beat.MEDIUM))) togetherWith
-    (slideOutHorizontally(tween(Beat.LONG, easing = Swift)) { -(it * SHIFT / 2).toInt() } + fadeOut(tween(Beat.SHORT)))
+private fun deeper() = (slideInHorizontally(softSlide) { (it * SHIFT).toInt() } + fadeIn(tween(Beat.MEDIUM))) togetherWith
+    (slideOutHorizontally(softSlide) { -(it * SHIFT / 2).toInt() } + fadeOut(tween(Beat.SHORT)))
 
-private fun shallower() = (slideInHorizontally(tween(Beat.LONG, easing = Swift)) { -(it * SHIFT / 2).toInt() } + fadeIn(tween(Beat.MEDIUM))) togetherWith
-    (slideOutHorizontally(tween(Beat.LONG, easing = Swift)) { (it * SHIFT).toInt() } + fadeOut(tween(Beat.SHORT)))
+private fun shallower() = (slideInHorizontally(softSlide) { -(it * SHIFT / 2).toInt() } + fadeIn(tween(Beat.MEDIUM))) togetherWith
+    (slideOutHorizontally(softSlide) { (it * SHIFT).toInt() } + fadeOut(tween(Beat.SHORT)))
 
 private fun following(edge: Int): ContentTransform {
     val way = if (edge == NavigationEvent.EDGE_RIGHT) -1 else 1

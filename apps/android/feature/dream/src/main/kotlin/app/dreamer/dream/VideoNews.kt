@@ -1,11 +1,6 @@
 package app.dreamer.dream
 
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -44,8 +39,9 @@ import app.dreamer.ui.LocalNavigator
 import app.dreamer.ui.LocalPalette
 import app.dreamer.ui.Look
 import app.dreamer.ui.Place
-import app.dreamer.ui.Swift
 import app.dreamer.ui.Text
+import app.dreamer.ui.falling
+import app.dreamer.ui.rising
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlin.time.Duration.Companion.minutes
@@ -129,8 +125,7 @@ fun VideoNews(place: Place? = null) {
         AnimatedContent(
             targetState = news,
             transitionSpec = {
-                (fadeIn(tween(350, easing = Swift)) + slideInVertically(tween(350, easing = Swift)) { it / 2 }) togetherWith
-                    (fadeOut(tween(200)) + slideOutVertically(tween(200)) { it / 4 })
+                rising() togetherWith falling()
             },
             label = "news",
         ) { item ->

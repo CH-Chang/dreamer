@@ -2,6 +2,8 @@ package app.dreamer.ui
 
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.unit.IntRect
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -23,6 +25,19 @@ class MotionTest {
     fun `ink starts small and ends at its reach`() {
         assertTrue(radiusAt(100f, 0f) in 1f..20f)
         assertEquals(100f, radiusAt(100f, 1f), 0.001f)
+    }
+
+    @Test
+    fun `small things sink deeper than large ones`() {
+        assertEquals(0.92f, depthFor(64f), 0.001f)
+        assertEquals(0.975f, depthFor(360f), 0.001f)
+    }
+
+    @Test
+    fun `a menu grows out of what opened it`() {
+        val anchor = IntRect(200, 500, 240, 540)
+        assertEquals(TransformOrigin(0.9f, 0f), rootOf(anchor, IntRect(40, 546, 240, 800)))
+        assertEquals(TransformOrigin(0.9f, 1f), rootOf(anchor, IntRect(40, 200, 240, 494)))
     }
 
     @Test

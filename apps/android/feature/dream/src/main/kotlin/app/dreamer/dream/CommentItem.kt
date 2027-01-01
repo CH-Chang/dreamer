@@ -12,6 +12,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLinkStyles
@@ -30,6 +31,7 @@ import app.dreamer.ui.Look
 import app.dreamer.ui.Place
 import app.dreamer.ui.Text
 import app.dreamer.ui.Type
+import app.dreamer.ui.arriving
 import app.dreamer.ui.ink
 import app.dreamer.ui.localDate
 
@@ -45,7 +47,7 @@ internal fun CommentItem(
     val navigator = LocalNavigator.current
     val author = comment.author
         ?: return Text("這則留言已刪除", Modifier.padding(vertical = 8.dp), color = palette.dim)
-    Column(if (isNew) Modifier.settling(comment.id) else Modifier) {
+    Column(Modifier.arriving(TransformOrigin(0f, 1f)) { isNew }) {
         Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
             Row(Modifier.weight(1f)) {
                 Row(

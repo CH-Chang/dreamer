@@ -1,7 +1,7 @@
 package app.dreamer.social
 
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.snap
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.ScrollableState
@@ -46,7 +46,7 @@ import app.dreamer.ui.LocalDock
 import app.dreamer.ui.LocalIsWide
 import app.dreamer.ui.Side
 import app.dreamer.ui.Skeleton
-import app.dreamer.ui.Swift
+import app.dreamer.ui.soft
 import app.dreamer.ui.topInset
 import kotlin.math.roundToInt
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -54,7 +54,6 @@ import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.launch
 
 private const val SKELETONS = 12
-private const val GLIDE_MS = 420
 private val loadAhead = 1200.dp
 
 private class WallState(offset: Float) {
@@ -103,7 +102,7 @@ fun TileWall(
     val latestNearEnd by rememberUpdatedState(onNearEnd)
     val rise = remember(state) { Rise(state.risen) }
 
-    LaunchedEffect(tiles) { glide.animateTo(1f, tween(if (isCalm) 0 else GLIDE_MS, easing = Swift)) }
+    LaunchedEffect(tiles) { glide.animateTo(1f, if (isCalm) snap() else soft()) }
     LaunchedEffect(state, tiles) {
         val ahead = with(density) { loadAhead.toPx() }
         snapshotFlow { state.most < Int.MAX_VALUE && state.offset > state.most - ahead }

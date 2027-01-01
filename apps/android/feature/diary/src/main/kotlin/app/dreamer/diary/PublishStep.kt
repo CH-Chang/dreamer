@@ -117,14 +117,14 @@ internal fun PublishStep(
             text = shown.description.trim(),
             isPublic = shown.visibility != Visibility.Private,
             leaving = { leaving.value },
-            modifier = Modifier.settling(Unit, 500).onGloballyPositioned { center = it.boundsInWindow().center },
+            modifier = Modifier.settling(Unit).onGloballyPositioned { center = it.boundsInWindow().center },
         )
         DreamOptions(
             visibility = shown.visibility ?: Visibility.Public,
             kind = shown.kind,
             tags = shown.tags,
             categories = (categories as? Loaded.Ready)?.value.orEmpty(),
-            modifier = Modifier.settling(Unit, 500, 40),
+            modifier = Modifier.settling(Unit, 40),
             isEnabled = !isBusy,
             hasTags = categories !is Loaded.Failed,
             onVisibility = { value -> viewModel.changeDraft(date) { it.copy(visibility = value) } },
@@ -137,7 +137,7 @@ internal fun PublishStep(
                 .fillMaxWidth()
                 .background(LocalPalette.current.ground)
                 .padding(vertical = 12.dp)
-                .settling(Unit, 500, 80),
+                .settling(Unit, 80),
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             ErrorText(notice?.let { "$it。文字還在這裡，請再按一次「$label」。" })

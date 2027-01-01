@@ -1,11 +1,6 @@
 package app.dreamer.account
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -33,8 +28,9 @@ import app.dreamer.ui.Glyph
 import app.dreamer.ui.IconButton
 import app.dreamer.ui.LocalDock
 import app.dreamer.ui.LocalPalette
-import app.dreamer.ui.Swift
 import app.dreamer.ui.Text
+import app.dreamer.ui.falling
+import app.dreamer.ui.rising
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 
@@ -61,8 +57,8 @@ internal fun NoticeBar(text: String?, end: @Composable () -> Unit) {
     Box(Modifier.fillMaxSize().padding(start = 16.dp, end = 16.dp, bottom = LocalDock.current + 16.dp), Alignment.BottomCenter) {
         AnimatedVisibility(
             visible = text != null,
-            enter = fadeIn(tween(350, easing = Swift)) + slideInVertically(tween(350, easing = Swift)) { it / 2 },
-            exit = fadeOut(tween(200)) + slideOutVertically(tween(200)) { it / 4 },
+            enter = rising(),
+            exit = falling(),
         ) {
             Row(
                 modifier = Modifier

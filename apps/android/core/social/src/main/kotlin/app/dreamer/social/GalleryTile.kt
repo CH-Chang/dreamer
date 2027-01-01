@@ -53,17 +53,16 @@ import app.dreamer.ui.LocalIsWide
 import app.dreamer.ui.LocalPalette
 import app.dreamer.ui.Skeleton
 import app.dreamer.ui.Text
-import app.dreamer.ui.Tide
 import app.dreamer.ui.Type
 import app.dreamer.ui.dreamPicture
 import app.dreamer.ui.ink
 import app.dreamer.ui.openPage
+import app.dreamer.ui.soft
 import coil3.compose.AsyncImage
 import coil3.compose.AsyncImagePainter
 import kotlinx.coroutines.delay
 
 private const val STAGGER_MS = 45L
-private const val RISE_MS = 450
 private const val PREVIEW_DELAY_MS = 400L
 private val upper = BiasAlignment(0f, -0.4f)
 
@@ -87,10 +86,10 @@ internal fun TileView(tile: Tile, rise: Rise, onOpen: (Tile) -> Unit) {
     LaunchedEffect(tile.id) {
         if (age.value == 1f) return@LaunchedEffect
         delay(rise.waitFor(tile.id))
-        age.animateTo(1f, tween(RISE_MS, easing = Tide))
+        age.animateTo(1f, soft())
     }
     var isPointed by remember { mutableStateOf(false) }
-    val lift = animateFloatAsState(if (isPointed) 4f else 0f, tween(RISE_MS, easing = Tide), label = "lift")
+    val lift = animateFloatAsState(if (isPointed) 4f else 0f, soft(), label = "lift")
     val context = LocalContext.current
     val name = when (tile) {
         is Tile.OfAd -> "廣告 ${tile.ad.title}"
@@ -101,11 +100,11 @@ internal fun TileView(tile: Tile, rise: Rise, onOpen: (Tile) -> Unit) {
         Modifier
             .fillMaxSize()
             .graphicsLayer {
-                alpha = age.value
-                translationY = (16 * (1 - age.value) - lift.value).dp.toPx()
+                alpha = age.value.coerceIn(0f, 1f)
+                translationY = (28 * (1 - age.value) - lift.value).dp.toPx()
             }
             .onPointed { isPointed = it }
-            .ink(RectangleShape, depth = 0.95f, onClick = open)
+            .ink(RectangleShape, onClick = open)
             .background(LocalPalette.current.raised)
             .clearAndSetSemantics {
                 contentDescription = name

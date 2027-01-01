@@ -59,6 +59,7 @@ import app.dreamer.ui.Place
 import app.dreamer.ui.Rolling
 import app.dreamer.ui.Text
 import app.dreamer.ui.Type
+import app.dreamer.ui.bouncing
 import app.dreamer.ui.ink
 import app.dreamer.ui.popping
 import app.dreamer.ui.tinted
@@ -163,7 +164,7 @@ private fun TabView(tab: Tab, isSelected: Boolean, unread: Int, modifier: Modifi
                 verticalArrangement = Arrangement.spacedBy(1.dp, Alignment.CenterVertically),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Icon(tab.glyph, shown, Modifier.graphicsLayer {
+                Icon(tab.glyph, shown, Modifier.bouncing(isSelected).graphicsLayer {
                     scaleX = 1 + 0.1f * rise.value
                     scaleY = scaleX
                 })

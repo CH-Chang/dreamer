@@ -59,6 +59,8 @@ private const val DIPPED = 0.6f
 internal fun reachFrom(at: Offset, size: Size, bleed: Float = 0f) =
     hypot(max(at.x, size.width - at.x) + bleed, max(at.y, size.height - at.y)).coerceAtLeast(1f) / SOLID
 
+internal fun depthFor(width: Float) = 1 - (8 / width.coerceAtLeast(1f)).coerceIn(0.025f, 0.08f)
+
 internal fun radiusAt(reach: Float, grown: Float) = reach * (SEED + (1 - SEED) * grown)
 
 data class InkTouch(private val isRound: Boolean = false, private val bleed: Dp = 0.dp) : IndicationNodeFactory {
@@ -179,7 +181,7 @@ fun rememberPress(source: InteractionSource): State<Float> {
         source.interactions.filterIsInstance<PressInteraction>().collectLatest {
             if (it is PressInteraction.Press) press.animateTo(1f, pressing()) else {
                 if (it is PressInteraction.Release && press.value < DIPPED) press.animateTo(1f, tween(Beat.TOUCH))
-                press.animateTo(0f, popping())
+                press.animateTo(0f, releasing())
             }
         }
     }
@@ -187,10 +189,10 @@ fun rememberPress(source: InteractionSource): State<Float> {
 }
 
 @Composable
-private fun Modifier.sinking(source: InteractionSource, shape: Shape?, depth: Float): Modifier {
+private fun Modifier.sinking(source: InteractionSource, shape: Shape?, depth: Float?): Modifier {
     val press = rememberPress(source)
     return graphicsLayer {
-        scaleX = 1 - (1 - depth) * press.value
+        scaleX = 1 - (1 - (depth ?: depthFor(size.width.toDp().value))) * press.value
         scaleY = scaleX
         if (shape != null) {
             this.shape = shape
@@ -208,7 +210,7 @@ fun Modifier.ink(
     isEnabled: Boolean = true,
     role: Role? = Role.Button,
     label: String? = null,
-    depth: Float = 0.96f,
+    depth: Float? = null,
     onClick: () -> Unit,
 ): Modifier {
     val source = remember { MutableInteractionSource() }
@@ -220,7 +222,7 @@ fun Modifier.ink(
 fun Modifier.inkHold(
     shape: Shape? = Corner,
     holdLabel: String? = null,
-    depth: Float = 0.96f,
+    depth: Float? = null,
     onHold: () -> Unit,
     onDoubleClick: (() -> Unit)? = null,
     onClick: () -> Unit,

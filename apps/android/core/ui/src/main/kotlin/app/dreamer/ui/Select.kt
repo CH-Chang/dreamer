@@ -1,15 +1,13 @@
 package app.dreamer.ui
 
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.MutableTransitionState
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.rememberTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
-import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -27,6 +25,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -51,14 +50,27 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
+import app.dreamer.engraving.LocalCalm
 
-private class Beside(private val gap: Int, private val isEnd: Boolean) : PopupPositionProvider {
+private val halo = 16.dp
+
+internal fun rootOf(anchor: IntRect, place: IntRect) = TransformOrigin(
+    ((anchor.center.x - place.left).toFloat() / place.width.coerceAtLeast(1)).coerceIn(0f, 1f),
+    if (place.top < anchor.top) 1f else 0f,
+)
+
+private class Beside(private val gap: Int, private val halo: Int, private val isEnd: Boolean) : PopupPositionProvider {
+    var root by mutableStateOf(TransformOrigin(0f, 0f))
+
     override fun calculatePosition(anchorBounds: IntRect, windowSize: IntSize, layoutDirection: LayoutDirection, popupContentSize: IntSize): IntOffset {
-        val wanted = if (isEnd) anchorBounds.right - popupContentSize.width else anchorBounds.left
-        val x = wanted.coerceIn(gap, (windowSize.width - popupContentSize.width - gap).coerceAtLeast(gap))
+        val content = IntSize(popupContentSize.width - halo * 2, popupContentSize.height - halo * 2)
+        val wanted = if (isEnd) anchorBounds.right - content.width else anchorBounds.left
+        val x = wanted.coerceIn(gap, (windowSize.width - content.width - gap).coerceAtLeast(gap))
         val below = anchorBounds.bottom + gap
-        val above = anchorBounds.top - gap - popupContentSize.height
-        return IntOffset(x, if (below + popupContentSize.height > windowSize.height && above > 0) above else below)
+        val above = anchorBounds.top - gap - content.height
+        val y = if (below + content.height > windowSize.height && above > 0) above else below
+        root = rootOf(anchorBounds, IntRect(IntOffset(x, y), content))
+        return IntOffset(x - halo, y - halo)
     }
 }
 
@@ -68,14 +80,14 @@ fun Menu(isOpen: Boolean, onClose: () -> Unit, modifier: Modifier = Modifier, is
     presence.targetState = isOpen
     if (!presence.currentState && !presence.targetState) return
     val palette = LocalPalette.current
-    val gap = with(LocalDensity.current) { 6.dp.roundToPx() }
-    val root = TransformOrigin(if (isEnd) 1f else 0f, 0f)
-    Popup(remember(gap, isEnd) { Beside(gap, isEnd) }, onClose, PopupProperties(focusable = true)) {
-        AnimatedVisibility(
-            visibleState = presence,
-            enter = fadeIn(tween(Beat.SHORT)) + scaleIn(tween(Beat.MEDIUM, easing = Swift), 0.92f, root) + slideInVertically(tween(Beat.MEDIUM, easing = Swift)) { -gap },
-            exit = fadeOut(tween(Beat.QUICK)) + scaleOut(tween(Beat.QUICK), 0.96f, root),
-        ) {
+    val density = LocalDensity.current
+    val place = remember(density, isEnd) { with(density) { Beside(6.dp.roundToPx(), halo.roundToPx(), isEnd) } }
+    val isCalm = LocalCalm.current
+    val transition = rememberTransition(presence, "menu")
+    val grown = transition.animateFloat({ if (targetState) soft() else tween(Beat.QUICK) }, "grown") { if (it) 1f else 0f }
+    val shown = transition.animateFloat({ tween(if (targetState) Beat.SHORT else Beat.QUICK) }, "shown") { if (it) 1f else 0f }
+    Popup(place, onClose, PopupProperties(focusable = true)) {
+        Box(Modifier.padding(halo).unfolding(grown, shown, isCalm) { place.root }) {
             Column(
                 modifier = modifier
                     .shadow(12.dp, Corner)
@@ -89,6 +101,14 @@ fun Menu(isOpen: Boolean, onClose: () -> Unit, modifier: Modifier = Modifier, is
             )
         }
     }
+}
+
+private fun Modifier.unfolding(grown: State<Float>, shown: State<Float>, isCalm: Boolean, root: () -> TransformOrigin) = graphicsLayer {
+    alpha = shown.value
+    if (isCalm) return@graphicsLayer
+    scaleX = 0.7f + 0.3f * grown.value
+    scaleY = 0.5f + 0.5f * grown.value
+    transformOrigin = root()
 }
 
 @Composable

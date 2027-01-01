@@ -1,7 +1,5 @@
 package app.dreamer.dream
 
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -11,11 +9,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withStyle
@@ -34,21 +30,11 @@ import app.dreamer.ui.RowFrame
 import app.dreamer.ui.Rows
 import app.dreamer.ui.TagChips
 import app.dreamer.ui.Text
-import app.dreamer.ui.Tide
 import app.dreamer.ui.Type
 import app.dreamer.ui.ink
+import app.dreamer.ui.settling
 import app.dreamer.ui.summaryOf
 import java.time.LocalDate
-
-@Composable
-internal fun Modifier.settling(key: Any, distance: Float = 12f, millis: Int = 700): Modifier {
-    val age = remember(key) { Animatable(0f) }
-    LaunchedEffect(key) { age.animateTo(1f, tween(millis, easing = Tide)) }
-    return graphicsLayer {
-        alpha = age.value
-        translationY = (1 - age.value) * distance.dp.toPx()
-    }
-}
 
 private fun dayText(date: String) = with(LocalDate.parse(date)) { "$year 年 $monthValue 月 $dayOfMonth 日" }
 

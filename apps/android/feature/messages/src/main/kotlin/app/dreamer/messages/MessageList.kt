@@ -1,10 +1,6 @@
 package app.dreamer.messages
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -24,6 +20,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -38,12 +35,19 @@ import app.dreamer.ui.Button
 import app.dreamer.ui.Dim
 import app.dreamer.ui.Glyph
 import app.dreamer.ui.Look
+import app.dreamer.ui.arriving
+import app.dreamer.ui.falling
 import app.dreamer.ui.relativeDay
+import app.dreamer.ui.rising
+import app.dreamer.ui.softSlide
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.launch
 
 private val nearBottom = 80.dp
+
+private val fromMe = TransformOrigin(1f, 1f)
+private val fromThem = TransformOrigin(0f, 1f)
 
 @Composable
 internal fun MessageList(
@@ -57,6 +61,8 @@ internal fun MessageList(
     val meeting by talk.meeting.collectAsStateWithLifecycle()
     val outbox by model.outbox.items.collectAsStateWithLifecycle()
     val entries = remember(thread.items, outbox, talk) { entriesOf(thread.items, outbox, talk.key) }
+    val arrivals = remember(talk) { Arrivals() }
+    remember(entries, arrivals) { arrivals.note(entries.map(Entry::key)) }
     val list = rememberLazyListState()
     val reach = with(LocalDensity.current) { nearBottom.roundToPx() }
     val scroll = remember(list) { ThreadScroll(list, reach) }
@@ -89,7 +95,8 @@ internal fun MessageList(
             verticalArrangement = Arrangement.spacedBy(10.dp, Alignment.Bottom),
         ) {
             items(entries, Entry::key, { it::class }) { entry ->
-                val place = Modifier.animateItem()
+                val isMine = entry is Entry.Leaving || (entry as? Entry.Said)?.message?.isMine == true
+                val place = Modifier.animateItem(placementSpec = softSlide).arriving(if (isMine) fromMe else fromThem) { arrivals.take(entry.key) }
                 when (entry) {
                     is Entry.Said -> SaidItem(entry.message, entry.message.id == meeting?.readUpTo, talk, files, place) {
                         onOptions(entry.message)
@@ -118,8 +125,8 @@ internal fun MessageList(
         AnimatedVisibility(
             visible = scroll.hasNews,
             modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 12.dp),
-            enter = fadeIn() + slideInVertically { it / 2 },
-            exit = fadeOut() + slideOutVertically { it / 2 },
+            enter = rising(),
+            exit = falling(),
         ) {
             Button("新訊息", { scope.launch { list.animateScrollToItem(0) } }, glyph = Glyph.Down, isSmall = true)
         }
